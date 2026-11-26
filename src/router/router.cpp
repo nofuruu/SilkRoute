@@ -1,6 +1,9 @@
 // Router grid multi-layer: A* + negotiated congestion (PathFinder).
 // Ide: tiap iterasi semua net di-route ulang; sel yang diperebutkan makin mahal
 // (biaya historis + penalti kemacetan) sampai tidak ada lagi net yang bertabrakan.
+// State A* diperluas menjadi (cell, dir) dengan dir in {START=0, X=1, Y=2}
+// untuk mendukung bendCost (penalti tikungan di layer yang sama).
+#include "router/ordering.hpp"
 #include "router/router.hpp"
 
 #include <algorithm>
@@ -18,6 +21,21 @@ struct QItem {
 };
 
 } // namespace
+int countRouteTurns(const std::vector<GridPt>& route) {
+    if (route.size() < 2) return 0;
+    int turns = 0;
+    int prevDir = -1; // -1 = belum ada, 0 = horizontal, 1 = vertikal
+    for (size_t i = 1; i < route.size(); ++i) {
+        const GridPt& a = route[i - 1];
+        const GridPt& b = route[i];
+        if (a.x == b.x && a.y == b.y && a.l == b.l) continue; // sel sama, lewati
+        if (a.l != b.l) { prevDir = -1; continue; }           // via: reset arah
+        int dir = (b.x != a.x) ? 0 : 1;                       // 0=horizontal, 1=vertikal
+        if (prevDir != -1 && prevDir != dir) ++turns;
+        prevDir = dir;
+    }
+    return turns;
+}
 
 RouteStats Router::route(Board& b) {
     using clock = std::chrono::steady_clock;
@@ -26,14 +44,17 @@ RouteStats Router::route(Board& b) {
     const int W = b.w, H = b.h, L = b.layers;
     const int N = W * H * L;
     const int plane = W * H;
+    const int DIRS = 3; // 0=START, 1=X(horizontal), 2=Y(vertikal)
+    const int S = N * DIRS;
     auto id = [&](int x, int y, int l) { return l * plane + y * W + x; };
+    auto sid = [&](int c, int d) { return c * DIRS + d; };
 
     std::vector<int>   padOwner(N, -1);   // sel ini adalah pad milik net mana
     std::vector<int>   usage(N, 0);       // berapa net memakai sel ini
     std::vector<float> hist(N, 0.f);      // biaya historis
-    std::vector<float> g(N, 0.f);
-    std::vector<int>   parent(N, -1);
-    std::vector<unsigned> seen(N, 0);     // stamp agar tidak perlu clear tiap A*
+    std::vector<float> g(S, 0.f);
+    std::vector<int>   parent(S, -1);
+    std::vector<unsigned> seen(S, 0);     // stamp agar tidak perlu clear tiap A*
     std::vector<unsigned> inTree(N, 0);
     unsigned seenStamp = 0, treeStamp = 0;
 
@@ -42,19 +63,10 @@ RouteStats Router::route(Board& b) {
         for (const Pin& p : b.nets[n].pins)
             for (int l = 0; l < L; ++l) padOwner[id(p.x, p.y, l)] = n;
 
-    // Urutan: net dengan bounding box terbesar lebih dulu.
-    std::vector<int> order(nNets);
-    for (int i = 0; i < nNets; ++i) order[i] = i;
-    auto hpwl = [&](const Net& net) {
-        int x0 = 1 << 30, y0 = 1 << 30, x1 = -1, y1 = -1;
-        for (auto& p : net.pins) {
-            x0 = std::min(x0, p.x); x1 = std::max(x1, p.x);
-            y0 = std::min(y0, p.y); y1 = std::max(y1, p.y);
-        }
-        return (x1 - x0) + (y1 - y0);
-    };
-    std::sort(order.begin(), order.end(),
-              [&](int a, int c) { return hpwl(b.nets[a]) > hpwl(b.nets[c]); });
+    // Urutan net: delegation ke strategi yang dapat diganti (makeOrder).
+    // Dipanggil sekali sebelum loop iterasi agar perilaku default (HpwlDesc)
+    // identik dengan implementasi lama.
+    std::vector<int> order = makeOrder(b, p_.order, p_.orderSeed);
 
     float pres = p_.presInit;
     const int dx[4] = {1, -1, 0, 0};
@@ -94,42 +106,56 @@ RouteStats Router::route(Board& b) {
             ++seenStamp;
             std::priority_queue<QItem> pq;
             for (int c : tree) {
+                int s = sid(c, 0); // START state: tidak ada arah sebelumnya
+                g[s] = 0; parent[s] = -1; seen[s] = seenStamp;
                 int x = c % W, y = (c / W) % H;
-                g[c] = 0; parent[c] = -1; seen[c] = seenStamp;
-                pq.push({(float)(std::abs(x - tx) + std::abs(y - ty)), c});
+                pq.push({(float)(std::abs(x - tx) + std::abs(y - ty)), s});
             }
 
-            int goal = -1;
+            int goalState = -1;
             while (!pq.empty()) {
                 QItem it = pq.top(); pq.pop();
-                int c = it.idx;
+                int s = it.idx;
+                int c = s / DIRS;
+                int dir = s % DIRS;
                 int cx = c % W, cy = (c / W) % H, cl = c / plane;
-                float gc = g[c];
+                float gc = g[s];
                 float hc = (float)(std::abs(cx - tx) + std::abs(cy - ty));
                 if (it.f > gc + hc + 1e-3f) continue;   // entri usang
-                if (cx == tx && cy == ty) { goal = c; break; }
+                if (cx == tx && cy == ty) { goalState = s; break; }
 
-                auto relax = [&](int nx, int ny, int nl, float extra) {
+                auto relax = [&](int nx, int ny, int nl, float extra, int ndir) {
                     int nc = id(nx, ny, nl);
                     if (padOwner[nc] >= 0 && padOwner[nc] != n) return; // pad net lain: terblokir
                     float cost = (1.f + hist[nc]) * (1.f + pres * usage[nc]) + extra;
                     float ng = gc + cost;
-                    if (seen[nc] != seenStamp || ng < g[nc]) {
-                        seen[nc] = seenStamp; g[nc] = ng; parent[nc] = c;
-                        pq.push({ng + (float)(std::abs(nx - tx) + std::abs(ny - ty)), nc});
+                    int ns = sid(nc, ndir);
+                    if (seen[ns] != seenStamp || ng < g[ns]) {
+                        seen[ns] = seenStamp; g[ns] = ng; parent[ns] = s;
+                        pq.push({ng + (float)(std::abs(nx - tx) + std::abs(ny - ty)), ns});
                     }
                 };
                 for (int d = 0; d < 4; ++d) {
                     int nx = cx + dx[d], ny = cy + dy[d];
                     if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-                    relax(nx, ny, cl, 0.f);
+                    int ndir;
+                    float extra = 0.f;
+                    if (d < 2) { // gerak horizontal
+                        ndir = 1; // arah X
+                        if (dir == 2) extra = p_.bendCost; // tikungan Y -> X
+                    } else {   // gerak vertikal
+                        ndir = 2; // arah Y
+                        if (dir == 1) extra = p_.bendCost; // tikungan X -> Y
+                    }
+                    // dir == 0 (START): tidak ada penalti tikungan pada gerak pertama
+                    relax(nx, ny, cl, extra, ndir);
                 }
-                if (cl > 0)     relax(cx, cy, cl - 1, p_.viaCost);
-                if (cl < L - 1) relax(cx, cy, cl + 1, p_.viaCost);
+                if (cl > 0)     relax(cx, cy, cl - 1, p_.viaCost, 0); // via: reset arah
+                if (cl < L - 1) relax(cx, cy, cl + 1, p_.viaCost, 0); // via: reset arah
             }
-            if (goal < 0) return false;
+            if (goalState < 0) return false;
 
-            for (int c = goal; c != -1; c = parent[c]) addTree(c);
+            for (int s = goalState; s != -1; s = parent[s]) addTree(s / DIRS);
             done[best] = true;
             for (int l = 0; l < L; ++l) addTree(id(tx, ty, l));
         }
@@ -162,10 +188,11 @@ RouteStats Router::route(Board& b) {
     }
 
     // statistik akhir
-    st.routedNets = 0; st.length = 0; st.vias = 0;
+    st.routedNets = 0; st.length = 0; st.vias = 0; st.turns = 0;
     for (const Net& net : b.nets) {
         if (net.routed) ++st.routedNets;
         st.length += (int)net.route.size();
+        st.turns += countRouteTurns(net.route);
         std::vector<char> has(N, 0);
         for (auto& c : net.route) has[id(c.x, c.y, c.l)] = 1;
         std::vector<char> isPin(plane, 0);
