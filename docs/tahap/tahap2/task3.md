@@ -1,6 +1,6 @@
 # Tahap2 · Task3: Routing di worker thread + progres live + batal
 
-STATUS: TODO
+STATUS: DONE
 
 ## Tujuan
 Menekan tombol Route tidak membekukan UI; hasil parsial terlihat; bisa dibatalkan.

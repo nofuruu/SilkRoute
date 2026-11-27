@@ -208,3 +208,54 @@ TEST_CASE("generator: seed berbeda menghasilkan board berbeda", "[generator]") {
     }
     REQUIRE(!sama);
 }
+
+TEST_CASE("callback progres dipanggil sekali per iterasi", "[progress]") {
+    Board b = makeRandomBoard(30, 20, 20, 3);
+    RouterParams p;
+    p.maxIter = 8;
+    Router r(p);
+
+    std::vector<RouteProgress> seen;
+    r.setProgressCallback([&](const RouteProgress& pr) {
+        seen.push_back(pr);
+        return true;
+    });
+
+    RouteStats s = r.route(b);
+    REQUIRE(!seen.empty());
+    REQUIRE((int)seen.size() == s.iterations);
+    for (size_t i = 0; i < seen.size(); ++i) {
+        REQUIRE(seen[i].iteration == (int)i + 1);
+        REQUIRE(seen[i].routedNets >= 0);
+        REQUIRE(seen[i].overused >= 0);
+    }
+}
+
+TEST_CASE("callback false menghentikan routing, board tetap valid dibaca", "[progress]") {
+    Board b = makeRandomBoard(30, 20, 20, 3);
+    Router r;
+
+    int calls = 0;
+    r.setProgressCallback([&](const RouteProgress& pr) {
+        ++calls;
+        REQUIRE(pr.iteration == 1);
+        return false; // batalkan
+    });
+
+    RouteStats s = r.route(b);
+    REQUIRE(calls == 1);
+    REQUIRE(s.iterations == 1);
+    REQUIRE_NOTHROW(verify(b));
+
+    // Board tetap konsisten: semua sel route di dalam batas.
+    for (const Net& net : b.nets) {
+        for (const GridPt& c : net.route) {
+            REQUIRE(c.x >= 0);
+            REQUIRE(c.x < b.w);
+            REQUIRE(c.y >= 0);
+            REQUIRE(c.y < b.h);
+            REQUIRE(c.l >= 0);
+            REQUIRE(c.l < b.layers);
+        }
+    }
+}

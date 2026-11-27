@@ -1,0 +1,41 @@
+#pragma once
+// Renderer board PCB ter-batch: track, pad, via per layer dalam VBO terpisah.
+// Buffer hanya dibangun ulang saat board berubah (dirty flag), bukan tiap frame.
+#include "core/board.hpp"
+
+namespace sr {
+
+class BoardRenderer {
+public:
+    BoardRenderer();
+    ~BoardRenderer();
+
+    // Simpan salinan board dan tandai buffer perlu dibangun ulang.
+    void setBoard(const Board& b);
+
+    // Gambar board. showTop/showBottom untuk toggle layer.
+    // viewProj: matriks 4x4 column-major.
+    void render(const float* viewProj, bool showTop, bool showBottom);
+
+    int  rebuildCount() const { return rebuildCount_; }
+    bool hasBoard() const { return hasBoard_; }
+
+private:
+    void buildBuffers();
+    void destroyBuffers();
+
+    Board board_;
+    bool hasBoard_ = false;
+    bool dirty_ = true;
+    int  rebuildCount_ = 0;
+
+    unsigned program_ = 0;
+    unsigned vaoTop_ = 0, vboTop_ = 0;
+    unsigned vaoBot_ = 0, vboBot_ = 0;
+    unsigned vaoPads_ = 0, vboPads_ = 0;
+    unsigned vaoVias_ = 0, vboVias_ = 0;
+    int countTop_ = 0, countBot_ = 0, countPads_ = 0, countVias_ = 0;
+    int uViewProj_ = -1;
+};
+
+} // namespace sr

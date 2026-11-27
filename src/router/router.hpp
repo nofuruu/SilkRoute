@@ -2,13 +2,16 @@
 #include "core/board.hpp"
 #include "router/ordering.hpp"
 
+#include <functional>
+#include <utility>
+
 namespace sr {
 
 // Parameter ini adalah target tuning (Bayesian Optimization / ML di tahap berikutnya).
 struct RouterParams {
     int   maxIter  = 40;     // iterasi negotiated congestion
     float viaCost  = 6.0f;   // biaya pindah layer
-    float histInc  = 0.6f;   // kenaikan biaya historis pada sel yang bentrok
+    float histInc = 0.6f;   // kenaikan biaya historis pada sel yang bentrok
     float presInit = 0.5f;   // faktor penalti kemacetan awal
     float presMult = 1.5f;   // pengali penalti per iterasi
     float bendCost = 1.0f;   // biaya tikungan di layer yang sama (0 = perilaku lama)
@@ -28,13 +31,25 @@ struct RouteStats {
     bool   ok         = false;
 };
 
+// Progres per iterasi, dikirim ke callback tanpa dependensi GUI.
+struct RouteProgress {
+    int iteration  = 0;
+    int overused   = 0;
+    int routedNets = 0;
+};
+
 class Router {
 public:
+    // Callback dipanggil sekali per iterasi; mengembalikan false = batalkan.
+    using ProgressCallback = std::function<bool(const RouteProgress&)>;
+
     explicit Router(RouterParams p = {}) : p_(p) {}
+    void setProgressCallback(ProgressCallback cb) { cb_ = std::move(cb); }
     // Mengisi Net::route dan Net::routed pada board.
     RouteStats route(Board& b);
 private:
     RouterParams p_;
+    ProgressCallback cb_;
 };
 
 } // namespace sr

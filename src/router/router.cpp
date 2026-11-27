@@ -183,7 +183,31 @@ RouteStats Router::route(Board& b) {
         for (int c = 0; c < N; ++c)
             if (usage[c] > 1) { ++over; hist[c] += p_.histInc; }
         st.overused = over;
+        st.routedNets = 0;
+        for (const Net& net : b.nets) if (net.routed) ++st.routedNets;
+
+        // Progres + titik pembatalan (dipanggil sekali per iterasi).
+        if (cb_ && !cb_(RouteProgress{iter, over, st.routedNets})) break;
+
         if (over == 0 && allRouted) { st.ok = true; break; }
+
+        // Prioritas net bentrok di iterasi berikutnya: net yang memakai sel
+        // dengan usage > 1 di-routing lebih dulu agar segera mencari alternatif.
+        std::vector<bool> isContended(nNets, false);
+        for (int n = 0; n < nNets; ++n) {
+            for (const auto& c : b.nets[n].route) {
+                if (usage[id(c.x, c.y, c.l)] > 1) {
+                    isContended[n] = true;
+                    break;
+                }
+            }
+        }
+        std::vector<int> nextOrder;
+        nextOrder.reserve(nNets);
+        for (int n : order) { if (isContended[n]) nextOrder.push_back(n); }
+        for (int n : order) { if (!isContended[n]) nextOrder.push_back(n); }
+        order = std::move(nextOrder);
+
         pres *= p_.presMult;
     }
 

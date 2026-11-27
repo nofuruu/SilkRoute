@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/silkroute_cli.dir/link.d CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o -o silkroute_cli  libsilkroute_core.a

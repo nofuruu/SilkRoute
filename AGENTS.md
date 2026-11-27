@@ -82,7 +82,8 @@ Sebuah task SELESAI hanya jika SEMUA "Kriteria selesai" terpenuhi dan perintah d
 
 1. Ubah baris `STATUS:` di file task menjadi `DONE`.
 2. Di `docs/STATE.md`: tambahkan task ke `SELESAI`, isi `CATATAN_TERAKHIR` (maks. 3 baris), pindahkan `CURRENT` ke task berikutnya.
-3. Jika itu task terakhir sebuah tahap: tulis ringkasan tahap (5 baris) di STATE, set `CURRENT` ke `tahap berikutnya/task1`, lalu ingatkan user untuk menjalankan `handoff` dan membuka sesi baru agar konteks bersih.
+3. Sisipkan satu baris di tabel **Changelog** yang memuat 3 item: (a) status posisi (`CURRENT`/`SELESAI`), (b) ringkasan perubahan, (c) angka baseline/metrik bila berubah. Perbarui juga tabel **Baseline terkini** bila angka berubah.
+4. Jika itu task terakhir sebuah tahap: tulis ringkasan tahap (5 baris) di STATE, set `CURRENT` ke `tahap berikutnya/task1`, lalu ingatkan user untuk menjalankan `handoff` dan membuka sesi baru agar konteks bersih.
 
 ## Format laporan (akhir setiap pekerjaan)
 

@@ -1,6 +1,6 @@
 # Tahap2 · Task2: Renderer batched + pan/zoom + toggle layer
 
-STATUS: TODO
+STATUS: DONE
 
 ## Tujuan
 Menggambar board hasil routing (pad, track, via) dengan cepat, bisa digeser dan di-zoom.

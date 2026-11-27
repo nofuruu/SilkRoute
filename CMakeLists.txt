@@ -1,11 +1,17 @@
 cmake_minimum_required(VERSION 3.16)
-project(silkroute LANGUAGES CXX)
+project(silkroute LANGUAGES C CXX)
+
+# CMake 4.x menghapus kompatibilitas < 3.5; glad memakai cmake_minimum_required lama.
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5 CACHE STRING "Batas versi kebijakan CMake untuk subproyek lama" FORCE)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
+
+# Opsi: bangun GUI (Dear ImGui + GLFW + OpenGL 3.3). Default ON.
+option(SILKROUTE_BUILD_GUI "Bangun target GUI (ImGui + GLFW + OpenGL)" ON)
 
 # Library inti: TANPA dependensi GUI (bisa dipakai headless untuk benchmark / training ML)
 add_library(silkroute_core
@@ -39,4 +45,62 @@ target_include_directories(silkroute_tests PRIVATE src)
 include(CTest)
 add_test(NAME silkroute_tests COMMAND silkroute_tests)
 
-# Minggu 2: tambahkan target GUI (Dear ImGui + GLFW + OpenGL) via FetchContent
+# === Target GUI (hanya jika SILKROUTE_BUILD_GUI=ON) ===
+if(SILKROUTE_BUILD_GUI)
+  find_package(OpenGL REQUIRED)
+  # Dear ImGui
+  FetchContent_Declare(
+    imgui
+    GIT_REPOSITORY https://github.com/ocornut/imgui.git
+    GIT_TAG v1.90.4-docking
+  )
+  FetchContent_MakeAvailable(imgui)
+
+  # GLFW
+  FetchContent_Declare(
+    glfw
+    GIT_REPOSITORY https://github.com/glfw/glfw.git
+    GIT_TAG 3.4
+  )
+  set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+  set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+  set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+  FetchContent_MakeAvailable(glfw)
+
+  # glad (OpenGL loader) — pakai subdir cmake yang menyediakan glad_add_library
+  FetchContent_Declare(
+    glad
+    GIT_REPOSITORY https://github.com/Dav1dde/glad.git
+    GIT_TAG v2.0.4
+    SOURCE_SUBDIR cmake
+  )
+  FetchContent_MakeAvailable(glad)
+  glad_add_library(glad_gl_core_33 REPRODUCIBLE API gl:core=3.3)
+
+  add_executable(silkroute_gui
+    src/app/gui_main.cpp
+    src/ui/panel.cpp
+    src/render/renderer.cpp
+    src/render/board_renderer.cpp
+    ${imgui_SOURCE_DIR}/imgui.cpp
+    ${imgui_SOURCE_DIR}/imgui_demo.cpp
+    ${imgui_SOURCE_DIR}/imgui_draw.cpp
+    ${imgui_SOURCE_DIR}/imgui_tables.cpp
+    ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
+  )
+  target_link_libraries(silkroute_gui PRIVATE
+    silkroute_core
+    glfw
+    glad_gl_core_33
+    OpenGL::GL
+  )
+  target_include_directories(silkroute_gui PRIVATE src ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
+  target_compile_options(silkroute_gui PRIVATE -Wall -Wextra -O2)
+
+  # Tampilkan jendela di atas konsol (Windows)
+  if(WIN32)
+    target_compile_options(silkroute_gui PRIVATE -mwindows)
+  endif()
+endif()
