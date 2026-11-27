@@ -35,9 +35,17 @@ void Panel::render(const std::string& version, PanelState& st) {
     if (!st.running) ImGui::BeginDisabled();
     if (ImGui::Button("Batal")) st.requestCancel = true;
     if (!st.running) ImGui::EndDisabled();
+
+    const char* modes[] = {"Cepat", "Seimbang", "Optimal"};
+    if (st.running) ImGui::BeginDisabled();
+    ImGui::SetNextItemWidth(140);
+    ImGui::Combo("Mode", &st.modeIndex, modes, 3);
+    if (st.running) ImGui::EndDisabled();
+
     ImGui::Text("Status: %s", statusText(st.status));
     ImGui::Text("Iterasi: %d | overuse: %d | routed: %d/%d",
                 st.iteration, st.progressOverused, st.progressRouted, st.netCount);
+    ImGui::Text("Waktu routing: %.1f ms", st.routeMs);
     if (!st.verifyMsg.empty())
         ImGui::TextWrapped("verify(): %s (%s)", st.verifyOk ? "OK" : "GAGAL", st.verifyMsg.c_str());
 

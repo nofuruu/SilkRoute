@@ -25,6 +25,10 @@ struct PanelState {
     bool routed = false;
     float zoom = 1.0f;
 
+    // Mode kecepatan (0 Cepat, 1 Seimbang, 2 Optimal) + waktu routing.
+    int modeIndex = 1;
+    double routeMs = 0.0;
+
     // Routing di worker thread (task3)
     RouteStatus status = RouteStatus::Idle;
     bool running = false;

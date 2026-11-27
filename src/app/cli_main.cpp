@@ -3,7 +3,7 @@
 //   silkroute_cli [width height nets seed out.svg]      (posisional, lama)
 //   silkroute_cli --w W --h H --nets N --seed S --svg P --json
 //   Tambahan: --maxIter --viaCost --bendCost --histInc --presInit --presMult
-//             --order <hpwl_desc|hpwl_asc|random>
+//             --order <hpwl_desc|hpwl_asc|random> --mode <cepat|seimbang|optimal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -97,6 +97,13 @@ int main(int argc, char** argv) {
 
     // Flag parsing
     std::string s;
+    // Preset mode dulu; flag parameter individual di bawah boleh menimpanya.
+    if (getFlag(argc, argv, "--mode", s)) {
+        Mode m = Mode::Seimbang;
+        if (s == "cepat") m = Mode::Cepat;
+        else if (s == "optimal") m = Mode::Optimal;
+        p = presetFor(m);
+    }
     if (getFlag(argc, argv, "--w", s)) w = std::atoi(s.c_str());
     if (getFlag(argc, argv, "--h", s)) h = std::atoi(s.c_str());
     if (getFlag(argc, argv, "--nets", s)) nets = std::atoi(s.c_str());

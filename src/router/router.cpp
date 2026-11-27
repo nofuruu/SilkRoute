@@ -21,6 +21,17 @@ struct QItem {
 };
 
 } // namespace
+
+RouterParams presetFor(Mode m) {
+    RouterParams p; // default sudah Seimbang
+    switch (m) {
+        case Mode::Cepat:    p.maxIter = 10;  break; // berhenti dini, boleh sisa overuse
+        case Mode::Seimbang: p.maxIter = 40;  break; // default
+        case Mode::Optimal:  p.maxIter = 100; break; // batas besar (berhenti saat konvergen)
+    }
+    return p;
+}
+
 int countRouteTurns(const std::vector<GridPt>& route) {
     if (route.size() < 2) return 0;
     int turns = 0;

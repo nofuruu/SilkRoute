@@ -1,6 +1,6 @@
 # Tahap2 · Task4: Mode kecepatan + panel statistik
 
-STATUS: TODO
+STATUS: DONE
 
 ## Tujuan
 Pengguna memilih Cepat / Seimbang / Optimal dan melihat metrik hasil routing.

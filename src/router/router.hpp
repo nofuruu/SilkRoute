@@ -19,6 +19,12 @@ struct RouterParams {
     unsigned orderSeed = 1;                // seed untuk WeightedRandom
 };
 
+// Mode kecepatan (lihat K4). Nilai parameter diambil dari presetFor().
+enum class Mode { Cepat, Seimbang, Optimal };
+
+// Preset parameter untuk tiap mode. Seimbang = default.
+RouterParams presetFor(Mode m);
+
 struct RouteStats {
     int    iterations = 0;
     int    routedNets = 0;

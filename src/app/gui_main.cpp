@@ -125,6 +125,7 @@ int main(int argc, char** argv) {
     job.snapshot = board;
     std::atomic<bool> cancelFlag{false};
     std::thread worker;
+    Mode selectedMode = Mode::Seimbang;
 
     auto startRoute = [&]() {
         {
@@ -142,8 +143,9 @@ int main(int argc, char** argv) {
         cancelFlag.store(false);
 
         Board input = board; // worker bekerja pada SALINAN
-        worker = std::thread([&job, &cancelFlag, input]() mutable {
-            Router router;
+        RouterParams params = presetFor(selectedMode);
+        worker = std::thread([&job, &cancelFlag, input, params]() mutable {
+            Router router(params);
             router.setProgressCallback([&job, &cancelFlag, &input](const RouteProgress& pr) -> bool {
                 if (cancelFlag.load()) return false;
                 std::lock_guard<std::mutex> lk(job.mtx);
@@ -256,6 +258,7 @@ int main(int argc, char** argv) {
             ps.vias = stats.vias;
             ps.length = stats.length;
             ps.overused = stats.overused;
+            ps.routeMs = stats.ms;
             ps.routed = vr.ok;
         }
         ps.zoom = cam.zoom;
@@ -264,6 +267,7 @@ int main(int argc, char** argv) {
         panel.render(version, ps);
 
         // === Aksi tombol ===
+        selectedMode = (Mode)ps.modeIndex;
         if (ps.requestRoute) { ps.requestRoute = false; startRoute(); }
         if (ps.requestCancel) { ps.requestCancel = false; cancelFlag.store(true); }
 

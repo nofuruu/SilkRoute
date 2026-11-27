@@ -259,3 +259,23 @@ TEST_CASE("callback false menghentikan routing, board tetap valid dibaca", "[pro
         }
     }
 }
+
+TEST_CASE("preset mode: parameter valid dan maxIter terurut", "[preset]") {
+    RouterParams c = presetFor(Mode::Cepat);
+    RouterParams s = presetFor(Mode::Seimbang);
+    RouterParams o = presetFor(Mode::Optimal);
+
+    REQUIRE(c.maxIter > 0);
+    REQUIRE(s.maxIter > 0);
+    REQUIRE(o.maxIter > 0);
+    REQUIRE(c.maxIter < s.maxIter);
+    REQUIRE(s.maxIter < o.maxIter);
+
+    for (const RouterParams* p : {&c, &s, &o}) {
+        REQUIRE(p->viaCost > 0.0f);
+        REQUIRE(p->histInc >= 0.0f);
+        REQUIRE(p->presInit >= 0.0f);
+        REQUIRE(p->presMult >= 1.0f);
+        REQUIRE(p->bendCost >= 0.0f);
+    }
+}
