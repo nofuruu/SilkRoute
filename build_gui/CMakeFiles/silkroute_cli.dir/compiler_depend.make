@@ -3,7 +3,9 @@
 
 CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o: /home/nofuruu/Projects/silkroute/src/app/cli_main.cpp \
   /home/nofuruu/Projects/silkroute/src/core/board.hpp \
+  /home/nofuruu/Projects/silkroute/src/core/features.hpp \
   /home/nofuruu/Projects/silkroute/src/core/generator.hpp \
+  /home/nofuruu/Projects/silkroute/src/core/io/svg.hpp \
   /home/nofuruu/Projects/silkroute/src/core/verify.hpp \
   /home/nofuruu/Projects/silkroute/src/router/ordering.hpp \
   /home/nofuruu/Projects/silkroute/src/router/router.hpp \
@@ -92,9 +94,11 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o: /home/nofuruu/Projects/silk
   /usr/include/bits/wchar.h \
   /usr/include/bits/wctype-wchar.h \
   /usr/include/bits/wordsize.h \
+  /usr/include/c++/16/algorithm \
   /usr/include/c++/16/array \
   /usr/include/c++/16/backward/binders.h \
   /usr/include/c++/16/bit \
+  /usr/include/c++/16/bits/algorithmfwd.h \
   /usr/include/c++/16/bits/alloc_traits.h \
   /usr/include/c++/16/bits/allocator.h \
   /usr/include/c++/16/bits/basic_ios.h \
@@ -153,10 +157,12 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o: /home/nofuruu/Projects/silk
   /usr/include/c++/16/bits/stdexcept_except.h \
   /usr/include/c++/16/bits/stdexcept_throw.h \
   /usr/include/c++/16/bits/stdexcept_throwfwd.h \
+  /usr/include/c++/16/bits/stl_algo.h \
   /usr/include/c++/16/bits/stl_algobase.h \
   /usr/include/c++/16/bits/stl_bvector.h \
   /usr/include/c++/16/bits/stl_construct.h \
   /usr/include/c++/16/bits/stl_function.h \
+  /usr/include/c++/16/bits/stl_heap.h \
   /usr/include/c++/16/bits/stl_iterator.h \
   /usr/include/c++/16/bits/stl_iterator_base_funcs.h \
   /usr/include/c++/16/bits/stl_iterator_base_types.h \
@@ -165,6 +171,7 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o: /home/nofuruu/Projects/silk
   /usr/include/c++/16/bits/stl_pair.h \
   /usr/include/c++/16/bits/stl_relops.h \
   /usr/include/c++/16/bits/stl_set.h \
+  /usr/include/c++/16/bits/stl_tempbuf.h \
   /usr/include/c++/16/bits/stl_tree.h \
   /usr/include/c++/16/bits/stl_uninitialized.h \
   /usr/include/c++/16/bits/stl_vector.h \
@@ -212,6 +219,7 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o: /home/nofuruu/Projects/silk
   /usr/include/c++/16/numeric \
   /usr/include/c++/16/ostream \
   /usr/include/c++/16/pstl/execution_defs.h \
+  /usr/include/c++/16/pstl/glue_algorithm_defs.h \
   /usr/include/c++/16/pstl/glue_numeric_defs.h \
   /usr/include/c++/16/pstl/pstl_config.h \
   /usr/include/c++/16/random \
@@ -356,6 +364,16 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/gnu/stubs-64.h:
 
+/usr/include/errno.h:
+
+/usr/include/stdc-predef.h:
+
+/usr/include/c++/16/x86_64-pc-linux-gnu/bits/os_defines.h:
+
+/usr/include/c++/16/x86_64-pc-linux-gnu/bits/opt_random.h:
+
+/usr/include/c++/16/x86_64-pc-linux-gnu/bits/gthr.h:
+
 /usr/include/c++/16/bits/stringfwd.h:
 
 /usr/include/c++/16/bits/functexcept.h:
@@ -376,13 +394,19 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/c++/16/bits/concept_check.h:
 
+/usr/include/stdint.h:
+
+/usr/include/endian.h:
+
+/usr/include/c++/16/bits/exception.h:
+
+/usr/include/c++/16/bits/std_function.h:
+
 /usr/include/c++/16/bits/basic_string.tcc:
 
 /usr/include/c++/16/bits/basic_string.h:
 
 /usr/include/c++/16/ios:
-
-/usr/include/c++/16/bits/basic_ios.h:
 
 /usr/include/bits/time64.h:
 
@@ -400,9 +424,11 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/c++/16/pstl/execution_defs.h:
 
-/usr/include/c++/16/bits/cpp_type_traits.h:
+/usr/include/c++/16/bits/basic_ios.h:
 
-/usr/include/c++/16/x86_64-pc-linux-gnu/bits/gthr.h:
+/usr/include/c++/16/algorithm:
+
+/usr/include/c++/16/bits/cpp_type_traits.h:
 
 /usr/include/bits/wctype-wchar.h:
 
@@ -414,10 +440,6 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/c++/16/string:
 
-/usr/include/c++/16/bits/memory_resource.h:
-
-/usr/include/bits/types/sigset_t.h:
-
 /usr/include/c++/16/bits/ios_base.h:
 
 /usr/include/bits/iscanonical.h:
@@ -428,29 +450,11 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/bits/waitflags.h:
 
-/usr/include/ctype.h:
-
 /usr/include/bits/types/struct_itimerspec.h:
 
 /usr/include/bits/struct_rwlock.h:
 
 /usr/include/c++/16/x86_64-pc-linux-gnu/bits/gthr-default.h:
-
-/usr/include/gnu/stubs.h:
-
-/usr/include/c++/16/bits/std_abs.h:
-
-/usr/include/c++/16/bits/cxxabi_forced.h:
-
-/usr/include/c++/16/cwctype:
-
-/usr/include/stdint.h:
-
-/usr/include/c++/16/bits/exception.h:
-
-/usr/include/c++/16/bits/std_function.h:
-
-/usr/include/endian.h:
 
 /usr/include/bits/types/mbstate_t.h:
 
@@ -459,6 +463,10 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 /usr/include/c++/16/tr1/modified_bessel_func.tcc:
 
 /usr/include/bits/types/locale_t.h:
+
+/usr/include/ctype.h:
+
+/usr/include/c++/16/bits/stl_tempbuf.h:
 
 /usr/include/bits/types/__mbstate_t.h:
 
@@ -478,11 +486,9 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/bits/types.h:
 
-/home/nofuruu/Projects/silkroute/src/core/generator.hpp:
-
 /usr/include/bits/timex.h:
 
-/usr/include/c++/16/bits/codecvt.h:
+/home/nofuruu/Projects/silkroute/src/core/generator.hpp:
 
 /usr/include/bits/uintn-identity.h:
 
@@ -495,10 +501,6 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 /usr/include/bits/errno.h:
 
 /usr/include/c++/16/cstdlib:
-
-/usr/include/c++/16/bits/locale_facets.h:
-
-/usr/include/bits/struct_mutex.h:
 
 /usr/include/bits/byteswap.h:
 
@@ -516,18 +518,6 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/c++/16/bits/stl_pair.h:
 
-/usr/include/c++/16/bits/locale_facets.tcc:
-
-/usr/include/asm-generic/int-ll64.h:
-
-/usr/lib/gcc/x86_64-pc-linux-gnu/16/libatomic.so:
-
-/usr/include/bits/mathcalls-macros.h:
-
-/usr/include/bits/time.h:
-
-/usr/include/asm/posix_types.h:
-
 /usr/include/c++/16/bits/stl_multiset.h:
 
 /usr/include/bits/mathcalls.h:
@@ -540,11 +530,7 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/c++/16/x86_64-pc-linux-gnu/bits/cpu_defines.h:
 
-/usr/include/bits/types/time_t.h:
-
-/usr/lib/gcc/x86_64-pc-linux-gnu/16/crtbeginS.o:
-
-/usr/include/c++/16/bits/ostream.tcc:
+/usr/include/c++/16/bits/functional_hash.h:
 
 /home/nofuruu/Projects/silkroute/src/core/board.hpp:
 
@@ -556,7 +542,25 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/c++/16/bits/fstream.tcc:
 
-/usr/include/c++/16/bits/functional_hash.h:
+/usr/include/asm-generic/int-ll64.h:
+
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/libatomic.so:
+
+/usr/include/bits/mathcalls-macros.h:
+
+/usr/include/bits/time.h:
+
+/usr/include/asm/posix_types.h:
+
+/home/nofuruu/Projects/silkroute/src/core/io/svg.hpp:
+
+/usr/include/c++/16/bits/algorithmfwd.h:
+
+/usr/include/bits/libm-simd-decl-stubs.h:
+
+/usr/include/c++/16/tr1/bessel_function.tcc:
+
+/usr/include/bits/endian.h:
 
 /usr/include/bits/types/struct_FILE.h:
 
@@ -570,9 +574,25 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/bits/stdint-least.h:
 
-/usr/include/c++/16/bits/locale_classes.tcc:
+/usr/include/gnu/stubs.h:
 
-/usr/include/bits/fp-logb.h:
+/usr/include/c++/16/bits/std_abs.h:
+
+/usr/include/c++/16/bits/cxxabi_forced.h:
+
+/usr/include/c++/16/cwctype:
+
+/usr/include/bits/types/sigset_t.h:
+
+/usr/include/c++/16/bits/memory_resource.h:
+
+/usr/lib/libc.so:
+
+/usr/include/bits/pthreadtypes.h:
+
+/usr/include/c++/16/bits/cxxabi_init_exception.h:
+
+/usr/include/c++/16/cctype:
 
 /usr/include/bits/endianness.h:
 
@@ -580,13 +600,13 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /home/nofuruu/Projects/silkroute/src/core/verify.hpp:
 
+/usr/include/c++/16/bits/locale_classes.tcc:
+
+/usr/include/bits/fp-logb.h:
+
 /usr/include/c++/16/bits/ptr_traits.h:
 
 /usr/include/bits/long-double.h:
-
-/usr/include/c++/16/bits/cxxabi_init_exception.h:
-
-/usr/include/c++/16/cctype:
 
 /usr/include/c++/16/bits/exception_defines.h:
 
@@ -622,10 +642,6 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/bits/pthread_stack_min-dynamic.h:
 
-/usr/lib/libc.so:
-
-/usr/include/bits/pthreadtypes.h:
-
 /usr/include/bits/select.h:
 
 /usr/include/c++/16/bits/invoke.h:
@@ -656,9 +672,9 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/c++/16/ext/aligned_buffer.h:
 
-/usr/include/bits/types/__FILE.h:
-
 /usr/include/features.h:
+
+/usr/include/bits/types/__FILE.h:
 
 /usr/include/bits/sched.h:
 
@@ -666,17 +682,27 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/c++/16/bits/stl_construct.h:
 
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/stddef.h:
+
+/usr/include/asm/errno.h:
+
+/usr/include/bits/stdint-uintn.h:
+
 /usr/include/asm-generic/errno-base.h:
 
 /usr/include/c++/16/clocale:
 
-/usr/lib/gcc/x86_64-pc-linux-gnu/16/include/stddef.h:
+/usr/include/bits/types/time_t.h:
 
-/usr/include/bits/stdint-uintn.h:
+/usr/lib/gcc/x86_64-pc-linux-gnu/16/crtbeginS.o:
 
-/usr/include/asm/errno.h:
+/usr/include/c++/16/bits/ostream.tcc:
 
-/usr/include/bits/endian.h:
+/usr/include/bits/struct_mutex.h:
+
+/usr/include/c++/16/bits/locale_facets.h:
+
+/usr/include/c++/16/bits/locale_facets.tcc:
 
 /usr/include/c++/16/bits/move.h:
 
@@ -720,29 +746,39 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/c++/16/bits/stdexcept_throw.h:
 
+/usr/include/c++/16/bits/stl_algo.h:
+
+/usr/include/c++/16/bits/stl_iterator_base_funcs.h:
+
+/usr/include/c++/16/bits/stl_algobase.h:
+
 /usr/include/asm-generic/posix_types.h:
 
 /usr/include/c++/16/bits/uses_allocator.h:
 
 /usr/include/c++/16/bits/stl_function.h:
 
+/usr/include/c++/16/bits/codecvt.h:
+
+/usr/include/c++/16/bits/stl_heap.h:
+
 /usr/include/c++/16/ext/numeric_traits.h:
 
 /usr/include/c++/16/bits/stl_iterator.h:
-
-/usr/include/c++/16/bits/stl_algobase.h:
-
-/usr/include/c++/16/bits/stl_iterator_base_funcs.h:
-
-/usr/include/c++/16/x86_64-pc-linux-gnu/bits/opt_random.h:
 
 /usr/include/c++/16/x86_64-pc-linux-gnu/bits/basic_file.h:
 
 /usr/include/c++/16/bits/stl_iterator_base_types.h:
 
+/usr/include/features-time64.h:
+
+/usr/include/c++/16/bits/stl_set.h:
+
 /usr/include/c++/16/bits/stl_uninitialized.h:
 
 /usr/include/c++/16/bits/string_view.tcc:
+
+/home/nofuruu/Projects/silkroute/src/core/features.hpp:
 
 /usr/include/asm-generic/errno.h:
 
@@ -804,6 +840,8 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/c++/16/type_traits:
 
+/usr/include/c++/16/pstl/glue_algorithm_defs.h:
+
 /usr/include/c++/16/debug/assertions.h:
 
 /usr/include/c++/16/bits/unordered_map.h:
@@ -822,9 +860,9 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/c++/16/exception:
 
-/usr/include/c++/16/bits/charconv.h:
-
 /usr/include/bits/atomic_wide_counter.h:
+
+/usr/include/c++/16/bits/charconv.h:
 
 /usr/include/c++/16/ext/string_conversions.h:
 
@@ -844,17 +882,9 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 
 /usr/include/c++/16/pstl/glue_numeric_defs.h:
 
-/usr/include/c++/16/bits/stl_set.h:
-
-/usr/include/features-time64.h:
-
 /usr/include/c++/16/random:
 
 /usr/include/c++/16/set:
-
-/usr/include/bits/libm-simd-decl-stubs.h:
-
-/usr/include/c++/16/tr1/bessel_function.tcc:
 
 /usr/include/c++/16/tr1/beta_function.tcc:
 
@@ -909,9 +939,3 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o:
 /usr/include/c++/16/x86_64-pc-linux-gnu/bits/c++io.h:
 
 /usr/include/c++/16/x86_64-pc-linux-gnu/bits/ctype_inline.h:
-
-/usr/include/stdc-predef.h:
-
-/usr/include/c++/16/x86_64-pc-linux-gnu/bits/os_defines.h:
-
-/usr/include/errno.h:

@@ -19,6 +19,7 @@ add_library(silkroute_core
   src/router/ordering.cpp
   src/core/verify.cpp
   src/core/generator.cpp
+  src/core/io/board_io.cpp
 )
 target_include_directories(silkroute_core PUBLIC src)
 target_compile_options(silkroute_core PRIVATE -Wall -Wextra -O2)
@@ -79,9 +80,16 @@ if(SILKROUTE_BUILD_GUI)
 
   add_executable(silkroute_gui
     src/app/gui_main.cpp
-    src/ui/panel.cpp
+    src/ui/app_ui.cpp
+    src/ui/routing_panel.cpp
+    src/ui/board_panel.cpp
+    src/ui/canvas_panel.cpp
+    src/ui/status_bar.cpp
+    src/ui/file_dialogs.cpp
+    src/ui/theme.cpp
     src/render/renderer.cpp
     src/render/board_renderer.cpp
+    src/render/overlay_renderer.cpp
     ${imgui_SOURCE_DIR}/imgui.cpp
     ${imgui_SOURCE_DIR}/imgui_demo.cpp
     ${imgui_SOURCE_DIR}/imgui_draw.cpp
@@ -97,6 +105,7 @@ if(SILKROUTE_BUILD_GUI)
     OpenGL::GL
   )
   target_include_directories(silkroute_gui PRIVATE src ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
+  target_compile_definitions(silkroute_gui PRIVATE SILKROUTE_ASSET_DIR="${CMAKE_SOURCE_DIR}/assets")
   target_compile_options(silkroute_gui PRIVATE -Wall -Wextra -O2)
 
   # Tampilkan jendela di atas konsol (Windows)

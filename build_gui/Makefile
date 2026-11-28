@@ -953,6 +953,30 @@ src/core/generator.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_core.dir/build.make CMakeFiles/silkroute_core.dir/src/core/generator.cpp.s
 .PHONY : src/core/generator.cpp.s
 
+src/core/io/board_io.o: src/core/io/board_io.cpp.o
+.PHONY : src/core/io/board_io.o
+
+# target to build an object file
+src/core/io/board_io.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_core.dir/build.make CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.o
+.PHONY : src/core/io/board_io.cpp.o
+
+src/core/io/board_io.i: src/core/io/board_io.cpp.i
+.PHONY : src/core/io/board_io.i
+
+# target to preprocess a source file
+src/core/io/board_io.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_core.dir/build.make CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.i
+.PHONY : src/core/io/board_io.cpp.i
+
+src/core/io/board_io.s: src/core/io/board_io.cpp.s
+.PHONY : src/core/io/board_io.s
+
+# target to generate assembly for a file
+src/core/io/board_io.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_core.dir/build.make CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.s
+.PHONY : src/core/io/board_io.cpp.s
+
 src/core/verify.o: src/core/verify.cpp.o
 .PHONY : src/core/verify.o
 
@@ -1000,6 +1024,30 @@ src/render/board_renderer.s: src/render/board_renderer.cpp.s
 src/render/board_renderer.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.s
 .PHONY : src/render/board_renderer.cpp.s
+
+src/render/overlay_renderer.o: src/render/overlay_renderer.cpp.o
+.PHONY : src/render/overlay_renderer.o
+
+# target to build an object file
+src/render/overlay_renderer.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.o
+.PHONY : src/render/overlay_renderer.cpp.o
+
+src/render/overlay_renderer.i: src/render/overlay_renderer.cpp.i
+.PHONY : src/render/overlay_renderer.i
+
+# target to preprocess a source file
+src/render/overlay_renderer.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.i
+.PHONY : src/render/overlay_renderer.cpp.i
+
+src/render/overlay_renderer.s: src/render/overlay_renderer.cpp.s
+.PHONY : src/render/overlay_renderer.s
+
+# target to generate assembly for a file
+src/render/overlay_renderer.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.s
+.PHONY : src/render/overlay_renderer.cpp.s
 
 src/render/renderer.o: src/render/renderer.cpp.o
 .PHONY : src/render/renderer.o
@@ -1073,29 +1121,173 @@ src/router/router.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_core.dir/build.make CMakeFiles/silkroute_core.dir/src/router/router.cpp.s
 .PHONY : src/router/router.cpp.s
 
-src/ui/panel.o: src/ui/panel.cpp.o
-.PHONY : src/ui/panel.o
+src/ui/app_ui.o: src/ui/app_ui.cpp.o
+.PHONY : src/ui/app_ui.o
 
 # target to build an object file
-src/ui/panel.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.o
-.PHONY : src/ui/panel.cpp.o
+src/ui/app_ui.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.o
+.PHONY : src/ui/app_ui.cpp.o
 
-src/ui/panel.i: src/ui/panel.cpp.i
-.PHONY : src/ui/panel.i
+src/ui/app_ui.i: src/ui/app_ui.cpp.i
+.PHONY : src/ui/app_ui.i
 
 # target to preprocess a source file
-src/ui/panel.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.i
-.PHONY : src/ui/panel.cpp.i
+src/ui/app_ui.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.i
+.PHONY : src/ui/app_ui.cpp.i
 
-src/ui/panel.s: src/ui/panel.cpp.s
-.PHONY : src/ui/panel.s
+src/ui/app_ui.s: src/ui/app_ui.cpp.s
+.PHONY : src/ui/app_ui.s
 
 # target to generate assembly for a file
-src/ui/panel.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.s
-.PHONY : src/ui/panel.cpp.s
+src/ui/app_ui.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.s
+.PHONY : src/ui/app_ui.cpp.s
+
+src/ui/board_panel.o: src/ui/board_panel.cpp.o
+.PHONY : src/ui/board_panel.o
+
+# target to build an object file
+src/ui/board_panel.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.o
+.PHONY : src/ui/board_panel.cpp.o
+
+src/ui/board_panel.i: src/ui/board_panel.cpp.i
+.PHONY : src/ui/board_panel.i
+
+# target to preprocess a source file
+src/ui/board_panel.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.i
+.PHONY : src/ui/board_panel.cpp.i
+
+src/ui/board_panel.s: src/ui/board_panel.cpp.s
+.PHONY : src/ui/board_panel.s
+
+# target to generate assembly for a file
+src/ui/board_panel.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.s
+.PHONY : src/ui/board_panel.cpp.s
+
+src/ui/canvas_panel.o: src/ui/canvas_panel.cpp.o
+.PHONY : src/ui/canvas_panel.o
+
+# target to build an object file
+src/ui/canvas_panel.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o
+.PHONY : src/ui/canvas_panel.cpp.o
+
+src/ui/canvas_panel.i: src/ui/canvas_panel.cpp.i
+.PHONY : src/ui/canvas_panel.i
+
+# target to preprocess a source file
+src/ui/canvas_panel.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.i
+.PHONY : src/ui/canvas_panel.cpp.i
+
+src/ui/canvas_panel.s: src/ui/canvas_panel.cpp.s
+.PHONY : src/ui/canvas_panel.s
+
+# target to generate assembly for a file
+src/ui/canvas_panel.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.s
+.PHONY : src/ui/canvas_panel.cpp.s
+
+src/ui/file_dialogs.o: src/ui/file_dialogs.cpp.o
+.PHONY : src/ui/file_dialogs.o
+
+# target to build an object file
+src/ui/file_dialogs.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o
+.PHONY : src/ui/file_dialogs.cpp.o
+
+src/ui/file_dialogs.i: src/ui/file_dialogs.cpp.i
+.PHONY : src/ui/file_dialogs.i
+
+# target to preprocess a source file
+src/ui/file_dialogs.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.i
+.PHONY : src/ui/file_dialogs.cpp.i
+
+src/ui/file_dialogs.s: src/ui/file_dialogs.cpp.s
+.PHONY : src/ui/file_dialogs.s
+
+# target to generate assembly for a file
+src/ui/file_dialogs.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.s
+.PHONY : src/ui/file_dialogs.cpp.s
+
+src/ui/routing_panel.o: src/ui/routing_panel.cpp.o
+.PHONY : src/ui/routing_panel.o
+
+# target to build an object file
+src/ui/routing_panel.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o
+.PHONY : src/ui/routing_panel.cpp.o
+
+src/ui/routing_panel.i: src/ui/routing_panel.cpp.i
+.PHONY : src/ui/routing_panel.i
+
+# target to preprocess a source file
+src/ui/routing_panel.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.i
+.PHONY : src/ui/routing_panel.cpp.i
+
+src/ui/routing_panel.s: src/ui/routing_panel.cpp.s
+.PHONY : src/ui/routing_panel.s
+
+# target to generate assembly for a file
+src/ui/routing_panel.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.s
+.PHONY : src/ui/routing_panel.cpp.s
+
+src/ui/status_bar.o: src/ui/status_bar.cpp.o
+.PHONY : src/ui/status_bar.o
+
+# target to build an object file
+src/ui/status_bar.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.o
+.PHONY : src/ui/status_bar.cpp.o
+
+src/ui/status_bar.i: src/ui/status_bar.cpp.i
+.PHONY : src/ui/status_bar.i
+
+# target to preprocess a source file
+src/ui/status_bar.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.i
+.PHONY : src/ui/status_bar.cpp.i
+
+src/ui/status_bar.s: src/ui/status_bar.cpp.s
+.PHONY : src/ui/status_bar.s
+
+# target to generate assembly for a file
+src/ui/status_bar.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.s
+.PHONY : src/ui/status_bar.cpp.s
+
+src/ui/theme.o: src/ui/theme.cpp.o
+.PHONY : src/ui/theme.o
+
+# target to build an object file
+src/ui/theme.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.o
+.PHONY : src/ui/theme.cpp.o
+
+src/ui/theme.i: src/ui/theme.cpp.i
+.PHONY : src/ui/theme.i
+
+# target to preprocess a source file
+src/ui/theme.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.i
+.PHONY : src/ui/theme.cpp.i
+
+src/ui/theme.s: src/ui/theme.cpp.s
+.PHONY : src/ui/theme.s
+
+# target to generate assembly for a file
+src/ui/theme.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.s
+.PHONY : src/ui/theme.cpp.s
 
 tests/test_verify.o: tests/test_verify.cpp.o
 .PHONY : tests/test_verify.o
@@ -1205,12 +1397,18 @@ help:
 	@echo "... src/core/generator.o"
 	@echo "... src/core/generator.i"
 	@echo "... src/core/generator.s"
+	@echo "... src/core/io/board_io.o"
+	@echo "... src/core/io/board_io.i"
+	@echo "... src/core/io/board_io.s"
 	@echo "... src/core/verify.o"
 	@echo "... src/core/verify.i"
 	@echo "... src/core/verify.s"
 	@echo "... src/render/board_renderer.o"
 	@echo "... src/render/board_renderer.i"
 	@echo "... src/render/board_renderer.s"
+	@echo "... src/render/overlay_renderer.o"
+	@echo "... src/render/overlay_renderer.i"
+	@echo "... src/render/overlay_renderer.s"
 	@echo "... src/render/renderer.o"
 	@echo "... src/render/renderer.i"
 	@echo "... src/render/renderer.s"
@@ -1220,9 +1418,27 @@ help:
 	@echo "... src/router/router.o"
 	@echo "... src/router/router.i"
 	@echo "... src/router/router.s"
-	@echo "... src/ui/panel.o"
-	@echo "... src/ui/panel.i"
-	@echo "... src/ui/panel.s"
+	@echo "... src/ui/app_ui.o"
+	@echo "... src/ui/app_ui.i"
+	@echo "... src/ui/app_ui.s"
+	@echo "... src/ui/board_panel.o"
+	@echo "... src/ui/board_panel.i"
+	@echo "... src/ui/board_panel.s"
+	@echo "... src/ui/canvas_panel.o"
+	@echo "... src/ui/canvas_panel.i"
+	@echo "... src/ui/canvas_panel.s"
+	@echo "... src/ui/file_dialogs.o"
+	@echo "... src/ui/file_dialogs.i"
+	@echo "... src/ui/file_dialogs.s"
+	@echo "... src/ui/routing_panel.o"
+	@echo "... src/ui/routing_panel.i"
+	@echo "... src/ui/routing_panel.s"
+	@echo "... src/ui/status_bar.o"
+	@echo "... src/ui/status_bar.i"
+	@echo "... src/ui/status_bar.s"
+	@echo "... src/ui/theme.o"
+	@echo "... src/ui/theme.i"
+	@echo "... src/ui/theme.s"
 	@echo "... tests/test_verify.o"
 	@echo "... tests/test_verify.i"
 	@echo "... tests/test_verify.s"

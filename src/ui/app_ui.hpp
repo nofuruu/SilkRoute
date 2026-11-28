@@ -1,0 +1,16 @@
+#pragma once
+// App shell: menu bar, dock space full-viewport, dan layout default.
+#include <string>
+
+#include "ui/ui_state.hpp"
+
+namespace sr {
+
+// Menu bar utama (View / Help).
+void drawMainMenuBar(UiState& st);
+
+// Host dock full-viewport. Membangun layout default bila node belum ada
+// atau saat "Reset layout" diminta.
+void drawDockSpace(UiState& st);
+
+} // namespace sr

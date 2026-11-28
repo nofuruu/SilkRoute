@@ -89,24 +89,108 @@ CMakeFiles/silkroute_gui.dir/src/app/gui_main.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/silkroute_gui.dir/src/app/gui_main.cpp.s"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/nofuruu/Projects/silkroute/src/app/gui_main.cpp -o CMakeFiles/silkroute_gui.dir/src/app/gui_main.cpp.s
 
-CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
-CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.o: /home/nofuruu/Projects/silkroute/src/ui/panel.cpp
-CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.o -MF CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.o.d -o CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.o -c /home/nofuruu/Projects/silkroute/src/ui/panel.cpp
+CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
+CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.o: /home/nofuruu/Projects/silkroute/src/ui/app_ui.cpp
+CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.o -MF CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.o.d -o CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.o -c /home/nofuruu/Projects/silkroute/src/ui/app_ui.cpp
 
-CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/nofuruu/Projects/silkroute/src/ui/panel.cpp > CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.i
+CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/nofuruu/Projects/silkroute/src/ui/app_ui.cpp > CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.i
 
-CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/nofuruu/Projects/silkroute/src/ui/panel.cpp -o CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.s
+CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/nofuruu/Projects/silkroute/src/ui/app_ui.cpp -o CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.s
+
+CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
+CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o: /home/nofuruu/Projects/silkroute/src/ui/routing_panel.cpp
+CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o -MF CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o.d -o CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o -c /home/nofuruu/Projects/silkroute/src/ui/routing_panel.cpp
+
+CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/nofuruu/Projects/silkroute/src/ui/routing_panel.cpp > CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.i
+
+CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/nofuruu/Projects/silkroute/src/ui/routing_panel.cpp -o CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.s
+
+CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
+CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.o: /home/nofuruu/Projects/silkroute/src/ui/board_panel.cpp
+CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.o -MF CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.o.d -o CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.o -c /home/nofuruu/Projects/silkroute/src/ui/board_panel.cpp
+
+CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/nofuruu/Projects/silkroute/src/ui/board_panel.cpp > CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.i
+
+CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/nofuruu/Projects/silkroute/src/ui/board_panel.cpp -o CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.s
+
+CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
+CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o: /home/nofuruu/Projects/silkroute/src/ui/canvas_panel.cpp
+CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o -MF CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o.d -o CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o -c /home/nofuruu/Projects/silkroute/src/ui/canvas_panel.cpp
+
+CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/nofuruu/Projects/silkroute/src/ui/canvas_panel.cpp > CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.i
+
+CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/nofuruu/Projects/silkroute/src/ui/canvas_panel.cpp -o CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.s
+
+CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
+CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.o: /home/nofuruu/Projects/silkroute/src/ui/status_bar.cpp
+CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.o -MF CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.o.d -o CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.o -c /home/nofuruu/Projects/silkroute/src/ui/status_bar.cpp
+
+CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/nofuruu/Projects/silkroute/src/ui/status_bar.cpp > CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.i
+
+CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/nofuruu/Projects/silkroute/src/ui/status_bar.cpp -o CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.s
+
+CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
+CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o: /home/nofuruu/Projects/silkroute/src/ui/file_dialogs.cpp
+CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o -MF CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o.d -o CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o -c /home/nofuruu/Projects/silkroute/src/ui/file_dialogs.cpp
+
+CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/nofuruu/Projects/silkroute/src/ui/file_dialogs.cpp > CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.i
+
+CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/nofuruu/Projects/silkroute/src/ui/file_dialogs.cpp -o CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.s
+
+CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
+CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.o: /home/nofuruu/Projects/silkroute/src/ui/theme.cpp
+CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.o -MF CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.o.d -o CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.o -c /home/nofuruu/Projects/silkroute/src/ui/theme.cpp
+
+CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/nofuruu/Projects/silkroute/src/ui/theme.cpp > CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.i
+
+CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/nofuruu/Projects/silkroute/src/ui/theme.cpp -o CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.s
 
 CMakeFiles/silkroute_gui.dir/src/render/renderer.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
 CMakeFiles/silkroute_gui.dir/src/render/renderer.cpp.o: /home/nofuruu/Projects/silkroute/src/render/renderer.cpp
 CMakeFiles/silkroute_gui.dir/src/render/renderer.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/silkroute_gui.dir/src/render/renderer.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/silkroute_gui.dir/src/render/renderer.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/src/render/renderer.cpp.o -MF CMakeFiles/silkroute_gui.dir/src/render/renderer.cpp.o.d -o CMakeFiles/silkroute_gui.dir/src/render/renderer.cpp.o -c /home/nofuruu/Projects/silkroute/src/render/renderer.cpp
 
 CMakeFiles/silkroute_gui.dir/src/render/renderer.cpp.i: cmake_force
@@ -120,7 +204,7 @@ CMakeFiles/silkroute_gui.dir/src/render/renderer.cpp.s: cmake_force
 CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
 CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.o: /home/nofuruu/Projects/silkroute/src/render/board_renderer.cpp
 CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.o -MF CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.o.d -o CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.o -c /home/nofuruu/Projects/silkroute/src/render/board_renderer.cpp
 
 CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.i: cmake_force
@@ -131,10 +215,24 @@ CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.s"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/nofuruu/Projects/silkroute/src/render/board_renderer.cpp -o CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.s
 
+CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
+CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.o: /home/nofuruu/Projects/silkroute/src/render/overlay_renderer.cpp
+CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.o -MF CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.o.d -o CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.o -c /home/nofuruu/Projects/silkroute/src/render/overlay_renderer.cpp
+
+CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/nofuruu/Projects/silkroute/src/render/overlay_renderer.cpp > CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.i
+
+CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/nofuruu/Projects/silkroute/src/render/overlay_renderer.cpp -o CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.s
+
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui.cpp.o: _deps/imgui-src/imgui.cpp
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui.cpp.o -MF CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui.cpp.o.d -o CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui.cpp.o -c /home/nofuruu/Projects/silkroute/build_gui/_deps/imgui-src/imgui.cpp
 
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui.cpp.i: cmake_force
@@ -148,7 +246,7 @@ CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui.cpp.s: cmake_force
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_demo.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_demo.cpp.o: _deps/imgui-src/imgui_demo.cpp
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_demo.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_demo.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_demo.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_demo.cpp.o -MF CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_demo.cpp.o.d -o CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_demo.cpp.o -c /home/nofuruu/Projects/silkroute/build_gui/_deps/imgui-src/imgui_demo.cpp
 
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_demo.cpp.i: cmake_force
@@ -162,7 +260,7 @@ CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_demo.cpp.s: cmake_force
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_draw.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_draw.cpp.o: _deps/imgui-src/imgui_draw.cpp
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_draw.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_draw.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building CXX object CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_draw.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_draw.cpp.o -MF CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_draw.cpp.o.d -o CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_draw.cpp.o -c /home/nofuruu/Projects/silkroute/build_gui/_deps/imgui-src/imgui_draw.cpp
 
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_draw.cpp.i: cmake_force
@@ -176,7 +274,7 @@ CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_draw.cpp.s: cmake_force
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_tables.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_tables.cpp.o: _deps/imgui-src/imgui_tables.cpp
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_tables.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_tables.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Building CXX object CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_tables.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_tables.cpp.o -MF CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_tables.cpp.o.d -o CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_tables.cpp.o -c /home/nofuruu/Projects/silkroute/build_gui/_deps/imgui-src/imgui_tables.cpp
 
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_tables.cpp.i: cmake_force
@@ -190,7 +288,7 @@ CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_tables.cpp.s: cmake_force
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_widgets.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_widgets.cpp.o: _deps/imgui-src/imgui_widgets.cpp
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_widgets.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_widgets.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Building CXX object CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_widgets.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_widgets.cpp.o -MF CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_widgets.cpp.o.d -o CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_widgets.cpp.o -c /home/nofuruu/Projects/silkroute/build_gui/_deps/imgui-src/imgui_widgets.cpp
 
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_widgets.cpp.i: cmake_force
@@ -204,7 +302,7 @@ CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_widgets.cpp.s: cmake_force
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_glfw.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_glfw.cpp.o: _deps/imgui-src/backends/imgui_impl_glfw.cpp
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_glfw.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_glfw.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_17) "Building CXX object CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_glfw.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_glfw.cpp.o -MF CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_glfw.cpp.o.d -o CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_glfw.cpp.o -c /home/nofuruu/Projects/silkroute/build_gui/_deps/imgui-src/backends/imgui_impl_glfw.cpp
 
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_glfw.cpp.i: cmake_force
@@ -218,7 +316,7 @@ CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_glfw.cpp.s: cma
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_opengl3.cpp.o: CMakeFiles/silkroute_gui.dir/flags.make
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_opengl3.cpp.o: _deps/imgui-src/backends/imgui_impl_opengl3.cpp
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_opengl3.cpp.o: CMakeFiles/silkroute_gui.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_opengl3.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_18) "Building CXX object CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_opengl3.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_opengl3.cpp.o -MF CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_opengl3.cpp.o.d -o CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_opengl3.cpp.o -c /home/nofuruu/Projects/silkroute/build_gui/_deps/imgui-src/backends/imgui_impl_opengl3.cpp
 
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_opengl3.cpp.i: cmake_force
@@ -232,9 +330,16 @@ CMakeFiles/silkroute_gui.dir/_deps/imgui-src/backends/imgui_impl_opengl3.cpp.s: 
 # Object files for target silkroute_gui
 silkroute_gui_OBJECTS = \
 "CMakeFiles/silkroute_gui.dir/src/app/gui_main.cpp.o" \
-"CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.o" \
+"CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.o" \
+"CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o" \
+"CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.o" \
+"CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o" \
+"CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.o" \
+"CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o" \
+"CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.o" \
 "CMakeFiles/silkroute_gui.dir/src/render/renderer.cpp.o" \
 "CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.o" \
+"CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.o" \
 "CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui.cpp.o" \
 "CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_demo.cpp.o" \
 "CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_draw.cpp.o" \
@@ -247,9 +352,16 @@ silkroute_gui_OBJECTS = \
 silkroute_gui_EXTERNAL_OBJECTS =
 
 silkroute_gui: CMakeFiles/silkroute_gui.dir/src/app/gui_main.cpp.o
-silkroute_gui: CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.o
+silkroute_gui: CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.o
+silkroute_gui: CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o
+silkroute_gui: CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.o
+silkroute_gui: CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o
+silkroute_gui: CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.o
+silkroute_gui: CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o
+silkroute_gui: CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.o
 silkroute_gui: CMakeFiles/silkroute_gui.dir/src/render/renderer.cpp.o
 silkroute_gui: CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.o
+silkroute_gui: CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.o
 silkroute_gui: CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui.cpp.o
 silkroute_gui: CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_demo.cpp.o
 silkroute_gui: CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_draw.cpp.o
@@ -267,7 +379,7 @@ silkroute_gui: /usr/lib/libm.so
 silkroute_gui: /usr/lib/libGLX.so
 silkroute_gui: /usr/lib/libOpenGL.so
 silkroute_gui: CMakeFiles/silkroute_gui.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Linking CXX executable silkroute_gui"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_19) "Linking CXX executable silkroute_gui"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/silkroute_gui.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.

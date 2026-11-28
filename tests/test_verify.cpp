@@ -1,7 +1,16 @@
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <memory>
+#include <filesystem>
+#include <fstream>
+
 #include "core/board.hpp"
+#include "core/commands/command_stack.hpp"
+#include "core/commands/move_pin_command.hpp"
+#include "core/features.hpp"
 #include "core/generator.hpp"
+#include "core/io/board_io.hpp"
 #include "core/verify.hpp"
 #include "router/ordering.hpp"
 #include "router/router.hpp"
@@ -278,4 +287,194 @@ TEST_CASE("preset mode: parameter valid dan maxIter terurut", "[preset]") {
         REQUIRE(p->presMult >= 1.0f);
         REQUIRE(p->bendCost >= 0.0f);
     }
+}
+
+TEST_CASE("MovePinCommand: do/undo/redo memulihkan board persis", "[commands]") {
+    Board b;
+    b.w = 10;
+    b.h = 10;
+    b.layers = 2;
+    Net n0;
+    n0.name = "N0";
+    n0.pins = {{1, 1}, {5, 5}};
+    n0.route = {{1, 1, 0}, {2, 1, 0}, {3, 1, 0}};
+    n0.routed = true;
+    Net n1;
+    n1.name = "N1";
+    n1.pins = {{7, 7}};
+    b.nets = {n0, n1};
+
+    const Board before = b; // snapshot untuk perbandingan
+
+    CommandStack stack;
+    auto cmd = std::make_unique<MovePinCommand>(b, 0, 0, 2, 2);
+    REQUIRE(cmd->valid());
+    REQUIRE(stack.execute(std::move(cmd)));
+
+    REQUIRE(b.nets[0].pins[0].x == 2);
+    REQUIRE(b.nets[0].pins[0].y == 2);
+    REQUIRE(b.nets[0].route.empty());
+    REQUIRE(!b.nets[0].routed);
+    REQUIRE(stack.canUndo());
+    REQUIRE(!stack.canRedo());
+
+    REQUIRE(stack.undo());
+    REQUIRE(b.nets[0].pins[0].x == before.nets[0].pins[0].x);
+    REQUIRE(b.nets[0].pins[0].y == before.nets[0].pins[0].y);
+    REQUIRE(b.nets[0].route.size() == before.nets[0].route.size());
+    for (size_t i = 0; i < before.nets[0].route.size(); ++i) {
+        REQUIRE(b.nets[0].route[i].x == before.nets[0].route[i].x);
+        REQUIRE(b.nets[0].route[i].y == before.nets[0].route[i].y);
+        REQUIRE(b.nets[0].route[i].l == before.nets[0].route[i].l);
+    }
+    REQUIRE(b.nets[0].routed == before.nets[0].routed);
+    REQUIRE(!stack.canUndo());
+    REQUIRE(stack.canRedo());
+
+    REQUIRE(stack.redo());
+    REQUIRE(b.nets[0].pins[0].x == 2);
+    REQUIRE(b.nets[0].pins[0].y == 2);
+    REQUIRE(b.nets[0].route.empty());
+    REQUIRE(!b.nets[0].routed);
+}
+
+TEST_CASE("MovePinCommand menolak sel di luar board / terpakai pin lain", "[commands]") {
+    Board b;
+    b.w = 5;
+    b.h = 5;
+    b.layers = 2;
+    Net n0;
+    n0.name = "N0";
+    n0.pins = {{1, 1}, {2, 2}};
+    Net n1;
+    n1.name = "N1";
+    n1.pins = {{4, 4}};
+    b.nets = {n0, n1};
+
+    CommandStack stack;
+
+    auto out = std::make_unique<MovePinCommand>(b, 0, 0, 5, 0); // di luar board
+    REQUIRE(!out->valid());
+    REQUIRE(!stack.execute(std::move(out)));
+
+    auto sameNet = std::make_unique<MovePinCommand>(b, 0, 0, 2, 2); // pin lain di net sama
+    REQUIRE(!sameNet->valid());
+    REQUIRE(!stack.execute(std::move(sameNet)));
+
+    auto otherNet = std::make_unique<MovePinCommand>(b, 0, 0, 4, 4); // pin net lain
+    REQUIRE(!otherNet->valid());
+    REQUIRE(!stack.execute(std::move(otherNet)));
+
+    REQUIRE(b.nets[0].pins[0].x == 1);
+    REQUIRE(b.nets[0].pins[0].y == 1);
+    REQUIRE(!stack.canUndo());
+}
+
+TEST_CASE("board_io: round-trip simpan/muat mempertahankan board", "[io]") {
+    Board b = makeRandomBoard(20, 15, 10, 5);
+    b.nets[0].route = {{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {1, 1, 1}};
+    b.nets[0].routed = true;
+    b.nets[2].route = {{5, 5, 1}};
+    b.nets[2].routed = true;
+
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "silkroute_roundtrip.srboard";
+    std::string err;
+    REQUIRE(saveBoard(b, path.string(), &err));
+    REQUIRE(err.empty());
+
+    Board c;
+    REQUIRE(loadBoard(path.string(), c, &err));
+    REQUIRE(err.empty());
+
+    REQUIRE(c.w == b.w);
+    REQUIRE(c.h == b.h);
+    REQUIRE(c.layers == b.layers);
+    REQUIRE(c.nets.size() == b.nets.size());
+    for (size_t i = 0; i < b.nets.size(); ++i) {
+        REQUIRE(c.nets[i].name == b.nets[i].name);
+        REQUIRE(c.nets[i].routed == b.nets[i].routed);
+        REQUIRE(c.nets[i].pins.size() == b.nets[i].pins.size());
+        for (size_t j = 0; j < b.nets[i].pins.size(); ++j) {
+            REQUIRE(c.nets[i].pins[j].x == b.nets[i].pins[j].x);
+            REQUIRE(c.nets[i].pins[j].y == b.nets[i].pins[j].y);
+        }
+        REQUIRE(c.nets[i].route.size() == b.nets[i].route.size());
+        for (size_t j = 0; j < b.nets[i].route.size(); ++j) {
+            REQUIRE(c.nets[i].route[j].x == b.nets[i].route[j].x);
+            REQUIRE(c.nets[i].route[j].y == b.nets[i].route[j].y);
+            REQUIRE(c.nets[i].route[j].l == b.nets[i].route[j].l);
+        }
+    }
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("board_io: file bukan srboard ditolak", "[io]") {
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "silkroute_bad.srboard";
+    {
+        std::ofstream f(path);
+        f << "bukan board\n";
+    }
+    Board b;
+    std::string err;
+    REQUIRE(!loadBoard(path.string(), b, &err));
+    REQUIRE(!err.empty());
+    std::filesystem::remove(path);
+
+    REQUIRE(!loadBoard("/tmp/silkroute_tidak_ada_12345.srboard", b, &err));
+}
+
+TEST_CASE("extractFeatures menghitung fitur board dengan benar", "[features]") {
+    Board b;
+    b.w = 10;
+    b.h = 10;
+    b.layers = 2;
+    Net n0; n0.name = "N0"; n0.pins = {{0, 0}, {4, 0}}; // HPWL 4
+    Net n1; n1.name = "N1"; n1.pins = {{0, 0}, {5, 0}}; // HPWL 5
+    Net n2; n2.name = "N2"; n2.pins = {{0, 0}, {9, 9}}; // HPWL 18 (panjang, > 10)
+    Net n3; n3.name = "N3"; n3.pins = {{0, 0}, {1, 0}}; // HPWL 1
+    b.nets = {n0, n1, n2, n3};
+
+    BoardFeatures f = extractFeatures(b);
+    REQUIRE(f.w == 10);
+    REQUIRE(f.h == 10);
+    REQUIRE(f.layers == 2);
+    REQUIRE(f.netCount == 4);
+    REQUIRE(f.pinCount == 8);
+    REQUIRE(f.avgPinsPerNet == Catch::Approx(2.0));
+    REQUIRE(f.avgHpwl == Catch::Approx(7.0));    // (4+5+18+1)/4
+    REQUIRE(f.maxHpwl == Catch::Approx(18.0));
+    REQUIRE(f.pinDensity == Catch::Approx(0.08)); // 8/100
+    REQUIRE(f.longNetRatio == Catch::Approx(0.25));
+}
+
+TEST_CASE("extractFeatures deterministik untuk board yang sama", "[features]") {
+    Board b1 = makeRandomBoard(60, 40, 40, 1);
+    Board b2 = makeRandomBoard(60, 40, 40, 1);
+    BoardFeatures f1 = extractFeatures(b1);
+    BoardFeatures f2 = extractFeatures(b2);
+
+    REQUIRE(f1.w == f2.w);
+    REQUIRE(f1.h == f2.h);
+    REQUIRE(f1.layers == f2.layers);
+    REQUIRE(f1.netCount == f2.netCount);
+    REQUIRE(f1.pinCount == f2.pinCount);
+    REQUIRE(f1.avgPinsPerNet == f2.avgPinsPerNet);
+    REQUIRE(f1.avgHpwl == f2.avgHpwl);
+    REQUIRE(f1.maxHpwl == f2.maxHpwl);
+    REQUIRE(f1.pinDensity == f2.pinDensity);
+    REQUIRE(f1.longNetRatio == f2.longNetRatio);
+}
+
+TEST_CASE("extractFeatures aman untuk board kosong", "[features]") {
+    Board b; // w = h = 0, tanpa net
+    BoardFeatures f = extractFeatures(b);
+    REQUIRE(f.netCount == 0);
+    REQUIRE(f.pinCount == 0);
+    REQUIRE(f.avgPinsPerNet == 0.0);
+    REQUIRE(f.avgHpwl == 0.0);
+    REQUIRE(f.maxHpwl == 0.0);
+    REQUIRE(f.pinDensity == 0.0);
+    REQUIRE(f.longNetRatio == 0.0);
 }

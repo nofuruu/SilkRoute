@@ -1,2 +1,4 @@
 build/
+build_gui/
 *.svg
+ml_training/data/

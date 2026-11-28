@@ -15,7 +15,8 @@ public:
 
     // Gambar board. showTop/showBottom untuk toggle layer.
     // viewProj: matriks 4x4 column-major.
-    void render(const float* viewProj, bool showTop, bool showBottom);
+    void render(const float* viewProj, bool showTop, bool showBottom,
+                float topAlpha = 1.0f, float bottomAlpha = 1.0f);
 
     int  rebuildCount() const { return rebuildCount_; }
     bool hasBoard() const { return hasBoard_; }
@@ -36,6 +37,7 @@ private:
     unsigned vaoVias_ = 0, vboVias_ = 0;
     int countTop_ = 0, countBot_ = 0, countPads_ = 0, countVias_ = 0;
     int uViewProj_ = -1;
+    int uAlpha_ = -1;
 };
 
 } // namespace sr

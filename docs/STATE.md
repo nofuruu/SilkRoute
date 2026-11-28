@@ -1,17 +1,20 @@
 # STATE (penunjuk posisi, diperbarui oleh agent dan user)
 
-CURRENT: tahap2/task5
-TAHAP_AKTIF: tahap2
-KNOWLEDGE_DIMUAT: K4
-KNOWLEDGE_DIBUANG: K1, K2, K3, K6
-SELESAI: tahap1/task1, tahap1/task2, tahap1/task3, tahap1/task4, tahap1/task5, tahap1/task6, tahap2/task1, tahap2/task2, tahap2/task3, tahap2/task4
+CURRENT: tahap3/task3
+TAHAP_AKTIF: tahap3
+KNOWLEDGE_DIMUAT: K5, K6
+KNOWLEDGE_DIBUANG: K1, K2, K3, K4
+SELESAI: tahap1/task1, tahap1/task2, tahap1/task3, tahap1/task4, tahap1/task5, tahap1/task6, tahap2/task1, tahap2/task2, tahap2/task3, tahap2/task4, tahap2/task5, tahap3/task1, tahap3/task2
 BLOCKED: (tidak ada)
-CATATAN_TERAKHIR: Task2/task4 selesai: Mode {Cepat=10, Seimbang=40, Optimal=100} via `presetFor(Mode)` + flag `--mode` di CLI; dropdown mode + waktu routing (ms) di panel. ctest lulus (test preset: maxIter terurut).
-mid-b: Cepat 110.0 ms overuse 13 GAGAL; Seimbang 238.3 ms overuse 0 LULUS; Optimal 244.6 ms overuse 0 LULUS → Cepat lebih cepat dari Optimal (angka tercatat).
+CATATAN_TERAKHIR: tahap3/task2 SELESAI: Optuna TPE 100 trial (seed 12345) pada 5 board tuning (seed 100-104); `ml_training/best_params.json` = maxIter 85, viaCost 11.18, bendCost 1.76, histInc 0.30, presInit 1.97, presMult 1.07, order random, objective 2521.19.
+CATATAN_TERAKHIR: Validasi 5 benchmark baku: default valid 4/5 vs tuned 3/5 (mid-b gagal overuse 3; large overuse 414→381 tapi ms ~1.7x). Tuning TIDAK diadopsi. Laporan: `ml_training/TUNING_REPORT.md`.
+CATATAN_TERAKHIR: CURRENT→`tahap3/task3`. Optuna ada di `ml_training/.venv`; `tune.py` fallback ke random search bila Optuna tak tersedia.
 
 ## Ringkasan tahap yang sudah selesai
 
 Tahap 1 selesai (6 task). Router headless A* + PathFinder dengan negotiated congestion bekerja. Baseline 5 benchmark terukur. verify() dipindah ke src/core/, dipakai CLI + test (Catch2+ctest, 10 case). CLI support flag + --json. tools/benchmark.sh CSV 5 baris. bendCost=1.0 default (turns 380→111 small). NetOrder strategi bergantian. Task6: prioritas net bentrok membuat mid-b konvergen (overuse 1→0, LULUS), large overuse 480→414. Build + ctest lulus tanpa warning.
+
+Tahap 2 selesai (5 task). GUI ImGui + GLFW + OpenGL 3.3 via FetchContent (glad2 loader). Renderer batched per layer/jenis (track/pad/via, SDF lingkaran), pan/zoom, toggle layer, rebuild hanya saat dirty. Routing di worker thread + progres live + batal (UI tetap ~60fps saat large). Mode Cepat/Seimbang/Optimal + panel statistik. Placement manual (drag pin) + undo/redo (Command pattern, header-only). Build GUI ON/OFF bersih; ctest lulus; large tetap GAGAL (known).
 
 ## Catatan Perubahan (Changelog)
 
@@ -26,6 +29,16 @@ Tahap 1 selesai (6 task). Router headless A* + PathFinder dengan negotiated cong
 | 2026-11-27 | `tahap2/task3` SELESAI, CURRENT→`tahap2/task4`: router `RouteProgress` + `setProgressCallback` (batal bila return false, tanpa GUI); GUI routing di `std::thread` pada salinan board, snapshot per iterasi via mutex, tombol Route/Batal, panel status/iterasi/overuse/verify. UI responsif saat routing large (avgRunningWallMs 16.83, maxWallMs 50.5), batal berhenti iter 6 | `src/router/router.{hpp,cpp}`, `src/ui/panel.{hpp,cpp}`, `src/app/gui_main.cpp`, `tests/test_verify.cpp` |
 | 2026-11-27 | CURRENT tetap `tahap2/task4`: sisipkan aturan wajib 3-item changelog, backfill entri Tahap 1 + `tahap2/task1`, dan tambah tabel Baseline terkini (small 66.5, mid-a 115.3, mid-b 320.2, mid-c 89.6, large 5820.7 ms / overuse 414 GAGAL) | `AGENTS.md`, `docs/STATE.md` |
 | 2026-11-27 | `tahap2/task4` SELESAI, CURRENT→`tahap2/task5`: `presetFor(Mode)` (Cepat=10/Seimbang=40/Optimal=100) + `--mode` di CLI, dropdown mode + waktu routing di panel. mid-b: Cepat 110.0 ms overuse 13 GAGAL, Seimbang 238.3 ms LULUS, Optimal 244.6 ms LULUS (Cepat < Optimal) | `src/router/router.{hpp,cpp}`, `src/app/cli_main.cpp`, `src/app/gui_main.cpp`, `src/ui/panel.{hpp,cpp}`, `tests/test_verify.cpp` |
+| 2026-11-27 | `tahap2/task5` SELESAI (tahap 2 SELESAI), CURRENT→`tahap3/task1`: Command/CommandStack + MovePinCommand (header-only) dengan validasi & undo route; GUI drag pin + Undo/Redo (tombol + Ctrl+Z/Y), sinkron board setelah route. ctest lulus (2 test command). Build GUI ON/OFF bersih | `src/core/commands/`, `src/ui/panel.{hpp,cpp}`, `src/app/gui_main.cpp`, `tests/test_verify.cpp` |
+| 2026-11-27 | `tahap3/task1` SELESAI, CURRENT→`tahap3/task2`: `extractFeatures` (header-only) + flag `--features` pada JSON; `ml_training/generate_dataset.py` menghasilkan `dataset.csv` 300 baris (33 kolom, 0 kosong, 36.7 KB, ok 243/300). ctest lulus (3 test fitur). Router/verify tidak diubah | `src/core/features.hpp`, `src/app/cli_main.cpp`, `ml_training/generate_dataset.py`, `tests/test_verify.cpp`, `.gitignore` |
+| 2026-11-27 | CURRENT tetap `tahap3/task2`: mulai `[SISIPAN-1]` UI Polish besar (di luar roadmap) — dokumen `docs/sisipan-ui-polish.md`, 6 fase (shell/dock, tema+font+ikon, kanvas, feedback animasi, file I/O, verifikasi). `tahap3/task2` ditunda sampai SISIPAN selesai | `docs/sisipan-ui-polish.md`, `docs/tahap/tahap3/task1.md`, `docs/STATE.md` |
+| 2026-11-28 | `[SISIPAN-1]` Fase 1 SELESAI (CURRENT tetap `tahap3/task2`): app shell docking — menu bar, `DockBuilder` layout default + "Reset layout", panel Routing/Board/Status, Canvas `NoBackground` dengan `glViewport`+`glScissor`, kamera & mouse relatif kanvas (HiDPI). Smoke 1280x720: avgWallMs 16.6 (idle) / 16.8 (autoroute), rebuild=1 idle; large overuse 414 (known GAGAL) | `src/ui/*`, `src/app/gui_main.cpp`, `CMakeLists.txt`, `docs/sisipan-ui-polish.md` |
+| 2026-11-28 | `[SISIPAN-1]` Fase 2 SELESAI: tema gelap/terang, font DejaVu + merge ikon Font Awesome (private-use, fallback default), tooltip, shortcut (R/Esc/F/+/-/1/2/Ctrl+Z/Y/S/O/N), tombol + menu Zoom to fit. Smoke avgWallMs 16.8, rebuild=1 | `src/ui/theme.*`, `src/ui/icons.hpp`, `src/ui/*_panel.cpp`, `assets/fonts/*`, `CMakeLists.txt` |
+| 2026-11-28 | `[SISIPAN-1]` Fase 3 SELESAI: `OverlayRenderer` (grid LOD, outline board + origin), highlight net hover/terpilih, slider opasitas layer, MSAA 4x (GLFW sample 4), `BoardIndex` O(1) hit-test. Smoke idle avgWallMs 18.9; autoroute 600 frame overuse 414 (known), highlight N0 terverifikasi via `--select-net` | `src/render/overlay_renderer.*`, `src/render/board_renderer.*`, `src/app/gui_main.cpp`, `src/ui/board_panel.cpp` |
+| 2026-11-28 | `[SISIPAN-1]` Fase 4 SELESAI: progress bar iterasi/maxIter (interpolasi halus), spinner "Routing..." + elapsed di kanvas, toast selesai/gagal/batal. Smoke: spinner di iter 9/40 (2.1 s), toast "Routing gagal (overuse 414)" muncul; avgWallMs ~17 | `src/ui/*`, `src/app/gui_main.cpp` |
+| 2026-11-28 | `[SISIPAN-1]` Fase 5 SELESAI: `board_io` `.srboard` (simpan/muat + validasi), `writeSvg` dipindah ke `core/io/svg.hpp` (CLI tetap), modal File New/Open/Save As/Export, title file + `*` dirty, `--selftest-ui` (canvas 679x579, save/load same=1, svg=1). ctest lulus (2 test IO) | `src/core/io/*`, `src/ui/file_dialogs.*`, `src/app/*`, `tests/test_verify.cpp`, `CMakeLists.txt` |
+| 2026-11-28 | `[SISIPAN-1]` SELESAI (STATUS DONE), CURRENT tetap `tahap3/task2`: Fase 6 verifikasi — `run.sh build/test/build-gui` lulus (20 test, 3261 assertion), smoke 60 frame avgWallMs 17.4, 400 frame autoroute overuse 414 (known, verify GAGAL), `--selftest-ui` canvas 679x579 save/load same=1 svg=1. Siap lanjut Optuna | `docs/sisipan-ui-polish.md`, `docs/STATE.md` |
+| 2026-11-28 | `tahap3/task2` SELESAI, CURRENT→`tahap3/task3`: Optuna TPE 100 trial (seed 12345) pada 5 board tuning seed 100-104. Best: maxIter 85, viaCost 11.18, bendCost 1.76, histInc 0.30, presInit 1.97, presMult 1.07, order random (objective 2521.19). Validasi 5 benchmark: default valid 4/5 vs tuned 3/5 → **tuning tidak diadopsi**. Baseline default tidak berubah | `ml_training/tune.py`, `ml_training/best_params.json`, `ml_training/tuning_report.json`, `ml_training/TUNING_REPORT.md` |
 
 ## Baseline router (isi setelah tahap1/task1)
 

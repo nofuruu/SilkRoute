@@ -3,9 +3,16 @@ silkroute_gui: \
   /usr/lib/gcc/x86_64-pc-linux-gnu/16/../../../../lib/crti.o \
   /usr/lib/gcc/x86_64-pc-linux-gnu/16/crtbeginS.o \
   CMakeFiles/silkroute_gui.dir/src/app/gui_main.cpp.o \
-  CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.o \
+  CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.o \
+  CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o \
+  CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.o \
+  CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o \
+  CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.o \
+  CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o \
+  CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.o \
   CMakeFiles/silkroute_gui.dir/src/render/renderer.cpp.o \
   CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.o \
+  CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.o \
   CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui.cpp.o \
   CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_demo.cpp.o \
   CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui_draw.cpp.o \
@@ -70,11 +77,25 @@ silkroute_gui: \
 
 CMakeFiles/silkroute_gui.dir/src/app/gui_main.cpp.o:
 
-CMakeFiles/silkroute_gui.dir/src/ui/panel.cpp.o:
+CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.o:
+
+CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o:
+
+CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.o:
+
+CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o:
+
+CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.o:
+
+CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o:
+
+CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.o:
 
 CMakeFiles/silkroute_gui.dir/src/render/renderer.cpp.o:
 
 CMakeFiles/silkroute_gui.dir/src/render/board_renderer.cpp.o:
+
+CMakeFiles/silkroute_gui.dir/src/render/overlay_renderer.cpp.o:
 
 CMakeFiles/silkroute_gui.dir/_deps/imgui-src/imgui.cpp.o:
 

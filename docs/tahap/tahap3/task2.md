@@ -1,6 +1,6 @@
 # Tahap3 · Task2: Tuning dengan Optuna
 
-STATUS: TODO
+STATUS: DONE
 
 ## Tujuan
 Mencari `RouterParams` (viaCost, bendCost, histInc, presInit, presMult, maxIter, order) yang meningkatkan hasil di benchmark.

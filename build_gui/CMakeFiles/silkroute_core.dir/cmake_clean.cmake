@@ -1,6 +1,8 @@
 file(REMOVE_RECURSE
   "CMakeFiles/silkroute_core.dir/src/core/generator.cpp.o"
   "CMakeFiles/silkroute_core.dir/src/core/generator.cpp.o.d"
+  "CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.o"
+  "CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.o.d"
   "CMakeFiles/silkroute_core.dir/src/core/verify.cpp.o"
   "CMakeFiles/silkroute_core.dir/src/core/verify.cpp.o.d"
   "CMakeFiles/silkroute_core.dir/src/router/ordering.cpp.o"

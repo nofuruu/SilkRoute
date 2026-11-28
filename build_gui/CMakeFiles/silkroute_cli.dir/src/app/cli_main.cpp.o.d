@@ -182,7 +182,15 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o: \
  /usr/include/c++/16/bits/stl_set.h \
  /usr/include/c++/16/bits/stl_multiset.h \
  /home/nofuruu/Projects/silkroute/src/core/board.hpp \
+ /home/nofuruu/Projects/silkroute/src/core/features.hpp \
+ /usr/include/c++/16/algorithm /usr/include/c++/16/bits/stl_algo.h \
+ /usr/include/c++/16/bits/algorithmfwd.h \
+ /usr/include/c++/16/bits/stl_heap.h \
+ /usr/include/c++/16/bits/stl_tempbuf.h \
+ /usr/include/c++/16/pstl/glue_algorithm_defs.h \
  /home/nofuruu/Projects/silkroute/src/core/generator.hpp \
+ /home/nofuruu/Projects/silkroute/src/core/io/svg.hpp \
+ /usr/include/c++/16/utility /usr/include/c++/16/bits/stl_relops.h \
  /home/nofuruu/Projects/silkroute/src/core/verify.hpp \
  /home/nofuruu/Projects/silkroute/src/router/router.hpp \
  /home/nofuruu/Projects/silkroute/src/router/ordering.hpp \
@@ -193,5 +201,4 @@ CMakeFiles/silkroute_cli.dir/src/app/cli_main.cpp.o: \
  /usr/include/c++/16/bits/hashtable.h \
  /usr/include/c++/16/bits/hashtable_policy.h \
  /usr/include/c++/16/bits/enable_special_members.h \
- /usr/include/c++/16/array /usr/include/c++/16/compare \
- /usr/include/c++/16/utility /usr/include/c++/16/bits/stl_relops.h
+ /usr/include/c++/16/array /usr/include/c++/16/compare

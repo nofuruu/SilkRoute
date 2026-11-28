@@ -1,6 +1,6 @@
 # Tahap3 · Task1: Dataset fitur + hasil
 
-STATUS: TODO
+STATUS: DONE
 
 ## Tujuan
 Menghasilkan dataset (CSV) dari board sintetis: fitur board, parameter router, dan metrik hasil.
@@ -34,3 +34,7 @@ python3 -c "import csv;r=list(csv.DictReader(open('ml_training/data/dataset.csv'
 
 ## Setelah selesai
 CURRENT berikutnya: `tahap3/task2`.
+
+## SISIPAN
+- `[SISIPAN-1]` UI Polish besar → lihat `docs/sisipan-ui-polish.md`.
+  Dikerjakan di luar roadmap; `CURRENT` tetap `tahap3/task2` sampai SISIPAN selesai.

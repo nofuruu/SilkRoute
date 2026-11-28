@@ -1,6 +1,6 @@
 # Tahap2 · Task5: Placement manual sederhana + undo/redo
 
-STATUS: TODO
+STATUS: DONE
 
 ## Tujuan
 Pengguna bisa memindahkan pin/komponen sederhana di canvas, lalu routing ulang, dengan undo/redo.

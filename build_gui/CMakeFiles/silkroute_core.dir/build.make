@@ -131,12 +131,27 @@ CMakeFiles/silkroute_core.dir/src/core/generator.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/silkroute_core.dir/src/core/generator.cpp.s"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/nofuruu/Projects/silkroute/src/core/generator.cpp -o CMakeFiles/silkroute_core.dir/src/core/generator.cpp.s
 
+CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.o: CMakeFiles/silkroute_core.dir/flags.make
+CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.o: /home/nofuruu/Projects/silkroute/src/core/io/board_io.cpp
+CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.o: CMakeFiles/silkroute_core.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.o -MF CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.o.d -o CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.o -c /home/nofuruu/Projects/silkroute/src/core/io/board_io.cpp
+
+CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/nofuruu/Projects/silkroute/src/core/io/board_io.cpp > CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.i
+
+CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/nofuruu/Projects/silkroute/src/core/io/board_io.cpp -o CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.s
+
 # Object files for target silkroute_core
 silkroute_core_OBJECTS = \
 "CMakeFiles/silkroute_core.dir/src/router/router.cpp.o" \
 "CMakeFiles/silkroute_core.dir/src/router/ordering.cpp.o" \
 "CMakeFiles/silkroute_core.dir/src/core/verify.cpp.o" \
-"CMakeFiles/silkroute_core.dir/src/core/generator.cpp.o"
+"CMakeFiles/silkroute_core.dir/src/core/generator.cpp.o" \
+"CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.o"
 
 # External object files for target silkroute_core
 silkroute_core_EXTERNAL_OBJECTS =
@@ -145,9 +160,10 @@ libsilkroute_core.a: CMakeFiles/silkroute_core.dir/src/router/router.cpp.o
 libsilkroute_core.a: CMakeFiles/silkroute_core.dir/src/router/ordering.cpp.o
 libsilkroute_core.a: CMakeFiles/silkroute_core.dir/src/core/verify.cpp.o
 libsilkroute_core.a: CMakeFiles/silkroute_core.dir/src/core/generator.cpp.o
+libsilkroute_core.a: CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.o
 libsilkroute_core.a: CMakeFiles/silkroute_core.dir/build.make
 libsilkroute_core.a: CMakeFiles/silkroute_core.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Linking CXX static library libsilkroute_core.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/nofuruu/Projects/silkroute/build_gui/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Linking CXX static library libsilkroute_core.a"
 	$(CMAKE_COMMAND) -P CMakeFiles/silkroute_core.dir/cmake_clean_target.cmake
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/silkroute_core.dir/link.txt --verbose=$(VERBOSE)
 

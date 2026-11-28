@@ -87,15 +87,16 @@ void main() {
 in vec3 vColor;
 in vec2 vLocal;
 in float vCircle;
+uniform float uAlpha;
 out vec4 FragColor;
 void main() {
     if (vCircle > 0.5) {
         float d = dot(vLocal, vLocal);
         if (d > 1.0) discard;
         float edge = 1.0 - smoothstep(0.85, 1.0, d);
-        FragColor = vec4(vColor, edge);
+        FragColor = vec4(vColor, edge * uAlpha);
     } else {
-        FragColor = vec4(vColor, 1.0);
+        FragColor = vec4(vColor, uAlpha);
     }
 }
 )";
@@ -145,6 +146,7 @@ void uploadVBO(unsigned vbo, const std::vector<float>& data, int& countOut) {
 BoardRenderer::BoardRenderer() {
     program_ = linkProgram();
     uViewProj_ = glGetUniformLocation(program_, "uViewProj");
+    uAlpha_ = glGetUniformLocation(program_, "uAlpha");
     setupVAO(vaoTop_, vboTop_);
     setupVAO(vaoBot_, vboBot_);
     setupVAO(vaoPads_, vboPads_);
@@ -233,7 +235,8 @@ void BoardRenderer::buildBuffers() {
     ++rebuildCount_;
 }
 
-void BoardRenderer::render(const float* viewProj, bool showTop, bool showBottom) {
+void BoardRenderer::render(const float* viewProj, bool showTop, bool showBottom,
+                           float topAlpha, float bottomAlpha) {
     if (!hasBoard_) return;
     if (dirty_) buildBuffers();
 
@@ -244,13 +247,16 @@ void BoardRenderer::render(const float* viewProj, bool showTop, bool showBottom)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     if (showBottom && countBot_ > 0) {
+        glUniform1f(uAlpha_, bottomAlpha);
         glBindVertexArray(vaoBot_);
         glDrawArrays(GL_TRIANGLES, 0, countBot_);
     }
     if (showTop && countTop_ > 0) {
+        glUniform1f(uAlpha_, topAlpha);
         glBindVertexArray(vaoTop_);
         glDrawArrays(GL_TRIANGLES, 0, countTop_);
     }
+    glUniform1f(uAlpha_, 1.0f);
     if (countPads_ > 0) {
         glBindVertexArray(vaoPads_);
         glDrawArrays(GL_TRIANGLES, 0, countPads_);
