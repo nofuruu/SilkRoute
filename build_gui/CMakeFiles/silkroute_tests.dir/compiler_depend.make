@@ -47,7 +47,10 @@ CMakeFiles/silkroute_tests.dir/tests/test_verify.cpp.o: /home/nofuruu/Projects/s
   /home/nofuruu/Projects/silkroute/src/core/board.hpp \
   /home/nofuruu/Projects/silkroute/src/core/commands/command.hpp \
   /home/nofuruu/Projects/silkroute/src/core/commands/command_stack.hpp \
+  /home/nofuruu/Projects/silkroute/src/core/commands/component_commands.hpp \
   /home/nofuruu/Projects/silkroute/src/core/commands/move_pin_command.hpp \
+  /home/nofuruu/Projects/silkroute/src/core/components/component.hpp \
+  /home/nofuruu/Projects/silkroute/src/core/components/manual_route.hpp \
   /home/nofuruu/Projects/silkroute/src/core/features.hpp \
   /home/nofuruu/Projects/silkroute/src/core/generator.hpp \
   /home/nofuruu/Projects/silkroute/src/core/io/board_io.hpp \
@@ -492,8 +495,6 @@ _deps/catch2-build/src/libCatch2.a:
 
 /usr/include/c++/16/filesystem:
 
-/usr/include/bits/timesize.h:
-
 /usr/include/bits/types/timer_t.h:
 
 /usr/include/c++/16/bits/ostream_insert.h:
@@ -592,6 +593,10 @@ _deps/catch2-src/src/catch2/catch_test_macros.hpp:
 
 /usr/include/bits/types/clockid_t.h:
 
+/usr/include/c++/16/ext/alloc_traits.h:
+
+/usr/include/c++/16/bits/unordered_map.h:
+
 /usr/include/assert.h:
 
 /usr/include/bits/types/struct_FILE.h:
@@ -600,11 +605,19 @@ _deps/catch2-src/src/catch2/catch_test_macros.hpp:
 
 /usr/include/asm/types.h:
 
+/usr/include/bits/timesize.h:
+
 /usr/include/bits/endian.h:
 
 /usr/include/c++/16/bits/stl_raw_storage_iter.h:
 
 /home/nofuruu/Projects/silkroute/src/core/board.hpp:
+
+/usr/include/asm-generic/int-ll64.h:
+
+/home/nofuruu/Projects/silkroute/src/core/components/component.hpp:
+
+_deps/catch2-src/src/catch2/internal/catch_stringref.hpp:
 
 /usr/include/sys/select.h:
 
@@ -628,14 +641,6 @@ _deps/catch2-src/src/catch2/catch_tostring.hpp:
 
 _deps/catch2-src/src/catch2/internal/catch_preprocessor_remove_parens.hpp:
 
-/usr/include/c++/16/type_traits:
-
-_deps/catch2-src/src/catch2/internal/catch_logical_traits.hpp:
-
-/usr/include/c++/16/bits/locale_conv.h:
-
-/usr/include/c++/16/bits/streambuf.tcc:
-
 /usr/include/bits/uintn-identity.h:
 
 /usr/include/bits/typesizes.h:
@@ -653,6 +658,12 @@ _deps/catch2-src/src/catch2/catch_section_info.hpp:
 _deps/catch2-src/src/catch2/internal/catch_config_wchar.hpp:
 
 /usr/include/bits/types/locale_t.h:
+
+/home/nofuruu/Projects/silkroute/src/core/components/manual_route.hpp:
+
+/usr/include/c++/16/bits/stl_algo.h:
+
+/usr/include/c++/16/cassert:
 
 _deps/catch2-src/src/catch2/internal/catch_decomposer.hpp:
 
@@ -687,12 +698,6 @@ _deps/catch2-build/generated-includes/catch2/catch_user_config.hpp:
 _deps/catch2-src/src/catch2/internal/catch_test_macro_impl.hpp:
 
 /usr/include/c++/16/bits/functexcept.h:
-
-/usr/include/bits/waitstatus.h:
-
-/usr/include/bits/wchar.h:
-
-/usr/include/bits/types/struct___jmp_buf_tag.h:
 
 /usr/include/c++/16/x86_64-pc-linux-gnu/bits/c++config.h:
 
@@ -732,6 +737,10 @@ _deps/catch2-src/src/catch2/internal/catch_config_counter.hpp:
 
 /usr/include/c++/16/bits/codecvt.h:
 
+_deps/catch2-src/src/catch2/internal/catch_config_static_analysis_support.hpp:
+
+/usr/include/asm/posix_types_64.h:
+
 /usr/include/c++/16/bits/exception_ptr.h:
 
 /usr/include/bits/time.h:
@@ -755,16 +764,6 @@ _deps/catch2-src/src/catch2/internal/catch_test_registry.hpp:
 /usr/include/bits/types/__fpos64_t.h:
 
 _deps/catch2-src/src/catch2/catch_approx.hpp:
-
-/usr/include/asm/posix_types_64.h:
-
-_deps/catch2-src/src/catch2/internal/catch_config_static_analysis_support.hpp:
-
-_deps/catch2-src/src/catch2/internal/catch_stringref.hpp:
-
-_deps/catch2-src/src/catch2/interfaces/catch_interfaces_registry_hub.hpp:
-
-/usr/include/bits/waitflags.h:
 
 /usr/include/bits/types/struct_sched_param.h:
 
@@ -800,10 +799,6 @@ _deps/catch2-src/src/catch2/internal/catch_result_type.hpp:
 
 /home/nofuruu/Projects/silkroute/src/router/ordering.hpp:
 
-/usr/include/bits/locale.h:
-
-/usr/include/c++/16/bits/stl_pair.h:
-
 _deps/catch2-src/src/catch2/internal/catch_reusable_string_stream.hpp:
 
 _deps/catch2-src/src/catch2/internal/catch_test_failure_exception.hpp:
@@ -818,8 +813,6 @@ _deps/catch2-src/src/catch2/internal/catch_unique_ptr.hpp:
 
 /usr/include/c++/16/bits/allocated_ptr.h:
 
-/usr/include/asm-generic/int-ll64.h:
-
 /usr/include/c++/16/bits/locale_classes.tcc:
 
 /home/nofuruu/Projects/silkroute/src/core/commands/command.hpp:
@@ -828,15 +821,39 @@ _deps/catch2-src/src/catch2/internal/catch_unique_ptr.hpp:
 
 /usr/include/c++/16/bits/stl_iterator_base_types.h:
 
+/usr/include/c++/16/bits/stl_pair.h:
+
+/usr/include/bits/locale.h:
+
+/usr/include/c++/16/type_traits:
+
+_deps/catch2-src/src/catch2/internal/catch_logical_traits.hpp:
+
+/usr/include/c++/16/bits/locale_conv.h:
+
+/usr/include/c++/16/bits/streambuf.tcc:
+
 /usr/include/bits/types/sigset_t.h:
 
 /usr/include/c++/16/bits/memory_resource.h:
+
+/home/nofuruu/Projects/silkroute/src/core/commands/component_commands.hpp:
 
 /usr/include/alloca.h:
 
 /usr/include/c++/16/bits/hashtable.h:
 
 _deps/catch2-src/src/catch2/internal/catch_preprocessor_internal_stringify.hpp:
+
+/usr/include/bits/waitstatus.h:
+
+/usr/include/bits/types/struct___jmp_buf_tag.h:
+
+/usr/include/bits/wchar.h:
+
+_deps/catch2-src/src/catch2/interfaces/catch_interfaces_registry_hub.hpp:
+
+/usr/include/bits/waitflags.h:
 
 /usr/include/stdio.h:
 
@@ -1008,10 +1025,6 @@ _deps/catch2-src/src/catch2/catch_message.hpp:
 
 /usr/include/c++/16/bits/sstream.tcc:
 
-/usr/include/c++/16/bits/stl_algo.h:
-
-/usr/include/c++/16/cassert:
-
 /usr/include/c++/16/bits/stl_iterator_base_funcs.h:
 
 /usr/include/c++/16/bits/stl_algobase.h:
@@ -1070,13 +1083,9 @@ _deps/catch2-src/src/catch2/benchmark/catch_clock.hpp:
 
 /usr/include/c++/16/debug/assertions.h:
 
-/usr/include/c++/16/bits/unordered_map.h:
-
-/usr/include/c++/16/ext/alloc_traits.h:
+/usr/include/asm-generic/types.h:
 
 /usr/include/asm-generic/bitsperlong.h:
-
-/usr/include/asm-generic/types.h:
 
 /usr/include/c++/16/bits/stl_bvector.h:
 

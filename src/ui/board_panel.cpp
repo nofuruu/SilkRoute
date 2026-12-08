@@ -1,64 +1,198 @@
 #include "ui/board_panel.hpp"
 
 #include <cstdio>
+#include <cstring>
 
 #include <imgui.h>
 
-#include "ui/icons.hpp"
+#include "core/components/component.hpp"
 
 namespace sr {
+namespace {
 
-void drawBoardPanel(UiState& st, const Board& board) {
-    if (!st.showBoard) return;
-    ImGui::Begin("Board", &st.showBoard);
-
-    ImGui::Text("Board: %d x %d, %d net", st.boardW, st.boardH, st.netCount);
-    ImGui::Text("Via: %d | Panjang: %d sel", st.vias, st.length);
-    ImGui::Text("Overuse: %d | Status: %s", st.overused,
-                st.routed ? "OK" : "GAGAL");
-    ImGui::Text("Zoom: %.2f px/grid", st.zoom);
-    char fitLabel[96];
-    std::snprintf(fitLabel, sizeof(fitLabel), "%s  Zoom to fit (F)", icons::Fit);
-    if (ImGui::Button(fitLabel)) st.requestFit = true;
-    ImGui::SetItemTooltip("Muat seluruh board ke kanvas (F)");
-
+void section(const char* label) {
+    ImGui::Spacing();
+    ImGui::TextDisabled("%s", label);
     ImGui::Separator();
-    ImGui::TextDisabled("%s Layer", icons::Layers);
-    ImGui::Checkbox("Top (merah)", &st.showTop);
-    ImGui::SetItemTooltip("Tampilkan layer top (1)");
-    ImGui::SameLine();
-    ImGui::Checkbox("Bottom (biru)", &st.showBottom);
-    ImGui::SetItemTooltip("Tampilkan layer bottom (2)");
-    ImGui::SetNextItemWidth(-1);
-    ImGui::SliderFloat("##topOpacity", &st.topOpacity, 0.0f, 1.0f, "Top %.2f");
-    ImGui::SetItemTooltip("Opasitas layer top");
-    ImGui::SetNextItemWidth(-1);
-    ImGui::SliderFloat("##botOpacity", &st.bottomOpacity, 0.0f, 1.0f, "Bottom %.2f");
-    ImGui::SetItemTooltip("Opasitas layer bottom");
+}
 
-    ImGui::Separator();
-    ImGui::TextDisabled("Net (%d)", (int)board.nets.size());
-    if (ImGui::BeginChild("##nets", ImVec2(0.0f, 170.0f), true)) {
-        for (int i = 0; i < (int)board.nets.size(); ++i) {
-            const Net& net = board.nets[i];
-            ImGui::PushID(i);
-            char label[160];
-            std::snprintf(label, sizeof(label), "%s  (%d pin)%s", net.name.c_str(),
-                          (int)net.pins.size(), net.routed ? "  *" : "");
-            if (ImGui::Selectable(label, st.selectedNet == i)) {
-                st.selectedNet = (st.selectedNet == i) ? -1 : i;
-            }
-            if (ImGui::IsItemHovered()) st.hoverNet = i;
-            ImGui::PopID();
-        }
+void boardSummary(const UiState& st) {
+    if (!ImGui::BeginTable("##boardStats", 2,
+                           ImGuiTableFlags_SizingFixedFit)) {
+        return;
     }
-    ImGui::EndChild();
+    ImGui::TableSetupColumn("k", ImGuiTableColumnFlags_WidthFixed, 86.0f);
+    ImGui::TableSetupColumn("v", ImGuiTableColumnFlags_WidthStretch);
 
-    if (ImGui::CollapsingHeader("Debug")) {
-        ImGui::Text("Frame ke-: %d", st.frameCount);
-        ImGui::Text("Rebuild buffer: %d", st.rebuildCount);
-        ImGui::Text("Frame terakhir: %.3f ms", st.lastFrameMs);
-        ImGui::Text("Rata-rata frame: %.3f ms", st.avgFrameMs);
+    auto row = [](const char* k, const char* v) {
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::TextDisabled("%s", k);
+        ImGui::TableNextColumn();
+        ImGui::TextUnformatted(v);
+    };
+
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), "%d x %d", st.boardW, st.boardH);
+    row("Ukuran", buf);
+    std::snprintf(buf, sizeof(buf), "%d", st.netCount);
+    row("Net", buf);
+    std::snprintf(buf, sizeof(buf), "%d", st.vias);
+    row("Via", buf);
+    std::snprintf(buf, sizeof(buf), "%d sel", st.length);
+    row("Panjang", buf);
+    std::snprintf(buf, sizeof(buf), "%.2f px", st.zoom);
+    row("Zoom", buf);
+
+    ImGui::TableNextRow();
+    ImGui::TableNextColumn();
+    ImGui::TextDisabled("Overuse");
+    ImGui::TableNextColumn();
+    if (st.overused == 0)
+        ImGui::TextColored(ImVec4(0.42f, 0.75f, 0.55f, 1.0f), "0");
+    else
+        ImGui::TextColored(ImVec4(0.86f, 0.47f, 0.40f, 1.0f), "%d", st.overused);
+
+    ImGui::TableNextRow();
+    ImGui::TableNextColumn();
+    ImGui::TextDisabled("Verify");
+    ImGui::TableNextColumn();
+    if (st.verifyMsg.empty())
+        ImGui::TextDisabled("-");
+    else if (st.verifyOk)
+        ImGui::TextColored(ImVec4(0.42f, 0.75f, 0.55f, 1.0f), "LULUS");
+    else
+        ImGui::TextColored(ImVec4(0.86f, 0.47f, 0.40f, 1.0f), "GAGAL");
+
+    ImGui::EndTable();
+}
+
+void layerRow(const char* id, const ImVec4& color, const char* name,
+              bool* visible, float* opacity, const char* tip) {
+    ImGui::PushID(id);
+    ImGui::ColorButton("##swatch", color,
+                       ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoDragDrop,
+                       ImVec2(11.0f, 11.0f));
+    ImGui::SameLine(0.0f, 6.0f);
+    ImGui::Checkbox(name, visible);
+    ImGui::SetItemTooltip("%s", tip);
+    ImGui::SameLine(0.0f, 8.0f);
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::SliderFloat("##opacity", opacity, 0.0f, 1.0f, "%.2f");
+    ImGui::SetItemTooltip("Opasitas layer");
+    ImGui::PopID();
+}
+
+} // namespace
+
+void drawBoardPanel(UiState& st, Board& board) {
+    if (!st.showBoard) return;
+    ImGui::SetNextWindowSizeConstraints(ImVec2(248.0f, 320.0f), ImVec2(560.0f, 2000.0f));
+    ImGui::Begin("Inspector", &st.showBoard);
+
+    section("Board");
+    boardSummary(st);
+
+    section("Selection");
+    if (st.selectedComponent >= 0 &&
+        st.selectedComponent < (int)board.components.size()) {
+        Component& c = board.components[st.selectedComponent];
+        ImGui::Text("%s", c.ref.c_str());
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", componentKindName(c.kind));
+
+        if (ImGui::BeginTable("##componentProps", 2, ImGuiTableFlags_SizingFixedFit)) {
+            ImGui::TableSetupColumn("k", ImGuiTableColumnFlags_WidthFixed, 62.0f);
+            ImGui::TableSetupColumn("v", ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextDisabled("Posisi");
+            ImGui::TableNextColumn();
+            ImGui::Text("%d, %d", c.x, c.y);
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::TextDisabled("Rotasi");
+            ImGui::TableNextColumn();
+            ImGui::Text("%d deg", c.rotation);
+            ImGui::EndTable();
+        }
+        if (ImGui::SmallButton("Putar 90")) st.requestRotateComponent = true;
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Hapus")) st.requestDeleteComponent = true;
+
+        ImGui::Spacing();
+        static int lastComp = -1;
+        static char bufs[8][128] = {};
+        const int pinCount = componentPinCount(c);
+        if (lastComp != st.selectedComponent) {
+            lastComp = st.selectedComponent;
+            for (int i = 0; i < pinCount && i < 8; ++i)
+                std::snprintf(bufs[i], sizeof(bufs[i]), "%s", c.netNames[i].c_str());
+        }
+        const ComponentSpec& spec = componentSpec(c.kind);
+        if (ImGui::BeginTable("##pins", 2,
+                              ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingFixedFit)) {
+            ImGui::TableSetupColumn("Pin", ImGuiTableColumnFlags_WidthFixed, 72.0f);
+            ImGui::TableSetupColumn("Net", ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableHeadersRow();
+            for (int i = 0; i < pinCount && i < 8; ++i) {
+                const GridPt p = componentPinWorld(c, i);
+                ImGui::PushID(i);
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::TextDisabled("%s", spec.pins[i].name);
+                ImGui::SetItemTooltip("(%d, %d)", p.x, p.y);
+                ImGui::TableNextColumn();
+                ImGui::SetNextItemWidth(-1.0f);
+                bool commit = ImGui::InputText("##net", bufs[i], sizeof(bufs[i]),
+                                               ImGuiInputTextFlags_EnterReturnsTrue);
+                if (ImGui::IsItemDeactivatedAfterEdit()) commit = true;
+                if (commit && bufs[i][0] != '\0') {
+                    st.setPinNetComp = st.selectedComponent;
+                    st.setPinNetPin = i;
+                    std::strncpy(st.setPinNetName, bufs[i], sizeof(st.setPinNetName) - 1);
+                    st.setPinNetName[sizeof(st.setPinNetName) - 1] = '\0';
+                    st.requestSetPinNet = true;
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+        }
+    } else {
+        ImGui::TextDisabled("Belum ada yang dipilih.");
+        ImGui::TextWrapped("Klik komponen di kanvas atau pilih baris di tab Placed.");
+    }
+
+    section("Layers");
+    layerRow("top", ImVec4(0.78f, 0.32f, 0.27f, 1.0f), "Top",
+             &st.showTop, &st.topOpacity, "Tampilkan layer top (1)");
+    layerRow("bottom", ImVec4(0.32f, 0.55f, 0.82f, 1.0f), "Bottom",
+             &st.showBottom, &st.bottomOpacity, "Tampilkan layer bottom (2)");
+
+    section("Routing");
+    const char* modes[] = {"Cepat", "Seimbang", "Optimal"};
+    ImGui::TextDisabled("Mode %s", modes[st.modeIndex]);
+
+    float frac = (st.maxIter > 0) ? (st.dispIter / (float)st.maxIter) : 0.0f;
+    if (frac < 0.0f) frac = 0.0f;
+    if (frac > 1.0f) frac = 1.0f;
+    char overlay[48];
+    std::snprintf(overlay, sizeof(overlay), "%d / %d",
+                  (int)(st.dispIter + 0.5f), st.maxIter);
+    ImGui::ProgressBar(frac, ImVec2(-1.0f, 0.0f), overlay);
+    ImGui::TextDisabled("Iter %d   Overuse %d   Routed %d/%d",
+                        st.iteration, st.progressOverused, st.progressRouted, st.netCount);
+    if (st.running)
+        ImGui::TextDisabled("Berjalan %.1f s", st.routeElapsed);
+    else
+        ImGui::TextDisabled("Waktu %.1f ms", st.routeMs);
+    if (!st.verifyMsg.empty()) {
+        if (st.verifyOk)
+            ImGui::TextColored(ImVec4(0.42f, 0.75f, 0.55f, 1.0f), "verify: %s",
+                               st.verifyMsg.c_str());
+        else
+            ImGui::TextColored(ImVec4(0.86f, 0.47f, 0.40f, 1.0f), "verify: %s",
+                               st.verifyMsg.c_str());
     }
 
     ImGui::End();

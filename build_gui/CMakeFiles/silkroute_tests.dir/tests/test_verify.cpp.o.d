@@ -228,7 +228,11 @@ CMakeFiles/silkroute_tests.dir/tests/test_verify.cpp.o: \
  /home/nofuruu/Projects/silkroute/src/core/board.hpp \
  /home/nofuruu/Projects/silkroute/src/core/commands/command_stack.hpp \
  /home/nofuruu/Projects/silkroute/src/core/commands/command.hpp \
+ /home/nofuruu/Projects/silkroute/src/core/commands/component_commands.hpp \
+ /usr/include/c++/16/utility /usr/include/c++/16/bits/stl_relops.h \
+ /home/nofuruu/Projects/silkroute/src/core/components/component.hpp \
  /home/nofuruu/Projects/silkroute/src/core/commands/move_pin_command.hpp \
+ /home/nofuruu/Projects/silkroute/src/core/components/manual_route.hpp \
  /home/nofuruu/Projects/silkroute/src/core/features.hpp \
  /usr/include/c++/16/algorithm /usr/include/c++/16/bits/stl_algo.h \
  /usr/include/c++/16/bits/algorithmfwd.h \
@@ -247,5 +251,4 @@ CMakeFiles/silkroute_tests.dir/tests/test_verify.cpp.o: \
  /usr/include/c++/16/bits/hashtable_policy.h \
  /usr/include/c++/16/bits/enable_special_members.h \
  /usr/include/c++/16/bits/node_handle.h /usr/include/c++/16/array \
- /usr/include/c++/16/compare /usr/include/c++/16/utility \
- /usr/include/c++/16/bits/stl_relops.h
+ /usr/include/c++/16/compare

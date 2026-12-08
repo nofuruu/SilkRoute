@@ -1217,6 +1217,30 @@ src/ui/file_dialogs.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.s
 .PHONY : src/ui/file_dialogs.cpp.s
 
+src/ui/nav_panel.o: src/ui/nav_panel.cpp.o
+.PHONY : src/ui/nav_panel.o
+
+# target to build an object file
+src/ui/nav_panel.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/nav_panel.cpp.o
+.PHONY : src/ui/nav_panel.cpp.o
+
+src/ui/nav_panel.i: src/ui/nav_panel.cpp.i
+.PHONY : src/ui/nav_panel.i
+
+# target to preprocess a source file
+src/ui/nav_panel.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/nav_panel.cpp.i
+.PHONY : src/ui/nav_panel.cpp.i
+
+src/ui/nav_panel.s: src/ui/nav_panel.cpp.s
+.PHONY : src/ui/nav_panel.s
+
+# target to generate assembly for a file
+src/ui/nav_panel.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/silkroute_gui.dir/build.make CMakeFiles/silkroute_gui.dir/src/ui/nav_panel.cpp.s
+.PHONY : src/ui/nav_panel.cpp.s
+
 src/ui/routing_panel.o: src/ui/routing_panel.cpp.o
 .PHONY : src/ui/routing_panel.o
 
@@ -1430,6 +1454,9 @@ help:
 	@echo "... src/ui/file_dialogs.o"
 	@echo "... src/ui/file_dialogs.i"
 	@echo "... src/ui/file_dialogs.s"
+	@echo "... src/ui/nav_panel.o"
+	@echo "... src/ui/nav_panel.i"
+	@echo "... src/ui/nav_panel.s"
 	@echo "... src/ui/routing_panel.o"
 	@echo "... src/ui/routing_panel.i"
 	@echo "... src/ui/routing_panel.s"

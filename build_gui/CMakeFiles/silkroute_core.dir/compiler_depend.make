@@ -246,6 +246,7 @@ CMakeFiles/silkroute_core.dir/src/core/generator.cpp.o: /home/nofuruu/Projects/s
 
 CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.o: /home/nofuruu/Projects/silkroute/src/core/io/board_io.cpp \
   /home/nofuruu/Projects/silkroute/src/core/board.hpp \
+  /home/nofuruu/Projects/silkroute/src/core/components/component.hpp \
   /home/nofuruu/Projects/silkroute/src/core/io/board_io.hpp \
   /usr/include/alloca.h \
   /usr/include/asm-generic/bitsperlong.h \
@@ -1115,6 +1116,8 @@ CMakeFiles/silkroute_core.dir/src/router/router.cpp.o: /home/nofuruu/Projects/si
 
 /usr/include/c++/16/bits/streambuf_iterator.h:
 
+/usr/include/c++/16/bits/streambuf.tcc:
+
 /usr/include/c++/16/bits/random.tcc:
 
 /usr/include/c++/16/bits/ptr_traits.h:
@@ -1521,8 +1524,6 @@ CMakeFiles/silkroute_core.dir/src/router/router.cpp.o: /home/nofuruu/Projects/si
 
 /usr/include/c++/16/iosfwd:
 
-/usr/include/c++/16/bits/streambuf.tcc:
-
 /usr/include/bits/types/wint_t.h:
 
 /usr/include/c++/16/new:
@@ -1628,6 +1629,8 @@ CMakeFiles/silkroute_core.dir/src/router/router.cpp.o: /home/nofuruu/Projects/si
 /usr/include/c++/16/cwchar:
 
 /usr/include/linux/sched/types.h:
+
+/home/nofuruu/Projects/silkroute/src/core/components/component.hpp:
 
 /usr/include/math.h:
 

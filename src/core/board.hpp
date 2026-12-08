@@ -15,10 +15,22 @@ struct Net {
     bool routed = false;
 };
 
+enum class ComponentKind { Resistor, Capacitor, Led, Lcd, Header, TestPoint };
+
+struct Component {
+    int id = 0;
+    ComponentKind kind = ComponentKind::Resistor;
+    std::string ref;                 // R1, C2, U3, ...
+    int x = 0, y = 0;                // origin (grid)
+    int rotation = 0;                // 0, 90, 180, 270
+    std::vector<std::string> netNames; // satu per pin, urut sesuai spec
+};
+
 struct Board {
     int w = 0, h = 0;
     int layers = 2;
     std::vector<Net> nets;
+    std::vector<Component> components;
 };
 
 } // namespace sr

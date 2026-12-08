@@ -5,6 +5,6 @@
 
 namespace sr {
 
-void drawBoardPanel(UiState& st, const Board& board);
+void drawBoardPanel(UiState& st, Board& board);
 
 } // namespace sr

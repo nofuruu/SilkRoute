@@ -2,6 +2,15 @@
 
 STATUS: DONE
 
+> Catatan ulang (2026-12-01): hasil v1 tidak diadopsi karena validasi 4/5 → 3/5
+> (mid-b gagal). Artefak v1 diarsipkan di `ml_training/archive/task2_v1/`.
+>
+> Hasil v2 (100 trial, seed Optuna 12345, board tuning lebih sulit + orderSeed
+> 1-3 untuk order random): best objective 46144.61, tetapi validasi tetap
+> **4/5 default vs 3/5 tuned** (mid-b regresi overuse 2). `best_params.json`
+> ditandai `adopted=false`; default dipertahankan. Detail:
+> `ml_training/TUNING_REPORT.md`.
+
 ## Tujuan
 Mencari `RouterParams` (viaCost, bendCost, histInc, presInit, presMult, maxIter, order) yang meningkatkan hasil di benchmark.
 

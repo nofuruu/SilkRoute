@@ -220,15 +220,18 @@ CMakeFiles/silkroute_gui.dir/src/app/gui_main.cpp.o: \
  /home/nofuruu/Projects/silkroute/src/core/board.hpp \
  /home/nofuruu/Projects/silkroute/src/core/commands/command_stack.hpp \
  /home/nofuruu/Projects/silkroute/src/core/commands/command.hpp \
+ /home/nofuruu/Projects/silkroute/src/core/commands/component_commands.hpp \
+ /usr/include/c++/16/utility /usr/include/c++/16/bits/stl_relops.h \
+ /home/nofuruu/Projects/silkroute/src/core/components/component.hpp \
  /home/nofuruu/Projects/silkroute/src/core/commands/move_pin_command.hpp \
+ /home/nofuruu/Projects/silkroute/src/core/components/manual_route.hpp \
  /home/nofuruu/Projects/silkroute/src/core/generator.hpp \
  /home/nofuruu/Projects/silkroute/src/core/io/board_io.hpp \
  /home/nofuruu/Projects/silkroute/src/core/io/svg.hpp \
  /usr/include/c++/16/set /usr/include/c++/16/bits/stl_tree.h \
  /usr/include/c++/16/bits/node_handle.h \
  /usr/include/c++/16/bits/stl_set.h \
- /usr/include/c++/16/bits/stl_multiset.h /usr/include/c++/16/utility \
- /usr/include/c++/16/bits/stl_relops.h \
+ /usr/include/c++/16/bits/stl_multiset.h \
  /home/nofuruu/Projects/silkroute/src/core/verify.hpp \
  /home/nofuruu/Projects/silkroute/src/router/router.hpp \
  /home/nofuruu/Projects/silkroute/src/router/ordering.hpp \
@@ -241,6 +244,7 @@ CMakeFiles/silkroute_gui.dir/src/app/gui_main.cpp.o: \
  /usr/include/c++/16/array /usr/include/c++/16/compare \
  /home/nofuruu/Projects/silkroute/src/ui/app_ui.hpp \
  /home/nofuruu/Projects/silkroute/src/ui/ui_state.hpp \
+ /home/nofuruu/Projects/silkroute/src/ui/nav_panel.hpp \
  /home/nofuruu/Projects/silkroute/src/ui/routing_panel.hpp \
  /home/nofuruu/Projects/silkroute/src/ui/board_panel.hpp \
  /home/nofuruu/Projects/silkroute/src/ui/canvas_panel.hpp \

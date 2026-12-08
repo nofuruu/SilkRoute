@@ -30,6 +30,8 @@ file(REMOVE_RECURSE
   "CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o.d"
   "CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o"
   "CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o.d"
+  "CMakeFiles/silkroute_gui.dir/src/ui/nav_panel.cpp.o"
+  "CMakeFiles/silkroute_gui.dir/src/ui/nav_panel.cpp.o.d"
   "CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o"
   "CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o.d"
   "CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.o"

@@ -23,6 +23,7 @@ set(CMAKE_DEPENDS_DEPENDENCY_FILES
   "/home/nofuruu/Projects/silkroute/src/ui/board_panel.cpp" "CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.o" "gcc" "CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.o.d"
   "/home/nofuruu/Projects/silkroute/src/ui/canvas_panel.cpp" "CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o" "gcc" "CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o.d"
   "/home/nofuruu/Projects/silkroute/src/ui/file_dialogs.cpp" "CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o" "gcc" "CMakeFiles/silkroute_gui.dir/src/ui/file_dialogs.cpp.o.d"
+  "/home/nofuruu/Projects/silkroute/src/ui/nav_panel.cpp" "CMakeFiles/silkroute_gui.dir/src/ui/nav_panel.cpp.o" "gcc" "CMakeFiles/silkroute_gui.dir/src/ui/nav_panel.cpp.o.d"
   "/home/nofuruu/Projects/silkroute/src/ui/routing_panel.cpp" "CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o" "gcc" "CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o.d"
   "/home/nofuruu/Projects/silkroute/src/ui/status_bar.cpp" "CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.o" "gcc" "CMakeFiles/silkroute_gui.dir/src/ui/status_bar.cpp.o.d"
   "/home/nofuruu/Projects/silkroute/src/ui/theme.cpp" "CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.o" "gcc" "CMakeFiles/silkroute_gui.dir/src/ui/theme.cpp.o.d"

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Tuning RouterParams dengan Optuna (fallback: random search).
 
-Objective memanggil `silkroute_cli --json` pada set board TUNING (seed 100-an,
-berbeda dari 5 benchmark baku). Hasil tidak valid (verify gagal / ada net gagal /
-overuse > 0) dihukum jauh lebih berat daripada panjang/via/waktu.
+Objective memanggil `silkroute_cli --json` pada set board TUNING (seed 110-an,
+berbeda dari 5 benchmark baku), termasuk board yang sudah sulit di default.
+Hasil tidak valid (verify gagal / ada net gagal / overuse > 0) dihukum jauh
+lebih berat daripada panjang/via/waktu. Order `random` diuji pada 3 orderSeed.
+Tuning hanya diadopsi bila tidak ada benchmark valid yang jadi gagal.
 
 Pemakaian:
     python3 ml_training/tune.py --trials 100
@@ -53,13 +55,15 @@ except Exception:
 
 
 # --- Definisi set board ------------------------------------------------------
-# TUNING: seed 100-an, ukuran bervariasi. TIDAK dipakai saat validasi.
+# TUNING: seed 110-an, ukuran bervariasi, TIDAK dipakai saat validasi.
+# Sengaja mencakup board yang sudah sulit di default (overuse > 0) supaya
+# tuning tidak hanya mengejar board mudah seperti v1.
 TUNING_BOARDS = [
-    {"name": "tune-40x30-n30", "w": 40, "h": 30, "nets": 30, "seed": 100},
-    {"name": "tune-50x35-n40", "w": 50, "h": 35, "nets": 40, "seed": 101},
-    {"name": "tune-60x40-n50", "w": 60, "h": 40, "nets": 50, "seed": 102},
-    {"name": "tune-60x40-n60", "w": 60, "h": 40, "nets": 60, "seed": 103},
-    {"name": "tune-70x45-n70", "w": 70, "h": 45, "nets": 70, "seed": 104},
+    {"name": "tune-60x40-n60-s110", "w": 60, "h": 40, "nets": 60, "seed": 110},
+    {"name": "tune-60x40-n60-s114", "w": 60, "h": 40, "nets": 60, "seed": 114},
+    {"name": "tune-70x45-n80-s104", "w": 70, "h": 45, "nets": 80, "seed": 104},
+    {"name": "tune-75x50-n90-s116", "w": 75, "h": 50, "nets": 90, "seed": 116},
+    {"name": "tune-80x60-n100-s112", "w": 80, "h": 60, "nets": 100, "seed": 112},
 ]
 
 # 5 benchmark BAKU (K6) untuk validasi; tidak dipakai saat tuning.
@@ -85,12 +89,17 @@ DEFAULT_PARAMS = {
 ORDER_VALUES = ["hpwl_desc", "hpwl_asc", "random"]
 
 # Penalti invalid harus mendominasi panjang/via/waktu (K5).
+# W_MS dinaikkan dari 0.25 -> 1.0: v1 memilih maxIter 85 hanya karena waktu
+# terlalu murah, lalu kalah di validasi. Kini tiap 1000 ms = 1000 poin.
 PENALTY_FAILED_NET = 200_000.0
 PENALTY_OVERUSE = 50_000.0
 PENALTY_VERIFY = 200_000.0
 W_LENGTH = 1.0
 W_VIA = 8.0
-W_MS = 0.25
+W_MS = 1.0
+
+# Order `random` diuji pada beberapa orderSeed agar tidak overfit ke satu seed.
+ORDER_EVAL_SEEDS = (1, 2, 3)
 
 
 def run_cli(cli, board, params=None, timeout=180):
@@ -148,16 +157,20 @@ def board_score(d):
 
 
 def evaluate(cli, params):
+    """Rata-rata skor per-run; order random diuji pada 3 orderSeed."""
+    seeds = ORDER_EVAL_SEEDS if params["order"] == "random" else (params["orderSeed"],)
     scores = []
     for board in TUNING_BOARDS:
-        d = run_cli(cli, board, params)
-        scores.append(board_score(d))
+        for seed in seeds:
+            p = dict(params)
+            p["orderSeed"] = seed
+            scores.append(board_score(run_cli(cli, board, p)))
     return sum(scores) / len(scores)
 
 
 def sample_random(rng):
     return {
-        "maxIter": rng.randint(2, 20) * 5,
+        "maxIter": rng.randint(2, 12) * 5,
         "viaCost": rng.uniform(1.0, 15.0),
         "bendCost": rng.uniform(0.0, 4.0),
         "histInc": rng.uniform(0.0, 2.0),
@@ -170,7 +183,7 @@ def sample_random(rng):
 
 def suggest(trial):
     return {
-        "maxIter": trial.suggest_int("maxIter", 10, 100, step=5),
+        "maxIter": trial.suggest_int("maxIter", 10, 60, step=5),
         "viaCost": trial.suggest_float("viaCost", 1.0, 15.0),
         "bendCost": trial.suggest_float("bendCost", 0.0, 4.0),
         "histInc": trial.suggest_float("histInc", 0.0, 2.0),
@@ -316,18 +329,30 @@ def main():
     def valid_count(rs):
         return sum(1 for r in rs if r["verify"] and r["overused"] == 0)
 
+    def valid_names(rs):
+        return {r["benchmark"] for r in rs if r["verify"] and r["overused"] == 0}
+
     def avg_score(rs):
         return sum(r["score"] for r in rs) / len(rs)
 
+    default_valid_set = valid_names(rows_default)
+    tuned_valid_set = valid_names(rows_tuned)
+    regressions = sorted(default_valid_set - tuned_valid_set)
     summary = {
         "default_valid": valid_count(rows_default),
         "tuned_valid": valid_count(rows_tuned),
         "n_benchmarks": len(BENCHMARKS),
         "default_avg_score": avg_score(rows_default),
         "tuned_avg_score": avg_score(rows_tuned),
+        "default_valid_set": sorted(default_valid_set),
+        "tuned_valid_set": sorted(tuned_valid_set),
+        "regressions": regressions,
     }
+    # Adopsi hanya bila tidak ada benchmark yang tadinya valid jadi gagal dan
+    # skor rata-rata membaik (validity-first).
     summary["tuned_helps"] = (
-        summary["tuned_avg_score"] < summary["default_avg_score"]
+        not regressions
+        and summary["tuned_avg_score"] < summary["default_avg_score"]
         and summary["tuned_valid"] >= summary["default_valid"]
     )
 
@@ -338,11 +363,15 @@ def main():
     print(f"Skor rata-rata (kecil lebih baik): default "
           f"{summary['default_avg_score']:.2f} vs tuned "
           f"{summary['tuned_avg_score']:.2f}")
+    if summary["regressions"]:
+        print(f"Regresi valid: {', '.join(summary['regressions'])}")
     if summary["tuned_helps"]:
         print("Kesimpulan: tuning MEMBANTU pada set validasi.")
     else:
         print("Kesimpulan: tuning TIDAK terbukti membantu pada set validasi "
-              "(hasil default lebih baik atau sama).")
+              "(ada regresi, hasil default lebih baik, atau skor tidak lebih baik).")
+
+    _annotate_adoption(summary)
 
     report = {
         "mode": mode,
@@ -368,6 +397,26 @@ def main():
     print(f"\n[tune] best params -> {BEST_PATH}")
     print(f"[tune] laporan      -> {REPORT_PATH}")
     return 0
+
+
+def _annotate_adoption(summary):
+    """Tandai best_params.json apakah aman diadopsi."""
+    try:
+        payload = json.loads(BEST_PATH.read_text())
+    except Exception:
+        return
+    payload["adopted"] = bool(summary["tuned_helps"])
+    payload["default_params"] = DEFAULT_PARAMS
+    payload["recommended_params"] = (
+        payload.get("params") if summary["tuned_helps"] else DEFAULT_PARAMS
+    )
+    payload["adoption_note"] = (
+        "Tuned dipakai." if summary["tuned_helps"] else
+        "Tuned TIDAK dipakai: validasi tidak lebih baik atau ada regresi; "
+        "default dipertahankan."
+    )
+    payload["validation_summary"] = summary
+    BEST_PATH.write_text(json.dumps(payload, indent=2))
 
 
 def _write_best(args, mode, best_params, best_value, best_trial_number, history):

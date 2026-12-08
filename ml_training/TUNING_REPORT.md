@@ -1,67 +1,79 @@
-# Laporan Tuning `RouterParams` (tahap3/task2)
+# TUNING_REPORT — Tahap3 Task2 (ulang, 2026-12-01)
 
-Perintah:
+Hasil ulang tuning `RouterParams` dengan Optuna. **Kesimpulan: tuning TIDAK
+diadopsi.** Parameter default dipertahankan karena tuned kalah pada validasi
+(4/5 → 3/5; `mid-b` regresi).
+
+## Metodologi (v2, lebih ketat dari v1)
+
+- 100 trial Optuna TPE, seed 12345 (sama seperti v1 agar dapat dibandingkan).
+- 5 board tuning seed 110-an (bukan benchmark baku), termasuk board yang sudah
+  sulit di default: `75x50 n90 s116` (overuse 3) dan `80x60 n100 s112`
+  (overuse 8).
+- `maxIter` 10–60 (step 5); denda waktu dinaikkan `W_MS` 0.25 → 1.0 agar
+  `maxIter` tinggi tidak "gratis".
+- Order `random` dievaluasi pada `orderSeed` 1, 2, 3 agar tidak overfit satu
+  seed.
+- Invalid (net gagal / overuse > 0 / verify gagal) dihukum jauh lebih berat
+  daripada length/via/ms.
+- Adopsi hanya jika `tuned_valid >= default_valid`, skor rata-rata membaik,
+  dan **tidak ada benchmark valid yang jadi gagal**. Hasil:
+  `tuned_helps=false`, regresi `mid-b`.
+
+## Parameter terbaik (menurut objective tuning, TIDAK dipakai)
 
 ```
-python3 ml_training/tune.py --trials 100
+maxIter=60  viaCost=3.7921  bendCost=1.6642  histInc=1.3391
+presInit=1.7284  presMult=1.2161  order=random  orderSeed=1
+objective=46144.61 (trial #98)
 ```
 
-- Metode: Optuna TPE 5.1.0 (`direction=minimize`), 100 trial, seed Optuna **12345**.
-- Set TUNING (tidak dipakai validasi), seed 100-an:
-  `40x30/n30/s100`, `50x35/n40/s101`, `60x40/n50/s102`, `60x40/n60/s103`, `70x45/n70/s104`.
-- Validasi: 5 benchmark baku K6 (`small`, `mid-a`, `mid-b`, `mid-c`, `large`).
-- Objective per board (rata-rata 5 board tuning):
+## Validasi 5 benchmark baku: default vs tuned
+
+| Benchmark | Config  | Completion | Overuse | Via | Length | Iter | ms    | Verify |
+|-----------|---------|-----------:|--------:|----:|-------:|-----:|------:|--------|
+| small     | default | 100.0%     | 0       | 16  | 1668   | 9    | 43.4  | LULUS  |
+| mid-a     | default | 100.0%     | 0       | 35  | 2330   | 11   | 79.4  | LULUS  |
+| mid-b     | default | 100.0%     | 0       | 96  | 3092   | 33   | 307.1 | LULUS  |
+| mid-c     | default | 100.0%     | 0       | 50  | 2540   | 10   | 95.2  | LULUS  |
+| large     | default | 100.0%     | 414     | 629 | 12694  | 40   | 6032.9| GAGAL  |
+| small     | tuned   | 100.0%     | 0       | 24  | 1645   | 5    | 25.3  | LULUS  |
+| mid-a     | tuned   | 100.0%     | 0       | 53  | 2336   | 14   | 97.4  | LULUS  |
+| mid-b     | tuned   | 100.0%     | **2**   | 131 | 3096   | 60   | 550.7 | **GAGAL** |
+| mid-c     | tuned   | 100.0%     | 0       | 55  | 2509   | 11   | 94.6  | LULUS  |
+| large     | tuned   | 100.0%     | 434     | 621 | 12691  | 60   | 9872.9| GAGAL  |
+
+Ringkasan: valid 4/5 (default) vs 3/5 (tuned). Skor rata-rata 4.187.098 vs
+4.447.998 (kecil lebih baik). `mid-b` yang valid di default menjadi gagal.
+
+## Uji kandidat "lebih murah" (maxIter <= 40, order deterministik)
+
+Untuk memastikan kegagalan bukan semata karena `maxIter` 60, kandidat terbaik
+dengan `maxIter <= 40` dan order non-random diuji manual pada 5 benchmark:
 
 ```
-200000*failedNets + 50000*overuse + 200000*(verify?0:1) + length + 8*vias + 0.25*ms
+maxIter=35  viaCost=4.5349  bendCost=2.8834  histInc=0.7349
+presInit=0.9973  presMult=1.4532  order=hpwl_asc
 ```
 
-Hasil invalid (net gagal / overuse / verify gagal) dihukum jauh lebih berat daripada
-panjang, via, dan waktu.
+| Benchmark | Overuse | Iter | ms    | Verify |
+|-----------|--------:|-----:|------:|--------|
+| small     | 0       | 6    | 88.5  | LULUS  |
+| mid-a     | 0       | 10   | 162.9 | LULUS  |
+| mid-b     | 3       | 35   | 409.7 | GAGAL  |
+| mid-c     | 0       | 11   | 130.5 | LULUS  |
+| large     | 443     | 35   | 5401.4| GAGAL  |
 
-## Parameter terbaik
+Kandidat ini juga meregresi `mid-b`, jadi tidak diadopsi.
 
-| Parameter | Nilai |
-|---|---|
-| maxIter | 85 |
-| viaCost | 11.1786 |
-| bendCost | 1.7648 |
-| histInc | 0.3015 |
-| presInit | 1.9705 |
-| presMult | 1.0745 |
-| order | random |
-| orderSeed | 1 |
+## Catatan jujur
 
-Objective terbaik (set tuning): **2521.19** (trial #63).
-Untuk pembanding, objective parameter default pada set tuning yang sama: **2747.50**.
-Jadi pada data tuning, hasil tuning ~8.2% lebih baik.
-
-## Validasi pada 5 benchmark baku (default vs tuned)
-
-| Benchmark | Config | Completion | Overuse | Via | Length | Iter | ms | Verify |
-|---|---|---|---:|---:|---:|---:|---:|---|
-| small | default | 100.0% | 0 | 16 | 1668 | 9 | 52.8 | LULUS |
-| small | tuned | 100.0% | 0 | 12 | 1692 | 27 | 117.9 | LULUS |
-| mid-a | default | 100.0% | 0 | 35 | 2330 | 11 | 70.7 | LULUS |
-| mid-a | tuned | 100.0% | 0 | 26 | 2315 | 31 | 173.1 | LULUS |
-| mid-b | default | 100.0% | 0 | 96 | 3092 | 33 | 264.8 | LULUS |
-| mid-b | tuned | 100.0% | **3** | 80 | 3060 | 85 | 611.4 | **GAGAL** |
-| mid-c | default | 100.0% | 0 | 50 | 2540 | 10 | 83.1 | LULUS |
-| mid-c | tuned | 100.0% | 0 | 37 | 2528 | 43 | 228.4 | LULUS |
-| large | default | 100.0% | 414 | 629 | 12694 | 40 | 5802.1 | GAGAL |
-| large | tuned | 100.0% | **381** | 465 | 12301 | 85 | 10027.7 | GAGAL |
-
-Ringkasan: valid (verify LULUS & overuse 0) **default 4/5 vs tuned 3/5**.
-Skor rata-rata validasi: default 4,186,100 vs tuned 3,925,929.
-
-## Kesimpulan (jujur)
-
-Tuning **TIDAK terbukti membantu** pada set validasi. Parameter hasil tuning
-memang lebih baik pada data tuning dan menurunkan via/length saat tetap valid
-(small 16→12, mid-a 35→26, mid-c 50→37), serta menurunkan overuse `large`
-(414→381), tetapi membuat `mid-b` gagal (overuse 3) dan jauh lebih lambat
-(iterasi 85, large ~1.7x ms). Karena `mid-b` adalah holdout yang sebelumnya
-LULUS, hasil tuning tidak diadopsi sebagai default.
-
-Catatan: angka `ms` bervariasi antar-run (noise mesin); completion/overuse/via/length
-deterministik untuk seed dan parameter yang sama.
+- Tuning tidak menemukan konfigurasi yang mengalahkan default pada validasi.
+  Default (`maxIter=40, viaCost=6, bendCost=1, histInc=0.6, presInit=0.5,
+  presMult=1.5, hpwl_desc`) tetap dipakai.
+- Board tuning lebih sulit dari v1, tetapi tetap tidak menjamin transfer ke
+  `mid-b`; sensitivitas `histInc`/`presInit` terhadap seed tampak tinggi.
+- `best_params.json` menyimpan hasil terbaik tuning beserta `adopted=false` dan
+  `recommended_params` = default. Router/`verify()` tidak diubah.
+- Angka `ms` bervariasi antar-run mesin; perbandingan utama memakai validity,
+  overuse, via, dan length.

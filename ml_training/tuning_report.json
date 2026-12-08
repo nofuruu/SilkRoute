@@ -5,39 +5,39 @@
   "cli": "/home/nofuruu/Projects/silkroute/build/silkroute_cli",
   "tuning_boards": [
     {
-      "name": "tune-40x30-n30",
-      "w": 40,
-      "h": 30,
-      "nets": 30,
-      "seed": 100
-    },
-    {
-      "name": "tune-50x35-n40",
-      "w": 50,
-      "h": 35,
-      "nets": 40,
-      "seed": 101
-    },
-    {
-      "name": "tune-60x40-n50",
-      "w": 60,
-      "h": 40,
-      "nets": 50,
-      "seed": 102
-    },
-    {
-      "name": "tune-60x40-n60",
+      "name": "tune-60x40-n60-s110",
       "w": 60,
       "h": 40,
       "nets": 60,
-      "seed": 103
+      "seed": 110
     },
     {
-      "name": "tune-70x45-n70",
+      "name": "tune-60x40-n60-s114",
+      "w": 60,
+      "h": 40,
+      "nets": 60,
+      "seed": 114
+    },
+    {
+      "name": "tune-70x45-n80-s104",
       "w": 70,
       "h": 45,
-      "nets": 70,
+      "nets": 80,
       "seed": 104
+    },
+    {
+      "name": "tune-75x50-n90-s116",
+      "w": 75,
+      "h": 50,
+      "nets": 90,
+      "seed": 116
+    },
+    {
+      "name": "tune-80x60-n100-s112",
+      "w": 80,
+      "h": 60,
+      "nets": 100,
+      "seed": 112
     }
   ],
   "benchmarks": [
@@ -88,24 +88,24 @@
     "orderSeed": 1
   },
   "tuned_params": {
-    "maxIter": 85,
-    "viaCost": 11.178580554802815,
-    "bendCost": 1.7647808978821091,
-    "histInc": 0.3015314596380497,
-    "presInit": 1.9705173697193474,
-    "presMult": 1.0745221586116247,
+    "maxIter": 60,
+    "viaCost": 3.792122511983328,
+    "bendCost": 1.6641577913477312,
+    "histInc": 1.3390565801914858,
+    "presInit": 1.7284066631395683,
+    "presMult": 1.2161040822888587,
     "order": "random",
     "orderSeed": 1
   },
-  "best_objective": 2521.1901,
-  "best_trial": 63,
+  "best_objective": 46144.60893333333,
+  "best_trial": 98,
   "score_weights": {
     "penalty_failed_net": 200000.0,
     "penalty_overuse": 50000.0,
     "penalty_verify": 200000.0,
     "w_length": 1.0,
     "w_via": 8.0,
-    "w_ms": 0.25
+    "w_ms": 1.0
   },
   "validation": [
     {
@@ -122,9 +122,9 @@
       "vias": 16,
       "length": 1668,
       "iterations": 9,
-      "ms": 52.75,
+      "ms": 43.448,
       "verify": true,
-      "score": 1809.1875
+      "score": 1839.448
     },
     {
       "benchmark": "mid-a",
@@ -140,9 +140,9 @@
       "vias": 35,
       "length": 2330,
       "iterations": 11,
-      "ms": 70.684,
+      "ms": 79.413,
       "verify": true,
-      "score": 2627.671
+      "score": 2689.413
     },
     {
       "benchmark": "mid-b",
@@ -158,9 +158,9 @@
       "vias": 96,
       "length": 3092,
       "iterations": 33,
-      "ms": 264.783,
+      "ms": 307.052,
       "verify": true,
-      "score": 3926.19575
+      "score": 4167.052
     },
     {
       "benchmark": "mid-c",
@@ -176,9 +176,9 @@
       "vias": 50,
       "length": 2540,
       "iterations": 10,
-      "ms": 83.123,
+      "ms": 95.233,
       "verify": true,
-      "score": 2960.78075
+      "score": 3035.233
     },
     {
       "benchmark": "large",
@@ -194,9 +194,9 @@
       "vias": 629,
       "length": 12694,
       "iterations": 40,
-      "ms": 5802.104,
+      "ms": 6032.897,
       "verify": false,
-      "score": 20919176.526
+      "score": 20923758.897
     },
     {
       "benchmark": "small",
@@ -209,12 +209,12 @@
       "routed": 40,
       "total": 40,
       "overused": 0,
-      "vias": 12,
-      "length": 1692,
-      "iterations": 27,
-      "ms": 117.895,
+      "vias": 24,
+      "length": 1645,
+      "iterations": 5,
+      "ms": 25.299,
       "verify": true,
-      "score": 1817.47375
+      "score": 1862.299
     },
     {
       "benchmark": "mid-a",
@@ -227,12 +227,12 @@
       "routed": 60,
       "total": 60,
       "overused": 0,
-      "vias": 26,
-      "length": 2315,
-      "iterations": 31,
-      "ms": 173.062,
+      "vias": 53,
+      "length": 2336,
+      "iterations": 14,
+      "ms": 97.364,
       "verify": true,
-      "score": 2566.2655
+      "score": 2857.364
     },
     {
       "benchmark": "mid-b",
@@ -244,13 +244,13 @@
       "completion": 100.0,
       "routed": 60,
       "total": 60,
-      "overused": 3,
-      "vias": 80,
-      "length": 3060,
-      "iterations": 85,
-      "ms": 611.411,
+      "overused": 2,
+      "vias": 131,
+      "length": 3096,
+      "iterations": 60,
+      "ms": 550.669,
       "verify": false,
-      "score": 353852.85275
+      "score": 304694.669
     },
     {
       "benchmark": "mid-c",
@@ -263,12 +263,12 @@
       "routed": 60,
       "total": 60,
       "overused": 0,
-      "vias": 37,
-      "length": 2528,
-      "iterations": 43,
-      "ms": 228.371,
+      "vias": 55,
+      "length": 2509,
+      "iterations": 11,
+      "ms": 94.629,
       "verify": true,
-      "score": 2881.09275
+      "score": 3043.629
     },
     {
       "benchmark": "large",
@@ -280,21 +280,35 @@
       "completion": 100.0,
       "routed": 150,
       "total": 150,
-      "overused": 381,
-      "vias": 465,
-      "length": 12301,
-      "iterations": 85,
-      "ms": 10027.716,
+      "overused": 434,
+      "vias": 621,
+      "length": 12691,
+      "iterations": 60,
+      "ms": 9872.898,
       "verify": false,
-      "score": 19268527.929
+      "score": 21927531.898
     }
   ],
   "summary": {
     "default_valid": 4,
     "tuned_valid": 3,
     "n_benchmarks": 5,
-    "default_avg_score": 4186100.0722000003,
-    "tuned_avg_score": 3925929.1227500006,
+    "default_avg_score": 4187098.0086000003,
+    "tuned_avg_score": 4447997.9717999995,
+    "default_valid_set": [
+      "mid-a",
+      "mid-b",
+      "mid-c",
+      "small"
+    ],
+    "tuned_valid_set": [
+      "mid-a",
+      "mid-c",
+      "small"
+    ],
+    "regressions": [
+      "mid-b"
+    ],
     "tuned_helps": false
   }
 }

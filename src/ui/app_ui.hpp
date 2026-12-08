@@ -9,6 +9,9 @@ namespace sr {
 // Menu bar utama (View / Help).
 void drawMainMenuBar(UiState& st);
 
+// Toolbar tetap di bawah menu bar: file, alat, routing.
+void drawCommandBar(UiState& st);
+
 // Host dock full-viewport. Membangun layout default bila node belum ada
 // atau saat "Reset layout" diminta.
 void drawDockSpace(UiState& st);

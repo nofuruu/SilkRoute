@@ -1,10 +1,16 @@
 #pragma once
 // State bersama untuk seluruh panel UI. Hanya data; tidak menyentuh core/router.
 #include <string>
+#include <vector>
+
+#include "core/board.hpp"
 
 namespace sr {
 
 enum class RouteStatus { Idle, Running, Done, Cancelled, Failed };
+
+// Alat aktif di kanvas. Fase 3/4 menambahkan Place/ManualRoute.
+enum class ToolMode { Select, Place, ManualRoute };
 
 struct UiState {
     // Layer yang ditampilkan
@@ -73,9 +79,30 @@ struct UiState {
     // Menu
     bool requestResetLayout = false;
     bool requestFit = true; // minta kamera fit ke seluruh board
-    bool showRouting = true;
+    bool showNav = true;
+    bool showRouting = false; // kontrol routing dipindah ke Nav
     bool showBoard = true;
     bool showStatus = true;
+
+    // Alat kanvas
+    ToolMode tool = ToolMode::Select;
+    int placeKind = 0;       // indeks ComponentKind
+    int placeRotation = 0;   // 0/90/180/270
+    int selectedComponent = -1;
+    int hoverComponent = -1;
+    bool requestDeleteComponent = false;
+    bool requestRotateComponent = false;
+    bool requestSetPinNet = false;
+    int setPinNetComp = -1;
+    int setPinNetPin = -1;
+    char setPinNetName[128] = "";
+
+    // Manual routing (pin -> waypoint -> pin)
+    bool manualActive = false;
+    int manualNet = -1;
+    int manualLayer = 0;
+    std::vector<GridPt> manualPoints;
+    bool requestManualCancel = false;
 
     // Tema
     bool darkTheme = true;

@@ -81,6 +81,7 @@ if(SILKROUTE_BUILD_GUI)
   add_executable(silkroute_gui
     src/app/gui_main.cpp
     src/ui/app_ui.cpp
+    src/ui/nav_panel.cpp
     src/ui/routing_panel.cpp
     src/ui/board_panel.cpp
     src/ui/canvas_panel.cpp

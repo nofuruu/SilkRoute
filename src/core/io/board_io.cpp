@@ -3,6 +3,8 @@
 #include <fstream>
 #include <sstream>
 
+#include "core/components/component.hpp"
+
 namespace sr {
 namespace {
 
@@ -28,6 +30,13 @@ bool saveBoard(const Board& b, const std::string& path, std::string* err) {
         for (const GridPt& c : n.route) f << "route " << c.l << ' ' << c.x << ' ' << c.y << '\n';
         f << "endnet\n";
     }
+    f << "components " << b.components.size() << '\n';
+    for (const Component& c : b.components) {
+        f << "component " << componentKindName(c.kind) << ' ' << c.ref << ' '
+          << c.x << ' ' << c.y << ' ' << c.rotation << '\n';
+        for (const std::string& net : c.netNames) f << "cpin " << net << '\n';
+        f << "endcomponent\n";
+    }
     if (!f.good()) {
         setErr(err, "gagal menulis file: " + path);
         return false;
@@ -50,7 +59,8 @@ bool loadBoard(const std::string& path, Board& out, std::string* err) {
 
     Board b;
     size_t declaredNets = 0;
-    bool haveSize = false, haveNets = false;
+    size_t declaredComponents = 0;
+    bool haveSize = false, haveNets = false, haveComponents = false;
 
     while (std::getline(f, line)) {
         if (line.empty()) continue;
@@ -108,6 +118,80 @@ bool loadBoard(const std::string& path, Board& out, std::string* err) {
                 return false;
             }
             b.nets.push_back(std::move(n));
+        } else if (tag == "components") {
+            ss >> declaredComponents;
+            if (!ss) {
+                setErr(err, "jumlah komponen tidak valid");
+                return false;
+            }
+            haveComponents = true;
+        } else if (tag == "component") {
+            std::string kindName, ref;
+            int cx = 0, cy = 0, rot = 0;
+            ss >> kindName >> ref >> cx >> cy >> rot;
+            if (!ss) {
+                setErr(err, "baris component tidak valid");
+                return false;
+            }
+            ComponentKind kind;
+            if (!componentKindFromName(kindName, kind)) {
+                setErr(err, "jenis komponen tidak dikenal: " + kindName);
+                return false;
+            }
+            if (rot != 0 && rot != 90 && rot != 180 && rot != 270) {
+                setErr(err, "rotasi komponen tidak valid");
+                return false;
+            }
+            Component comp = makeComponent(kind, cx, cy, rot, ref);
+            comp.netNames.clear();
+            bool endComp = false;
+            while (std::getline(f, line)) {
+                std::istringstream cs(line);
+                std::string t;
+                cs >> t;
+                if (t.empty()) continue;
+                if (t == "endcomponent") { endComp = true; break; }
+                if (t != "cpin") {
+                    setErr(err, "tag tidak dikenal di component: " + t);
+                    return false;
+                }
+                std::string netName;
+                std::getline(cs, netName);
+                if (!netName.empty() && netName.front() == ' ') netName.erase(0, 1);
+                if (netName.empty()) {
+                    setErr(err, "cpin tanpa nama net");
+                    return false;
+                }
+                comp.netNames.push_back(netName);
+            }
+            if (!endComp) {
+                setErr(err, "component tidak ditutup endcomponent");
+                return false;
+            }
+            if ((int)comp.netNames.size() != componentPinCount(comp)) {
+                setErr(err, "jumlah pin komponen tidak cocok dengan spec");
+                return false;
+            }
+            for (int i = 0; i < componentPinCount(comp); ++i) {
+                const GridPt p = componentPinWorld(comp, i);
+                if (p.x < 0 || p.y < 0 || p.x >= b.w || p.y >= b.h) {
+                    setErr(err, "pin komponen di luar board");
+                    return false;
+                }
+                const int ni = findNetIndex(b, comp.netNames[i]);
+                if (ni < 0) {
+                    setErr(err, "pin komponen merujuk net tidak ada: " + comp.netNames[i]);
+                    return false;
+                }
+                bool found = false;
+                for (const Pin& pin : b.nets[ni].pins)
+                    if (pin.x == p.x && pin.y == p.y) { found = true; break; }
+                if (!found) {
+                    setErr(err, "pin komponen tidak cocok dengan net: " + comp.netNames[i]);
+                    return false;
+                }
+            }
+            b.components.push_back(std::move(comp));
         } else {
             setErr(err, "tag tidak dikenal: " + tag);
             return false;
@@ -120,6 +204,10 @@ bool loadBoard(const std::string& path, Board& out, std::string* err) {
     }
     if (b.nets.size() != declaredNets) {
         setErr(err, "jumlah net tidak cocok dengan header");
+        return false;
+    }
+    if (haveComponents && b.components.size() != declaredComponents) {
+        setErr(err, "jumlah komponen tidak cocok dengan header");
         return false;
     }
     // Validasi koordinat.

@@ -4,6 +4,7 @@ silkroute_gui: \
   /usr/lib/gcc/x86_64-pc-linux-gnu/16/crtbeginS.o \
   CMakeFiles/silkroute_gui.dir/src/app/gui_main.cpp.o \
   CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.o \
+  CMakeFiles/silkroute_gui.dir/src/ui/nav_panel.cpp.o \
   CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o \
   CMakeFiles/silkroute_gui.dir/src/ui/board_panel.cpp.o \
   CMakeFiles/silkroute_gui.dir/src/ui/canvas_panel.cpp.o \
@@ -78,6 +79,8 @@ silkroute_gui: \
 CMakeFiles/silkroute_gui.dir/src/app/gui_main.cpp.o:
 
 CMakeFiles/silkroute_gui.dir/src/ui/app_ui.cpp.o:
+
+CMakeFiles/silkroute_gui.dir/src/ui/nav_panel.cpp.o:
 
 CMakeFiles/silkroute_gui.dir/src/ui/routing_panel.cpp.o:
 

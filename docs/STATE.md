@@ -4,11 +4,11 @@ CURRENT: tahap3/task3
 TAHAP_AKTIF: tahap3
 KNOWLEDGE_DIMUAT: K5, K6
 KNOWLEDGE_DIBUANG: K1, K2, K3, K4
-SELESAI: tahap1/task1, tahap1/task2, tahap1/task3, tahap1/task4, tahap1/task5, tahap1/task6, tahap2/task1, tahap2/task2, tahap2/task3, tahap2/task4, tahap2/task5, tahap3/task1, tahap3/task2
+SELESAI: tahap1/task1, tahap1/task2, tahap1/task3, tahap1/task4, tahap1/task5, tahap1/task6, tahap2/task1, tahap2/task2, tahap2/task3, tahap2/task4, tahap2/task5, tahap3/task1, tahap3/task2, [SISIPAN-1], [SISIPAN-2]
 BLOCKED: (tidak ada)
-CATATAN_TERAKHIR: tahap3/task2 SELESAI: Optuna TPE 100 trial (seed 12345) pada 5 board tuning (seed 100-104); `ml_training/best_params.json` = maxIter 85, viaCost 11.18, bendCost 1.76, histInc 0.30, presInit 1.97, presMult 1.07, order random, objective 2521.19.
-CATATAN_TERAKHIR: Validasi 5 benchmark baku: default valid 4/5 vs tuned 3/5 (mid-b gagal overuse 3; large overuse 414→381 tapi ms ~1.7x). Tuning TIDAK diadopsi. Laporan: `ml_training/TUNING_REPORT.md`.
-CATATAN_TERAKHIR: CURRENT→`tahap3/task3`. Optuna ada di `ml_training/.venv`; `tune.py` fallback ke random search bila Optuna tak tersedia.
+CATATAN_TERAKHIR: `tahap3/task2` SELESAI (ulang v2): 100 trial TPE seed 12345, board tuning lebih sulit (termasuk overuse >0) + orderSeed 1-3 untuk order random; best objective 46144.61 (maxIter 60, random).
+CATATAN_TERAKHIR: Validasi 5 benchmark: default 4/5 vs tuned 3/5 (mid-b overuse 2, large overuse 434). Kandidat maxIter<=40 juga meregresi mid-b. **Tuning tidak diadopsi**; default dipertahankan. `best_params.json` = `adopted=false`, laporan `ml_training/TUNING_REPORT.md`.
+CATATAN_TERAKHIR: `CURRENT→tahap3/task3`. Baseline router tidak berubah (large overuse 414, known GAGAL). Artefak v1 di `ml_training/archive/task2_v1/`.
 
 ## Ringkasan tahap yang sudah selesai
 
@@ -39,6 +39,8 @@ Tahap 2 selesai (5 task). GUI ImGui + GLFW + OpenGL 3.3 via FetchContent (glad2 
 | 2026-11-28 | `[SISIPAN-1]` Fase 5 SELESAI: `board_io` `.srboard` (simpan/muat + validasi), `writeSvg` dipindah ke `core/io/svg.hpp` (CLI tetap), modal File New/Open/Save As/Export, title file + `*` dirty, `--selftest-ui` (canvas 679x579, save/load same=1, svg=1). ctest lulus (2 test IO) | `src/core/io/*`, `src/ui/file_dialogs.*`, `src/app/*`, `tests/test_verify.cpp`, `CMakeLists.txt` |
 | 2026-11-28 | `[SISIPAN-1]` SELESAI (STATUS DONE), CURRENT tetap `tahap3/task2`: Fase 6 verifikasi — `run.sh build/test/build-gui` lulus (20 test, 3261 assertion), smoke 60 frame avgWallMs 17.4, 400 frame autoroute overuse 414 (known, verify GAGAL), `--selftest-ui` canvas 679x579 save/load same=1 svg=1. Siap lanjut Optuna | `docs/sisipan-ui-polish.md`, `docs/STATE.md` |
 | 2026-11-28 | `tahap3/task2` SELESAI, CURRENT→`tahap3/task3`: Optuna TPE 100 trial (seed 12345) pada 5 board tuning seed 100-104. Best: maxIter 85, viaCost 11.18, bendCost 1.76, histInc 0.30, presInit 1.97, presMult 1.07, order random (objective 2521.19). Validasi 5 benchmark: default valid 4/5 vs tuned 3/5 → **tuning tidak diadopsi**. Baseline default tidak berubah | `ml_training/tune.py`, `ml_training/best_params.json`, `ml_training/tuning_report.json`, `ml_training/TUNING_REPORT.md` |
+| 2026-12-01 | `[SISIPAN-2]` SELESAI, CURRENT→`tahap3/task2` (ulang): Nav panel pusat kontrol, palette komponen (R/C/LED/LCD/Header/TestPoint), inspector net pin editable, manual routing pin→waypoint→pin + undo/redo, polish font/hint/toast. Metrik: 26 test/3338 assertion lulus (dari 20 test/3261), `build-gui` bersih, `large` tetap overuse 414 (verify GAGAL, known). Baseline tidak berubah; hasil tuning v1 diarsipkan | `docs/sisipan-ui-polish-2.md`, `src/core/{board.hpp,components/,commands/,io/board_io.cpp}`, `src/ui/{nav_panel.*,board_panel.*,app_ui.cpp,theme.cpp,ui_state.hpp}`, `src/app/gui_main.cpp`, `tests/test_verify.cpp`, `CMakeLists.txt`, `ml_training/archive/task2_v1/` |
+| 2026-12-01 | `tahap3/task2` SELESAI (ulang), CURRENT→`tahap3/task3`: tuning v2 100 trial seed 12345 pada 5 board seed 110-an (2 board overuse>0), order random diuji orderSeed 1-3, `W_MS` 1.0, adopsi dijaga tanpa regresi. Best objective 46144.61 (maxIter 60/random) tetapi validasi **4/5 default vs 3/5 tuned** (mid-b overuse 2; kandidat maxIter<=40 juga gagal mid-b) → **tidak diadopsi**, default dipertahankan. Baseline tidak berubah | `ml_training/tune.py`, `ml_training/best_params.json` (`adopted=false`), `ml_training/tuning_report.json`, `ml_training/TUNING_REPORT.md`, `docs/tahap/tahap3/task2.md` |
 
 ## Baseline router (isi setelah tahap1/task1)
 
@@ -59,6 +61,10 @@ Tahap 2 selesai (5 task). GUI ImGui + GLFW + OpenGL 3.3 via FetchContent (glad2 
 | mid-b | 60x40 | 60 | 3 | 60/60 | 0 | 33 | 96 | 3092 | 320.2 | LULUS |
 | mid-c | 60x40 | 60 | 4 | 60/60 | 0 | 10 | 50 | 2540 | 89.6 | LULUS |
 | large | 100x70 | 150 | 7 | 150/150 | 414 | 40 | 629 | 12694 | 5820.7 | GAGAL |
+
+> SISIPAN-2 dan `tahap3/task2` v2 tidak menyentuh `src/router/` atau `verify()`;
+> angka tabel ini tetap (tuning v2 tidak diadopsi).
+> `large --frames 400` berhenti di iter 37/overuse 425 karena batas frame, bukan regresi.
 
 ## Mode kecepatan (tahap2/task4)
 

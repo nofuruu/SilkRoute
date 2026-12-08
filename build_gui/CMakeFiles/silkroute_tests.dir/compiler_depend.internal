@@ -48,7 +48,10 @@ CMakeFiles/silkroute_tests.dir/tests/test_verify.cpp.o
  /home/nofuruu/Projects/silkroute/src/core/board.hpp
  /home/nofuruu/Projects/silkroute/src/core/commands/command.hpp
  /home/nofuruu/Projects/silkroute/src/core/commands/command_stack.hpp
+ /home/nofuruu/Projects/silkroute/src/core/commands/component_commands.hpp
  /home/nofuruu/Projects/silkroute/src/core/commands/move_pin_command.hpp
+ /home/nofuruu/Projects/silkroute/src/core/components/component.hpp
+ /home/nofuruu/Projects/silkroute/src/core/components/manual_route.hpp
  /home/nofuruu/Projects/silkroute/src/core/features.hpp
  /home/nofuruu/Projects/silkroute/src/core/generator.hpp
  /home/nofuruu/Projects/silkroute/src/core/io/board_io.hpp

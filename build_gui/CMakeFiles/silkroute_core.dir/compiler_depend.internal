@@ -248,6 +248,7 @@ CMakeFiles/silkroute_core.dir/src/core/generator.cpp.o
 CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.o
  /home/nofuruu/Projects/silkroute/src/core/io/board_io.cpp
  /home/nofuruu/Projects/silkroute/src/core/board.hpp
+ /home/nofuruu/Projects/silkroute/src/core/components/component.hpp
  /home/nofuruu/Projects/silkroute/src/core/io/board_io.hpp
  /usr/include/alloca.h
  /usr/include/asm-generic/bitsperlong.h

@@ -21,5 +21,9 @@ inline constexpr const char* Check   = u8"\uF00C"; // fa-check
 inline constexpr const char* ZoomIn  = u8"\uF00E"; // fa-magnifying-glass-plus
 inline constexpr const char* ZoomOut = u8"\uF010"; // fa-magnifying-glass-minus
 inline constexpr const char* Warning = u8"\uF071"; // fa-triangle-exclamation
+inline constexpr const char* Cursor  = u8"\uF245"; // fa-arrow-pointer
+inline constexpr const char* Chip    = u8"\uF2DB"; // fa-microchip
+inline constexpr const char* Rotate  = u8"\uF2F1"; // fa-rotate-right
+inline constexpr const char* Trash   = u8"\uF2ED"; // fa-trash-can
 
 } // namespace sr::icons

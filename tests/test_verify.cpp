@@ -7,7 +7,10 @@
 
 #include "core/board.hpp"
 #include "core/commands/command_stack.hpp"
+#include "core/commands/component_commands.hpp"
 #include "core/commands/move_pin_command.hpp"
+#include "core/components/component.hpp"
+#include "core/components/manual_route.hpp"
 #include "core/features.hpp"
 #include "core/generator.hpp"
 #include "core/io/board_io.hpp"
@@ -477,4 +480,185 @@ TEST_CASE("extractFeatures aman untuk board kosong", "[features]") {
     REQUIRE(f.maxHpwl == 0.0);
     REQUIRE(f.pinDensity == 0.0);
     REQUIRE(f.longNetRatio == 0.0);
+}
+
+TEST_CASE("komponen: spec pin dan tambah menyinkronkan net", "[components]") {
+    Board b;
+    b.w = 40;
+    b.h = 30;
+
+    const Component resistor = makeComponent(ComponentKind::Resistor, 2, 2, 0, "R1");
+    REQUIRE(componentPinCount(resistor) == 2);
+    const GridPt p0 = componentPinWorld(resistor, 0);
+    const GridPt p1 = componentPinWorld(resistor, 1);
+    REQUIRE(p0.x == 2);
+    REQUIRE(p0.y == 2);
+    REQUIRE(p1.x == 4);
+    REQUIRE(p1.y == 2);
+
+    addComponentToBoard(b, resistor);
+    REQUIRE(b.components.size() == 1);
+    REQUIRE(b.nets.size() == 2);
+    REQUIRE(findNetIndex(b, "R1.1") >= 0);
+    REQUIRE(findNetIndex(b, "R1.2") >= 0);
+
+    const int net = findNetIndex(b, "R1.2");
+    REQUIRE(net >= 0);
+    REQUIRE(b.nets[net].pins.size() == 1);
+    REQUIRE(b.nets[net].pins[0].x == 4);
+    REQUIRE(b.nets[net].pins[0].y == 2);
+}
+
+TEST_CASE("komponen: add/move/rotate/delete dengan undo-redo", "[components]") {
+    Board b;
+    b.w = 40;
+    b.h = 30;
+    CommandStack stack;
+
+    auto add = std::make_unique<AddComponentCommand>(b, ComponentKind::Capacitor, 5, 5, 0);
+    REQUIRE(add->valid());
+    REQUIRE(stack.execute(std::move(add)));
+    REQUIRE(b.components.size() == 1);
+    REQUIRE(b.components[0].ref == "C1");
+    REQUIRE(b.nets.size() == 2);
+
+    auto move = std::make_unique<MoveComponentCommand>(b, 0, 10, 8);
+    REQUIRE(move->valid());
+    REQUIRE(stack.execute(std::move(move)));
+    REQUIRE(b.components[0].x == 10);
+    REQUIRE(b.components[0].y == 8);
+    const int net1 = findNetIndex(b, "C1.2");
+    REQUIRE(net1 >= 0);
+    REQUIRE(b.nets[net1].pins[0].x == 12);
+    REQUIRE(b.nets[net1].pins[0].y == 8);
+
+    auto rot = std::make_unique<RotateComponentCommand>(b, 0, 90);
+    REQUIRE(rot->valid());
+    REQUIRE(stack.execute(std::move(rot)));
+    const GridPt p1 = componentPinWorld(b.components[0], 1);
+    REQUIRE(p1.x == 10);
+    REQUIRE(p1.y == 10);
+
+    REQUIRE(stack.undo());
+    REQUIRE(b.components[0].rotation == 0);
+    REQUIRE(stack.undo());
+    REQUIRE(b.components[0].x == 5);
+    REQUIRE(b.components[0].y == 5);
+
+    auto del = std::make_unique<DeleteComponentCommand>(b, 0);
+    REQUIRE(del->valid());
+    REQUIRE(stack.execute(std::move(del)));
+    REQUIRE(b.components.empty());
+    REQUIRE(b.nets.empty());
+    REQUIRE(stack.undo());
+    REQUIRE(b.components.size() == 1);
+    REQUIRE(b.nets.size() == 2);
+}
+
+TEST_CASE("komponen: pin net bisa digabung dan di-undo", "[components]") {
+    Board b;
+    b.w = 40;
+    b.h = 30;
+    addComponentToBoard(b, makeComponent(ComponentKind::Resistor, 2, 2, 0, "R1"));
+    addComponentToBoard(b, makeComponent(ComponentKind::Resistor, 10, 2, 0, "R2"));
+
+    const int target = findNetIndex(b, "R1.1");
+    REQUIRE(target >= 0);
+    REQUIRE(b.nets[target].pins.size() == 1);
+
+    CommandStack stack;
+    auto cmd = std::make_unique<SetComponentPinNetCommand>(b, 1, 0, "R1.1");
+    REQUIRE(cmd->valid());
+    REQUIRE(stack.execute(std::move(cmd)));
+    const int merged = findNetIndex(b, "R1.1");
+    REQUIRE(merged >= 0);
+    REQUIRE(b.nets[merged].pins.size() == 2);
+    REQUIRE(findNetIndex(b, "R2.1") < 0);
+
+    REQUIRE(stack.undo());
+    REQUIRE(findNetIndex(b, "R2.1") >= 0);
+    REQUIRE(b.nets[findNetIndex(b, "R1.1")].pins.size() == 1);
+}
+
+TEST_CASE("manual route: apply/undo dan tolak sel di luar board", "[components]") {
+    Board b;
+    b.w = 20;
+    b.h = 15;
+    addComponentToBoard(b, makeComponent(ComponentKind::Header, 2, 2, 0, "J1"));
+    const int net = findNetIndex(b, "J1.1");
+    REQUIRE(net >= 0);
+
+    CommandStack stack;
+    auto good = std::make_unique<ManualRouteCommand>(
+        b, net, std::vector<GridPt>{{2, 2, 0}, {3, 2, 0}, {3, 3, 0}});
+    REQUIRE(good->valid());
+    REQUIRE(stack.execute(std::move(good)));
+    REQUIRE(b.nets[net].route.size() == 3);
+    REQUIRE(!b.nets[net].routed);
+
+    REQUIRE(stack.undo());
+    REQUIRE(b.nets[net].route.empty());
+
+    auto bad = std::make_unique<ManualRouteCommand>(
+        b, net, std::vector<GridPt>{{20, 2, 0}});
+    REQUIRE(!bad->valid());
+}
+
+TEST_CASE("board_io: round-trip komponen", "[components][io]") {
+    Board b;
+    b.w = 40;
+    b.h = 30;
+    addComponentToBoard(b, makeComponent(ComponentKind::Resistor, 2, 2, 0, "R1"));
+    addComponentToBoard(b, makeComponent(ComponentKind::Lcd, 10, 10, 0, "U1"));
+
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "silkroute_components.srboard";
+    std::string err;
+    REQUIRE(saveBoard(b, path.string(), &err));
+    REQUIRE(err.empty());
+
+    Board c;
+    REQUIRE(loadBoard(path.string(), c, &err));
+    REQUIRE(err.empty());
+    REQUIRE(c.components.size() == 2);
+    REQUIRE(c.components[0].ref == "R1");
+    REQUIRE(c.components[1].kind == ComponentKind::Lcd);
+    REQUIRE(c.components[1].ref == "U1");
+    REQUIRE(c.components[1].netNames.size() == 4);
+    REQUIRE(c.nets.size() == b.nets.size());
+
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("manual route: pembentuk sel ortogonal dan deteksi tabrakan", "[components]") {
+    Board b;
+    b.w = 10;
+    b.h = 8;
+    b.layers = 2;
+    Net n;
+    n.name = "N";
+    n.pins = {{1, 1}, {6, 1}};
+    b.nets.push_back(n);
+
+    ManualRouteResult straight = buildManualRoute(b, 0, {{1, 1, 0}, {6, 1, 0}});
+    REQUIRE(straight.ok);
+    REQUIRE(straight.cells.size() == 6);
+    REQUIRE(straight.cells.front().x == 1);
+    REQUIRE(straight.cells.back().x == 6);
+
+    ManualRouteResult layer = buildManualRoute(
+        b, 0, std::vector<GridPt>{{1, 1, 0}, {1, 5, 1}, {6, 5, 1}});
+    REQUIRE(layer.ok);
+    bool hasVia = false;
+    for (const GridPt& c : layer.cells)
+        if (c.x == 1 && c.y == 1 && c.l == 1) hasVia = true;
+    REQUIRE(hasVia);
+
+    Net other;
+    other.name = "O";
+    other.route = {{3, 1, 0}};
+    b.nets.push_back(other);
+    ManualRouteResult blocked = buildManualRoute(b, 0, {{1, 1, 0}, {6, 1, 0}});
+    REQUIRE(!blocked.ok);
+    REQUIRE(!blocked.error.empty());
 }
