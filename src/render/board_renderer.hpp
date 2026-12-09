@@ -13,6 +13,10 @@ public:
     // Simpan salinan board dan tandai buffer perlu dibangun ulang.
     void setBoard(const Board& b);
 
+    // Lebar visual jalur sebagai fraksi satu sel grid (0.05 - 0.80).
+    void setTrackWidth(float w);
+    float trackWidth() const { return trackWidth_; }
+
     // Gambar board. showTop/showBottom untuk toggle layer.
     // viewProj: matriks 4x4 column-major.
     void render(const float* viewProj, bool showTop, bool showBottom,
@@ -28,6 +32,7 @@ private:
     Board board_;
     bool hasBoard_ = false;
     bool dirty_ = true;
+    float trackWidth_ = 0.20f;
     int  rebuildCount_ = 0;
 
     unsigned program_ = 0;

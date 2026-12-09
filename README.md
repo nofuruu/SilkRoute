@@ -1,27 +1,90 @@
 # Silkroute
 
-CAD PCB auto-router headless (A* + PathFinder, guided by ML). C++17, CMake.
+CAD PCB + auto-router desktop yang ringan. Jalur tembaga dirutekan di grid
+dengan **A\* + PathFinder** (negosiasi kongesti), lalu selalu diverifikasi
+ulang. ML (Python/Optuna) hanya membimbing tuning parameter router.
 
-## Build dan jalankan CLI
+C++17 + CMake. GUI memakai Dear ImGui, GLFW, dan OpenGL 3.3.
 
-```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-./build/silkroute_cli W H NETS SEED out.svg
-```
-
-Contoh benchmark baku:
-```sh
-./build/silkroute_cli 60 40 40 1 /tmp/small.svg
-./build/silkroute_cli 60 40 60 3 /tmp/mid-b.svg
-```
-
-## Jalankan unit test
+## Clone & jalankan
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-ctest --test-dir build --output-on-failure
+git clone <repo-url> silkroute
+cd silkroute
+./run.sh
 ```
 
-`core/` dan `router/` tidak tergantung GUI (bisa dibangun headless).
+Perintah pertama mengonfigurasi + build GUI (ImGui, GLFW, glad, Catch2
+diunduh otomatis oleh CMake) lalu membuka aplikasi. Prasyarat: CMake >= 3.16,
+compiler C++17, dan driver OpenGL.
+
+Tidak butuh GUI? Build headless:
+
+```sh
+./run.sh build
+./run.sh run-cli 60 40 40 1 /tmp/small.svg
+```
+
+## Yang bisa dilakukan
+
+- Halaman awal: splash loading nyata (menunggu renderer siap) lalu pilih
+  template PCB (Demo PCB, LED Matrix, Sensor Node) atau board kosong.
+  Klik di luar kartu tidak bisa menembus ke workspace.
+- Tambah komponen (resistor, kapasitor, LED, LCD, header, test point),
+  geser/putar, atur net per pin.
+- Insert **teks** dan **geometri** (kotak, lingkaran, garis) sebagai label
+  silkscreen / penanda posisi komponen.
+- Route otomatis (Cepat/Seimbang/Optimal), manual routing, undo/redo.
+- Tampilan PCB nyata: jalur tipis (slider lebar), pad/via annular ring, label
+  net + pin, ratline koneksi belum dirutekan.
+- Klik jalur untuk memilih net; hapus jalur salah atau rute manual ulang dari
+  tab Nets.
+- Simpan/muat `.srboard`, ekspor SVG.
+- CLI + JSON untuk benchmark dan dataset ML.
+
+## Perintah
+
+```sh
+./run.sh             # build GUI bila perlu, lalu jalankan
+./run.sh build       # headless (tanpa GUI)
+./run.sh build-gui   # build GUI saja
+./run.sh run-gui     # jalankan GUI (tanpa build)
+./run.sh run-cli ... # CLI router
+./run.sh test        # unit test (ctest)
+./run.sh bench       # benchmark 5 board baku
+./run.sh clean       # hapus build/
+```
+
+Pilihan GUI: `--template "Demo PCB"`, `--welcome`, `--autoroute`,
+`--frames N`, `--shot out.ppm`, `--selftest-ui`, `--selftest-nav`.
+
+## Hasil router (default)
+
+| Benchmark | Grid | Net | overuse | verify |
+|---|---|---|---|---|
+| small | 60x40 | 40 | 0 | LULUS |
+| mid-a | 60x40 | 60 | 0 | LULUS |
+| mid-b | 60x40 | 60 | 0 | LULUS |
+| mid-c | 60x40 | 60 | 0 | LULUS |
+| large | 100x70 | 150 | 414 | GAGAL (diketahui) |
+
+Board `large` masih di atas kapasitas router saat ini; angka dilaporkan apa
+adanya. Tuning Optuna tidak diadopsi karena meregresi validasi benchmark —
+lihat `ml_training/TUNING_REPORT.md`.
+
+## Struktur singkat
+
+```
+src/core/     data board + verify + IO + komponen + template (tanpa GUI)
+src/router/   A* + PathFinder + ordering (tanpa GUI)
+src/render/   renderer OpenGL
+src/ui/       panel ImGui + layar awal
+src/app/      gui_main.cpp / cli_main.cpp
+tests/        unit test
+ml_training/  dataset + Optuna
+tools/        benchmark
+docs/         RINGKASAN.md, STATE.md, knowledge, tahap
+```
+
+`src/core/` dan `src/router/` tidak meng-include GUI, sehingga bisa dipakai
+headless untuk benchmark dan training.

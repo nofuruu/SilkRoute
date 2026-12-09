@@ -90,7 +90,11 @@ in float vCircle;
 uniform float uAlpha;
 out vec4 FragColor;
 void main() {
-    if (vCircle > 0.5) {
+    if (vCircle > 1.5) {
+        float d = dot(vLocal, vLocal);
+        if (d > 1.0 || d < 0.16) discard;
+        FragColor = vec4(vColor, uAlpha);
+    } else if (vCircle > 0.5) {
         float d = dot(vLocal, vLocal);
         if (d > 1.0) discard;
         float edge = 1.0 - smoothstep(0.85, 1.0, d);
@@ -175,6 +179,13 @@ void BoardRenderer::setBoard(const Board& b) {
     dirty_ = true;
 }
 
+void BoardRenderer::setTrackWidth(float w) {
+    w = (w < 0.05f) ? 0.05f : (w > 0.80f ? 0.80f : w);
+    if (std::fabs(w - trackWidth_) < 1e-4f) return;
+    trackWidth_ = w;
+    dirty_ = true;
+}
+
 void BoardRenderer::buildBuffers() {
     const int W = board_.w, H = board_.h, L = board_.layers;
     std::vector<float> vTop, vBot, vPads, vVias;
@@ -185,16 +196,19 @@ void BoardRenderer::buildBuffers() {
         for (int n = 0; n < (int)board_.nets.size(); ++n)
             for (const auto& c : board_.nets[n].route) occ[id(c.x, c.y, c.l)] = n;
 
-        // Pad (through-hole, emas)
+        // Pad through-hole: annular ring emas dengan lubang bor transparan.
         std::set<std::pair<int,int>> padSet;
         for (const auto& net : board_.nets) {
             for (const auto& p : net.pins) {
-                addQuad(vPads, p.x + 0.5f, p.y + 0.5f, 0.45f, 0.45f, 0.83f, 0.69f, 0.22f, 1.0f);
+                addQuad(vPads, p.x + 0.5f, p.y + 0.5f, 0.36f, 0.36f,
+                        0.83f, 0.69f, 0.22f, 2.0f);
                 padSet.insert({p.x, p.y});
             }
         }
 
-        // Track per layer
+        // Track per layer: lebar tipis (fraksi sel) supaya terlihat seperti PCB nyata.
+        const float tw = trackWidth_;
+        const float th = tw * 0.5f;
         for (int n = 0; n < (int)board_.nets.size(); ++n) {
             for (const auto& c : board_.nets[n].route) {
                 bool top = (c.l == 0);
@@ -203,22 +217,23 @@ void BoardRenderer::buildBuffers() {
                 float g = top ? 0.28f : 0.55f;
                 float b = top ? 0.30f : 1.00f;
                 float cx = c.x + 0.5f, cy = c.y + 0.5f;
-                addQuad(v, cx, cy, 0.25f, 0.25f, r, g, b, 0.0f);
+                addQuad(v, cx, cy, th, th, r, g, b, 0.0f);
                 if (c.x + 1 < W && occ[id(c.x + 1, c.y, c.l)] == n)
-                    addSegment(v, cx, cy, c.x + 1.5f, cy, 0.5f, r, g, b);
+                    addSegment(v, cx, cy, c.x + 1.5f, cy, tw, r, g, b);
                 if (c.y + 1 < H && occ[id(c.x, c.y + 1, c.l)] == n)
-                    addSegment(v, cx, cy, cx, c.y + 1.5f, 0.5f, r, g, b);
+                    addSegment(v, cx, cy, cx, c.y + 1.5f, tw, r, g, b);
             }
         }
 
-        // Via: sel yang dipakai net sama pada dua layer berturut, bukan pad (kuning)
+        // Via: annular ring kecil, bukan pad.
         for (int y = 0; y < H; ++y) {
             for (int x = 0; x < W; ++x) {
                 if (padSet.count({x, y})) continue;
                 for (int l = 0; l + 1 < L; ++l) {
                     int a = occ[id(x, y, l)], b2 = occ[id(x, y, l + 1)];
                     if (a >= 0 && a == b2) {
-                        addQuad(vVias, x + 0.5f, y + 0.5f, 0.3f, 0.3f, 0.96f, 0.85f, 0.04f, 1.0f);
+                        addQuad(vVias, x + 0.5f, y + 0.5f, 0.24f, 0.24f,
+                                0.96f, 0.85f, 0.04f, 2.0f);
                         break;
                     }
                 }

@@ -1,2 +1,0 @@
-/usr/bin/ar qc libsilkroute_core.a CMakeFiles/silkroute_core.dir/src/router/router.cpp.o CMakeFiles/silkroute_core.dir/src/router/ordering.cpp.o CMakeFiles/silkroute_core.dir/src/core/verify.cpp.o CMakeFiles/silkroute_core.dir/src/core/generator.cpp.o CMakeFiles/silkroute_core.dir/src/core/io/board_io.cpp.o
-/usr/bin/ranlib libsilkroute_core.a

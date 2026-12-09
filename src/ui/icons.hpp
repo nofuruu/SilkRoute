@@ -25,5 +25,7 @@ inline constexpr const char* Cursor  = u8"\uF245"; // fa-arrow-pointer
 inline constexpr const char* Chip    = u8"\uF2DB"; // fa-microchip
 inline constexpr const char* Rotate  = u8"\uF2F1"; // fa-rotate-right
 inline constexpr const char* Trash   = u8"\uF2ED"; // fa-trash-can
+inline constexpr const char* Text    = u8"\uF031"; // fa-font
+inline constexpr const char* Shape   = u8"\uF5CB"; // fa-vector-square
 
 } // namespace sr::icons

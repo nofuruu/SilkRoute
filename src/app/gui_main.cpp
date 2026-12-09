@@ -1,9 +1,7 @@
-// Jendela GUI Silkroute: app shell ber-dock (menu bar, panel terpisah, kanvas
-// ber-scissor), render board ter-batch + pan/zoom, routing di worker thread.
-// Argumen opsional: --frames N, --autoroute, --shot <file.ppm>.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cctype>
 #include <cmath>
 #include <algorithm>
 #include <filesystem>
@@ -14,6 +12,7 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+#include <unordered_set>
 #include <vector>
 
 #include <glad/gl.h>
@@ -31,6 +30,7 @@
 #include "core/generator.hpp"
 #include "core/io/board_io.hpp"
 #include "core/io/svg.hpp"
+#include "core/templates.hpp"
 #include "core/verify.hpp"
 #include "router/router.hpp"
 #include "ui/app_ui.hpp"
@@ -42,6 +42,7 @@
 #include "ui/status_bar.hpp"
 #include "ui/ui_state.hpp"
 #include "ui/theme.hpp"
+#include "ui/welcome.hpp"
 #include "render/renderer.hpp"
 #include "render/camera.hpp"
 #include "render/board_renderer.hpp"
@@ -51,7 +52,6 @@ using namespace sr;
 
 namespace {
 
-// Status bersama antara worker routing dan thread UI.
 struct RouteJob {
     std::mutex mtx;
     Board snapshot;              // salinan board (parsial/final) untuk dirender
@@ -110,6 +110,9 @@ int main(int argc, char** argv) {
     int selectNet = -1;
     bool selftestUi = false;
     bool selftestNav = false;
+    bool forceWelcome = false;
+    bool demoAnnotations = false;
+    std::string templateArg;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
             runFrames = std::atoi(argv[++i]);
@@ -117,12 +120,18 @@ int main(int argc, char** argv) {
             shotPath = argv[++i];
         } else if (std::strcmp(argv[i], "--autoroute") == 0) {
             autoRoute = true;
+        } else if (std::strcmp(argv[i], "--template") == 0 && i + 1 < argc) {
+            templateArg = argv[++i];
         } else if (std::strcmp(argv[i], "--select-net") == 0 && i + 1 < argc) {
             selectNet = std::atoi(argv[++i]);
         } else if (std::strcmp(argv[i], "--selftest-ui") == 0) {
             selftestUi = true;
         } else if (std::strcmp(argv[i], "--selftest-nav") == 0) {
             selftestNav = true;
+        } else if (std::strcmp(argv[i], "--welcome") == 0) {
+            forceWelcome = true;
+        } else if (std::strcmp(argv[i], "--demo-annotations") == 0) {
+            demoAnnotations = true;
         }
     }
 
@@ -167,10 +176,31 @@ int main(int argc, char** argv) {
     loadFonts();
 
     Renderer renderer;
-    const std::string version = "0.4.0 (EDA)";
+    const std::string version = "0.5.0 (EDA)";
 
-    // Data uji: board 100x70, 150 net, seed 7 (belum di-route).
-    Board board = makeRandomBoard(100, 70, 150, 7);
+    // Data uji headless (--frames/--autoroute) memakai board lama agar benchmark
+    // tetap sama. Peluncuran interaktif dimulai dari layar template.
+    const bool interactive = (runFrames < 0 && !autoRoute && !selftestUi && !selftestNav);
+    Board board;
+    if (interactive) {
+        board.w = 60;
+        board.h = 40;
+        board.layers = 2;
+    } else {
+        board = makeRandomBoard(100, 70, 150, 7);
+    }
+    if (!templateArg.empty()) {
+        std::string key = templateArg;
+        for (char& ch : key) ch = (char)std::tolower((unsigned char)ch);
+        for (const TemplateInfo& info : boardTemplates()) {
+            std::string name = info.name;
+            for (char& ch : name) ch = (char)std::tolower((unsigned char)ch);
+            if (name == key) {
+                board = makeTemplateBoard(info.kind);
+                break;
+            }
+        }
+    }
     if (selftestNav) {
         board = Board{};
         board.w = 40;
@@ -180,6 +210,13 @@ int main(int argc, char** argv) {
         addComponentToBoard(board, makeComponent(ComponentKind::Lcd, 24, 10, 0, "U1"));
         addComponentToBoard(board, makeComponent(ComponentKind::Header, 6, 16, 0, "J1"));
         addComponentToBoard(board, makeComponent(ComponentKind::Led, 16, 16, 90, "D1"));
+    }
+    if (demoAnnotations && board.w > 12 && board.h > 12) {
+        board.texts.push_back(BoardText{3, 2, "SILKROUTE DEMO"});
+        board.shapes.push_back(BoardShape{ShapeKind::Rect, 2, 4, board.w - 3, board.h - 3, false});
+        board.shapes.push_back(BoardShape{ShapeKind::Circle, 8, 10, 16, 18, true});
+        board.shapes.push_back(
+            BoardShape{ShapeKind::Line, 3, board.h - 5, board.w - 4, board.h - 5, false});
     }
     BoardRenderer boardRenderer;
     OverlayRenderer overlay;
@@ -261,6 +298,13 @@ int main(int argc, char** argv) {
     st.boardH = board.h;
     st.netCount = (int)board.nets.size();
     st.selectedNet = selectNet;
+    st.showWelcome = forceWelcome || (interactive && templateArg.empty());
+    st.booting = st.showWelcome;
+    st.bootProgress = 0.0f;
+    st.bootMsg = "Menyiapkan font...";
+    st.now = glfwGetTime();
+    st.welcomeW = 100;
+    st.welcomeH = 70;
     if (selftestNav) st.selectedComponent = 0;
 
     auto cancelManual = [&]() {
@@ -282,6 +326,8 @@ int main(int argc, char** argv) {
     int dragNet = -1, dragPin = -1;
     bool dragCompActive = false;
     int dragComp = -1, dragCompOffX = 0, dragCompOffY = 0;
+    bool shapeDragActive = false;
+    int shapeStartX = 0, shapeStartY = 0;
     int frame = 0;
     double prevFrameStart = glfwGetTime();
     double sumWallMs = 0.0, maxWallMs = 0.0, sumRenderMs = 0.0;
@@ -394,6 +440,29 @@ int main(int argc, char** argv) {
         st.hoverNet = -1;
         st.hoverComponent = -1;
 
+        // Splash loading nyata: tunggu font, buffer GPU, dan beberapa frame awal
+        // benar-benar selesai dirender sebelum launcher ditampilkan.
+        if (st.showWelcome && st.booting) {
+            const int warmupFrames = 12;
+            if (!io.Fonts->IsBuilt()) {
+                st.bootProgress = 0.10f;
+                st.bootMsg = "Menyiapkan font...";
+            } else if (boardRenderer.rebuildCount() == 0) {
+                st.bootProgress = 0.35f;
+                st.bootMsg = "Membangun buffer board...";
+            } else if (frame < warmupFrames) {
+                st.bootProgress =
+                    0.35f + 0.60f * ((float)frame / (float)warmupFrames);
+                st.bootMsg = "Menyelesaikan render awal...";
+            } else {
+                st.bootProgress = 1.0f;
+                st.bootMsg = "Siap.";
+                st.booting = false;
+            }
+        } else if (!st.showWelcome) {
+            st.booting = false;
+        }
+
         // === Bangun UI ===
         drawMainMenuBar(st);
         drawCommandBar(st);
@@ -403,12 +472,17 @@ int main(int argc, char** argv) {
         drawCanvasPanel(st);
         if (st.tool != ToolMode::ManualRoute && st.manualActive) cancelManual();
 
+        // === Layar awal: pilih template / buka board ===
+        WelcomeAction welcomeAct;
+        drawWelcomeScreen(st, welcomeAct);
+
         // === Kanvas: geometri framebuffer lokal ===
         const float cFBx = st.canvasX * sxScale;
         const float cFBy = st.canvasY * syScale;
         const float cFBw = st.canvasW * sxScale;
         const float cFBh = st.canvasH * syScale;
-        const bool overCanvas = st.canvasHovered && cFBw > 2.0f && cFBh > 2.0f;
+        const bool overCanvas = !st.showWelcome && st.canvasHovered &&
+                                cFBw > 2.0f && cFBh > 2.0f;
 
         const bool wantFit = st.requestFit || frame < 3;
         if (wantFit && cFBw > 50.0f && cFBh > 50.0f) {
@@ -533,7 +607,7 @@ int main(int argc, char** argv) {
                             st.toastUntil = st.now + 3.0;
                         } else {
                             auto cmd = std::make_unique<ManualRouteCommand>(
-                                board, st.manualNet, res.cells, true);
+                                board, st.manualNet, res.cells, false);
                             if (commandStack.execute(std::move(cmd))) {
                                 applyBoard(board);
                                 st.boardDirty = true;
@@ -553,8 +627,30 @@ int main(int argc, char** argv) {
                     if (last.x != cx || last.y != cy || last.l != st.manualLayer)
                         st.manualPoints.push_back(GridPt{cx, cy, st.manualLayer});
                 }
+            } else if (st.tool == ToolMode::Text) {
+                if (st.textValue[0] != '\0') {
+                    BoardText t;
+                    t.x = std::clamp(cx, 0, std::max(0, board.w - 1));
+                    t.y = std::clamp(cy, 0, std::max(0, board.h - 1));
+                    t.text = st.textValue;
+                    board.texts.push_back(t);
+                    st.selectedAnnotation = (int)board.texts.size() - 1;
+                    st.selectedComponent = -1;
+                    applyBoard(board);
+                    st.boardDirty = true;
+                    st.toastMsg = "Teks ditambahkan";
+                    st.toastKind = 1;
+                    st.toastUntil = st.now + 2.0;
+                } else {
+                    st.toastMsg = "Isi teks dulu di panel Project";
+                    st.toastKind = 2;
+                    st.toastUntil = st.now + 2.5;
+                }
+            } else if (st.tool == ToolMode::Shape) {
+                shapeDragActive = true;
+                shapeStartX = std::clamp(cx, 0, std::max(0, board.w - 1));
+                shapeStartY = std::clamp(cy, 0, std::max(0, board.h - 1));
             } else {
-                dragNet = dragPin = -1;
                 for (int n = 0; n < (int)board.nets.size() && dragPin < 0; ++n)
                     for (int k = 0; k < (int)board.nets[n].pins.size(); ++k)
                         if (board.nets[n].pins[k].x == cx && board.nets[n].pins[k].y == cy) {
@@ -567,9 +663,14 @@ int main(int argc, char** argv) {
                     dragComp = componentAt(cx, cy);
                     st.selectedComponent = dragComp;
                     if (dragComp >= 0) {
+                        st.selectedAnnotation = -1;
+                        st.selectedNet = -1;
                         dragCompActive = true;
                         dragCompOffX = cx - board.components[dragComp].x;
                         dragCompOffY = cy - board.components[dragComp].y;
+                    } else {
+                        const int hn = netIndex.netAtAny(cx, cy);
+                        st.selectedNet = (hn >= 0 && hn != st.selectedNet) ? hn : -1;
                     }
                 }
             }
@@ -609,6 +710,31 @@ int main(int argc, char** argv) {
             dragCompActive = false;
             dragComp = -1;
         }
+        if (shapeDragActive && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+            int cx, cy;
+            toCell(mx, my, cx, cy);
+            cx = std::clamp(cx, 0, std::max(0, board.w - 1));
+            cy = std::clamp(cy, 0, std::max(0, board.h - 1));
+            BoardShape s;
+            s.kind = (ShapeKind)std::clamp(st.shapeKind, 0, 2);
+            s.filled = st.shapeFilled;
+            s.x0 = std::min(shapeStartX, cx);
+            s.y0 = std::min(shapeStartY, cy);
+            s.x1 = std::max(shapeStartX, cx);
+            s.y1 = std::max(shapeStartY, cy);
+            if (s.x1 <= s.x0 && s.y1 <= s.y0) {
+                if (s.kind == ShapeKind::Line) s.x1 = std::min(board.w - 1, s.x0 + 4);
+                else { s.x1 = std::min(board.w - 1, s.x0 + 3); s.y1 = std::min(board.h - 1, s.y0 + 2); }
+            }
+            board.shapes.push_back(s);
+            st.selectedAnnotation = -2 - ((int)board.shapes.size() - 1);
+            applyBoard(board);
+            st.boardDirty = true;
+            st.toastMsg = "Bentuk ditambahkan";
+            st.toastKind = 1;
+            st.toastUntil = st.now + 2.0;
+            shapeDragActive = false;
+        }
         if (dragActive) { // sorot sel tujuan
             int cx, cy;
             toCell(mx, my, cx, cy);
@@ -633,7 +759,27 @@ int main(int argc, char** argv) {
                                                      IM_COL32(255, 220, 0, 220), 0.0f, 0, 2.0f);
         }
 
-        // Label komponen terpilih/hover di kanvas.
+        if (shapeDragActive) { // pratinjau bentuk
+            int cx, cy;
+            toCell(mx, my, cx, cy);
+            cx = std::clamp(cx, 0, std::max(0, board.w - 1));
+            cy = std::clamp(cy, 0, std::max(0, board.h - 1));
+            const int x0 = std::min(shapeStartX, cx), y0 = std::min(shapeStartY, cy);
+            const int x1 = std::max(shapeStartX, cx), y1 = std::max(shapeStartY, cy);
+            ImVec2 p0, p1;
+            cellToScreen(x0, y0, p0, p1);
+            ImVec2 q0, q1;
+            cellToScreen(x1 + 1, y1 + 1, q0, q1);
+            ImDrawList* sdl = ImGui::GetForegroundDrawList();
+            if (st.shapeKind == 1)
+                sdl->AddCircle(ImVec2((p0.x + q0.x) * 0.5f, (p0.y + q0.y) * 0.5f),
+                               std::min(q0.x - p0.x, q0.y - p0.y) * 0.5f,
+                               IM_COL32(255, 220, 120, 220), 0, 1.5f);
+            else
+                sdl->AddRect(p0, q0, IM_COL32(255, 220, 120, 220), 0.0f, 0, 1.5f);
+        }
+
+        // Label komponen terpilih/hover + nama pin.
         {
             int labelComp = (st.selectedComponent >= 0) ? st.selectedComponent
                                                         : st.hoverComponent;
@@ -646,8 +792,129 @@ int main(int argc, char** argv) {
                 char label[96];
                 std::snprintf(label, sizeof(label), "%s  %s", c.ref.c_str(),
                               componentKindName(c.kind));
-                ImGui::GetForegroundDrawList()->AddText(ImVec2(s0.x, s0.y - 16.0f),
-                                                        IM_COL32(255, 220, 90, 255), label);
+                ImDrawList* ldl = ImGui::GetForegroundDrawList();
+                ldl->AddText(ImVec2(s0.x, s1.y + 2.0f),
+                             IM_COL32(255, 220, 90, 255), label);
+                if (cam.zoom >= 9.0f) {
+                    const ComponentSpec& spec = componentSpec(c.kind);
+                    for (int i = 0; i < (int)spec.pins.size(); ++i) {
+                        const char* pn = spec.pins[i].name;
+                        if (!pn || !pn[0]) continue;
+                        const GridPt p = componentPinWorld(c, i);
+                        ImVec2 q0, q1;
+                        cellToScreen(p.x, p.y, q0, q1);
+                        const float tw = ImGui::CalcTextSize(pn).x;
+                        const ImVec2 tp((q0.x + q1.x) * 0.5f - tw * 0.5f, q0.y - 15.0f);
+                        ldl->AddText(ImVec2(tp.x + 1.0f, tp.y + 1.0f),
+                                     IM_COL32(0, 0, 0, 180), pn);
+                        ldl->AddText(tp, IM_COL32(255, 226, 120, 245), pn);
+                    }
+                }
+            }
+        }
+
+        // Ratline (koneksi belum dirutekan) + label nama net.
+        {
+            const bool showAll = st.showNetLabels && board.nets.size() <= 16 &&
+                                 cam.zoom >= 6.0f;
+            static const ImU32 palette[8] = {
+                IM_COL32(120, 190, 255, 255), IM_COL32(255, 170, 90, 255),
+                IM_COL32(140, 220, 150, 255), IM_COL32(230, 140, 230, 255),
+                IM_COL32(240, 220, 110, 255), IM_COL32(120, 220, 220, 255),
+                IM_COL32(255, 130, 150, 255), IM_COL32(180, 180, 250, 255),
+            };
+            auto netColor = [&](int i) { return palette[i % 8]; };
+            auto withA = [](ImU32 c, int a) { return (c & 0x00FFFFFFu) | ((ImU32)a << 24); };
+            auto center = [&](const Pin& p, ImVec2& out) {
+                ImVec2 a, b;
+                cellToScreen(p.x, p.y, a, b);
+                out = ImVec2((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
+            };
+            auto dashed = [&](ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 col, float th) {
+                const float dx = b.x - a.x, dy = b.y - a.y;
+                const float len = std::sqrt(dx * dx + dy * dy);
+                if (len < 1.0f) return;
+                const float ux = dx / len, uy = dy / len;
+                for (float t = 0.0f; t < len; t += 9.0f) {
+                    const float t1 = std::min(t + 5.0f, len);
+                    dl->AddLine(ImVec2(a.x + ux * t, a.y + uy * t),
+                                ImVec2(a.x + ux * t1, a.y + uy * t1), col, th);
+                }
+            };
+            ImDrawList* ndl = ImGui::GetForegroundDrawList();
+            std::vector<ImVec4> placedLabels;
+            for (int i = 0; i < (int)board.nets.size(); ++i) {
+                const bool active = (i == st.selectedNet) ||
+                                    (st.selectedNet < 0 && i == st.hoverNet);
+                if (!active && !showAll) continue;
+                const Net& net = board.nets[i];
+                if (net.pins.empty()) continue;
+                const ImU32 col = netColor(i);
+                if (st.showRatlines && net.pins.size() >= 2 &&
+                    (!net.routed || active)) {
+                    // MST sederhana (Prim) untuk ratline antar pin.
+                    const int n = (int)net.pins.size();
+                    std::vector<char> used(n, 0);
+                    std::vector<int> dist(n, 1 << 30), from(n, 0);
+                    dist[0] = 0;
+                    ImVec2 sa, sb;
+                    for (int k = 0; k < n; ++k) {
+                        int best = -1;
+                        for (int j = 0; j < n; ++j)
+                            if (!used[j] && (best < 0 || dist[j] < dist[best])) best = j;
+                        if (best < 0) break;
+                        used[best] = 1;
+                        if (k > 0) {
+                            center(net.pins[from[best]], sa);
+                            center(net.pins[best], sb);
+                            dashed(ndl, sa, sb, withA(col, active ? 190 : 55),
+                                   active ? 1.3f : 1.0f);
+                        }
+                        for (int j = 0; j < n; ++j) {
+                            if (used[j]) continue;
+                            const int dx = net.pins[j].x - net.pins[best].x;
+                            const int dy = net.pins[j].y - net.pins[best].y;
+                            const int d2 = dx * dx + dy * dy;
+                            if (d2 < dist[j]) { dist[j] = d2; from[j] = best; }
+                        }
+                    }
+                }
+                if (st.showNetLabels && (active || showAll)) {
+                    ImVec2 anchor;
+                    center(net.pins[0], anchor);
+                    char nl[80];
+                    std::snprintf(nl, sizeof(nl), "%s", net.name.c_str());
+                    const float fs = ImGui::GetFontSize();
+                    const ImVec2 ts = ImGui::CalcTextSize(nl);
+                    const float bw = ts.x + 6.0f, bh = ts.y + 2.0f;
+                    ImVec2 tp(anchor.x + 5.0f, anchor.y - fs - 3.0f);
+                    tp.x = std::clamp(tp.x, st.canvasX + 2.0f,
+                                      st.canvasX + st.canvasW - bw - 4.0f);
+                    tp.y = std::clamp(tp.y, st.canvasY + 2.0f,
+                                      st.canvasY + st.canvasH - bh - 4.0f);
+                    auto hits = [&](const ImVec2& q) {
+                        const ImVec4 r(q.x - 3.0f, q.y - 1.0f,
+                                       q.x + ts.x + 3.0f, q.y + ts.y + 1.0f);
+                        for (const ImVec4& o : placedLabels)
+                            if (r.x < o.z && r.z > o.x && r.y < o.w && r.w > o.y)
+                                return true;
+                        return false;
+                    };
+                    for (int tries = 0; tries < 16 && hits(tp); ++tries) {
+                        tp.y += fs + 4.0f;
+                        if (tp.y + bh > st.canvasY + st.canvasH - 4.0f)
+                            tp.y = st.canvasY + 2.0f + (tries % 4) * (fs + 4.0f);
+                    }
+                    placedLabels.push_back(ImVec4(tp.x - 3.0f, tp.y - 1.0f,
+                                                 tp.x + ts.x + 3.0f, tp.y + ts.y + 1.0f));
+                    ndl->AddRectFilled(ImVec2(tp.x - 3.0f, tp.y - 1.0f),
+                                       ImVec2(tp.x + ts.x + 3.0f, tp.y + ts.y + 1.0f),
+                                       IM_COL32(14, 18, 26, 225), 3.0f);
+                    ndl->AddRect(ImVec2(tp.x - 3.0f, tp.y - 1.0f),
+                                 ImVec2(tp.x + ts.x + 3.0f, tp.y + ts.y + 1.0f),
+                                 withA(col, active ? 220 : 110), 3.0f, 0, 1.0f);
+                    ndl->AddText(tp, withA(col, active ? 255 : 200), nl);
+                }
             }
         }
 
@@ -712,7 +979,7 @@ int main(int argc, char** argv) {
         }
 
         // Undo/redo via keyboard (Ctrl+Z / Ctrl+Y).
-        if (!running && !io.WantTextInput && io.KeyCtrl) {
+        if (!st.showWelcome && !running && !io.WantTextInput && io.KeyCtrl) {
             if (ImGui::IsKeyPressed(ImGuiKey_Z, false) && commandStack.undo()) {
                 applyBoard(board);
                 st.boardDirty = true;
@@ -724,7 +991,7 @@ int main(int argc, char** argv) {
         }
 
         // Shortcut global: R route, Esc batal, F fit, +/- zoom, 1/2 layer, Ctrl+S/O.
-        if (!io.WantTextInput) {
+        if (!st.showWelcome && !io.WantTextInput) {
             if (!running && ImGui::IsKeyPressed(ImGuiKey_R, false)) startRoute();
             if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
                 if (running)
@@ -741,6 +1008,11 @@ int main(int argc, char** argv) {
                     st.manualPoints.size() > 1)
                     st.manualPoints.pop_back();
             }
+            if (!running && !st.manualActive && st.selectedAnnotation != -1) {
+                if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) ||
+                    ImGui::IsKeyPressed(ImGuiKey_Backspace, false))
+                    st.requestDeleteAnnotation = true;
+            }
             if (!running && !st.manualActive && st.selectedComponent >= 0) {
                 if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) ||
                     ImGui::IsKeyPressed(ImGuiKey_Backspace, false))
@@ -749,6 +1021,10 @@ int main(int argc, char** argv) {
                     st.requestRotateComponent = true;
             }
             if (ImGui::IsKeyPressed(ImGuiKey_F, false)) st.requestFit = true;
+            if (!io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_T, false))
+                st.tool = ToolMode::Text;
+            if (!io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_G, false))
+                st.tool = ToolMode::Shape;
             if (ImGui::IsKeyPressed(ImGuiKey_Equal, false) ||
                 ImGui::IsKeyPressed(ImGuiKey_KeypadAdd, false))
                 cam.zoomAt(cFBw * 0.5f, cFBh * 0.5f, 1.0f, 0.5f, 200.0f);
@@ -764,8 +1040,9 @@ int main(int argc, char** argv) {
 
         // === Status bar (setelah input agar koordinat mutakhir) ===
         st.zoom = cam.zoom;
-        const char* selectedName = (st.selectedNet >= 0 && st.selectedNet < (int)board.nets.size())
-                                       ? board.nets[st.selectedNet].name.c_str()
+        const int infoNet = (st.selectedNet >= 0) ? st.selectedNet : st.hoverNet;
+        const char* selectedName = (infoNet >= 0 && infoNet < (int)board.nets.size())
+                                       ? board.nets[infoNet].name.c_str()
                                        : nullptr;
         drawStatusBar(st, selectedName);
 
@@ -923,6 +1200,37 @@ int main(int argc, char** argv) {
         }
 
         // === Aksi tombol ===
+        if (welcomeAct.type != WelcomeAction::Type::None) {
+            switch (welcomeAct.type) {
+                case WelcomeAction::Type::Create:
+                    board = makeTemplateBoard(welcomeAct.tmpl, welcomeAct.w, welcomeAct.h);
+                    commandStack.clear();
+                    st.selectedNet = -1;
+                    st.selectedComponent = -1;
+                    st.selectedAnnotation = -1;
+                    st.tool = ToolMode::Select;
+                    st.boardFile.clear();
+                    st.boardDirty = false;
+                    applyBoard(board);
+                    st.requestFit = true;
+                    st.showWelcome = false;
+                    st.booting = false;
+                    st.toastMsg = "Board baru siap";
+                    st.toastKind = 1;
+                    st.toastUntil = st.now + 2.5;
+                    break;
+                case WelcomeAction::Type::Open:
+                    st.showWelcome = false;
+                    st.booting = false;
+                    st.requestOpen = true;
+                    break;
+                case WelcomeAction::Type::Quit:
+                    glfwSetWindowShouldClose(window, 1);
+                    break;
+                default:
+                    break;
+            }
+        }
         selectedMode = (Mode)st.modeIndex;
         if (st.requestRoute) {
             st.requestRoute = false;
@@ -976,6 +1284,44 @@ int main(int argc, char** argv) {
                     st.toastMsg = "Komponen dihapus";
                     st.toastKind = 1;
                     st.toastUntil = st.now + 1.8;
+                }
+            }
+        }
+        if (st.requestDeleteAnnotation) {
+            st.requestDeleteAnnotation = false;
+            const int a = st.selectedAnnotation;
+            bool removed = false;
+            if (a >= 0 && a < (int)board.texts.size()) {
+                board.texts.erase(board.texts.begin() + a);
+                removed = true;
+            } else if (a <= -2) {
+                const int si = -2 - a;
+                if (si >= 0 && si < (int)board.shapes.size()) {
+                    board.shapes.erase(board.shapes.begin() + si);
+                    removed = true;
+                }
+            }
+            if (removed) {
+                st.selectedAnnotation = -1;
+                applyBoard(board);
+                st.boardDirty = true;
+                st.toastMsg = "Anotasi dihapus";
+                st.toastKind = 1;
+                st.toastUntil = st.now + 1.8;
+            }
+        }
+        if (st.requestClearNetRoute) {
+            st.requestClearNetRoute = false;
+            const int n = st.selectedNet;
+            if (!running && n >= 0 && n < (int)board.nets.size()) {
+                auto cmd = std::make_unique<ManualRouteCommand>(
+                    board, n, std::vector<GridPt>{}, true);
+                if (commandStack.execute(std::move(cmd))) {
+                    applyBoard(board);
+                    st.boardDirty = true;
+                    st.toastMsg = "Jalur " + board.nets[n].name + " dihapus";
+                    st.toastKind = 1;
+                    st.toastUntil = st.now + 2.5;
                 }
             }
         }
@@ -1048,6 +1394,7 @@ int main(int argc, char** argv) {
             overlay.addLine(0.0f, -1.0f, 0.0f, 1.0f, lineW, 0.42f, 0.61f, 0.93f, 0.55f);
             overlay.flush();
 
+            boardRenderer.setTrackWidth(st.trackWidth);
             boardRenderer.render(viewProj, st.showTop, st.showBottom,
                                  st.topOpacity, st.bottomOpacity);
 
@@ -1111,23 +1458,71 @@ int main(int argc, char** argv) {
             }
             overlay.flush();
 
-            // Highlight net terpilih / hover (di atas board).
+            // Highlight net terpilih / hover (tipis mengikuti lebar jalur).
             const int hiNet = (st.selectedNet >= 0) ? st.selectedNet : st.hoverNet;
             if (hiNet >= 0 && hiNet < (int)shownBoard.nets.size()) {
                 const bool sel = (st.selectedNet == hiNet);
-                const float a = sel ? 0.22f : 0.12f;
+                const float a = sel ? 0.30f : 0.16f;
                 const float hr = sel ? 1.00f : 0.80f;
                 const float hg = sel ? 0.82f : 0.86f;
                 const float hb = sel ? 0.35f : 0.96f;
-                overlay.begin(viewProj);
+                const float hw = std::max(st.trackWidth, 0.28f);
                 const Net& net = shownBoard.nets[hiNet];
-                for (const auto& c : net.route)
-                    overlay.addRectFilled((float)c.x, (float)c.y, c.x + 1.0f, c.y + 1.0f,
+                const int W = board.w, H = board.h;
+                std::unordered_set<long long> cells;
+                cells.reserve(net.route.size() * 2 + 1);
+                auto key = [W, H](int x, int y, int l) {
+                    return (long long)l * W * H + (long long)y * W + x;
+                };
+                for (const auto& c : net.route) cells.insert(key(c.x, c.y, c.l));
+                overlay.begin(viewProj);
+                for (const auto& c : net.route) {
+                    const float cx = c.x + 0.5f, cy = c.y + 0.5f;
+                    overlay.addRectFilled(cx - hw * 0.5f, cy - hw * 0.5f,
+                                          cx + hw * 0.5f, cy + hw * 0.5f,
                                           hr, hg, hb, a);
+                    if (cells.count(key(c.x + 1, c.y, c.l)) && c.x + 1 < W)
+                        overlay.addLine(cx, cy, cx + 1.0f, cy, hw, hr, hg, hb, a);
+                    if (cells.count(key(c.x, c.y + 1, c.l)) && c.y + 1 < H)
+                        overlay.addLine(cx, cy, cx, cy + 1.0f, hw, hr, hg, hb, a);
+                }
                 for (const auto& p : net.pins)
-                    overlay.addRectFilled(p.x + 0.05f, p.y + 0.05f, p.x + 0.95f, p.y + 0.95f,
-                                          hr, hg, hb, sel ? 0.45f : 0.22f);
+                    overlay.addRectFilled(p.x + 0.5f - hw * 0.5f, p.y + 0.5f - hw * 0.5f,
+                                          p.x + 0.5f + hw * 0.5f, p.y + 0.5f + hw * 0.5f,
+                                          hr, hg, hb, sel ? 0.50f : 0.25f);
                 overlay.flush();
+            }
+
+            // Anotasi teks & geometri (silkscreen) di atas board.
+            {
+                ImDrawList* adl = ImGui::GetForegroundDrawList();
+                adl->PushClipRect(ImVec2(st.canvasX, st.canvasY),
+                                  ImVec2(st.canvasX + st.canvasW, st.canvasY + st.canvasH),
+                                  true);
+                const ImU32 shapeCol = IM_COL32(196, 214, 240, 220);
+                for (const BoardShape& s : board.shapes) {
+                    const ImVec2 a = ImVec2((cFBx + cam.panX + s.x0 * cam.zoom) / sxScale,
+                                            (cFBy + cam.panY + s.y0 * cam.zoom) / syScale);
+                    const ImVec2 b = ImVec2((cFBx + cam.panX + (s.x1 + 1) * cam.zoom) / sxScale,
+                                            (cFBy + cam.panY + (s.y1 + 1) * cam.zoom) / syScale);
+                    if (s.kind == ShapeKind::Line) {
+                        adl->AddLine(a, b, shapeCol, 1.5f);
+                    } else if (s.kind == ShapeKind::Circle) {
+                        const ImVec2 c((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
+                        const float r = std::min(b.x - a.x, b.y - a.y) * 0.5f;
+                        if (s.filled) adl->AddCircleFilled(c, r, IM_COL32(196, 214, 240, 70));
+                        else adl->AddCircle(c, r, shapeCol, 0, 1.5f);
+                    } else {
+                        if (s.filled) adl->AddRectFilled(a, b, IM_COL32(196, 214, 240, 70));
+                        else adl->AddRect(a, b, shapeCol, 0.0f, 0, 1.5f);
+                    }
+                }
+                for (const BoardText& t : board.texts) {
+                    const ImVec2 p((cFBx + cam.panX + t.x * cam.zoom) / sxScale,
+                                   (cFBy + cam.panY + t.y * cam.zoom) / syScale);
+                    adl->AddText(p, IM_COL32(230, 235, 245, 230), t.text.c_str());
+                }
+                adl->PopClipRect();
             }
 
             glDisable(GL_SCISSOR_TEST);

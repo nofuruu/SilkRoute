@@ -26,6 +26,8 @@ const char* toolShort(ToolMode t) {
         case ToolMode::Select:      return "select";
         case ToolMode::Place:       return "place";
         case ToolMode::ManualRoute: return "manual route";
+        case ToolMode::Text:        return "text";
+        case ToolMode::Shape:       return "shape";
     }
     return "?";
 }

@@ -37,6 +37,13 @@ bool saveBoard(const Board& b, const std::string& path, std::string* err) {
         for (const std::string& net : c.netNames) f << "cpin " << net << '\n';
         f << "endcomponent\n";
     }
+    f << "texts " << b.texts.size() << '\n';
+    for (const BoardText& t : b.texts)
+        f << "text " << t.x << ' ' << t.y << ' ' << t.text << '\n';
+    f << "shapes " << b.shapes.size() << '\n';
+    for (const BoardShape& s : b.shapes)
+        f << "shape " << (int)s.kind << ' ' << (s.filled ? 1 : 0) << ' '
+          << s.x0 << ' ' << s.y0 << ' ' << s.x1 << ' ' << s.y1 << '\n';
     if (!f.good()) {
         setErr(err, "gagal menulis file: " + path);
         return false;
@@ -60,6 +67,8 @@ bool loadBoard(const std::string& path, Board& out, std::string* err) {
     Board b;
     size_t declaredNets = 0;
     size_t declaredComponents = 0;
+    size_t declaredTexts = 0;
+    size_t declaredShapes = 0;
     bool haveSize = false, haveNets = false, haveComponents = false;
 
     while (std::getline(f, line)) {
@@ -192,6 +201,50 @@ bool loadBoard(const std::string& path, Board& out, std::string* err) {
                 }
             }
             b.components.push_back(std::move(comp));
+        } else if (tag == "texts") {
+            ss >> declaredTexts;
+            if (!ss) {
+                setErr(err, "jumlah teks tidak valid");
+                return false;
+            }
+        } else if (tag == "text") {
+            BoardText t;
+            ss >> t.x >> t.y;
+            if (!ss) {
+                setErr(err, "baris text tidak valid");
+                return false;
+            }
+            std::string rest;
+            std::getline(ss, rest);
+            if (!rest.empty() && rest.front() == ' ') rest.erase(0, 1);
+            t.text = rest;
+            if (t.x < 0 || t.y < 0 || t.x >= b.w || t.y >= b.h) {
+                setErr(err, "teks di luar board");
+                return false;
+            }
+            b.texts.push_back(std::move(t));
+        } else if (tag == "shapes") {
+            ss >> declaredShapes;
+            if (!ss) {
+                setErr(err, "jumlah bentuk tidak valid");
+                return false;
+            }
+        } else if (tag == "shape") {
+            int kind = 0, filled = 0;
+            BoardShape s;
+            ss >> kind >> filled >> s.x0 >> s.y0 >> s.x1 >> s.y1;
+            if (!ss || kind < 0 || kind > 2) {
+                setErr(err, "baris shape tidak valid");
+                return false;
+            }
+            s.kind = (ShapeKind)kind;
+            s.filled = (filled != 0);
+            if (s.x0 < 0 || s.y0 < 0 || s.x1 < 0 || s.y1 < 0 ||
+                s.x0 >= b.w || s.x1 >= b.w || s.y0 >= b.h || s.y1 >= b.h) {
+                setErr(err, "bentuk di luar board");
+                return false;
+            }
+            b.shapes.push_back(s);
         } else {
             setErr(err, "tag tidak dikenal: " + tag);
             return false;
@@ -208,6 +261,10 @@ bool loadBoard(const std::string& path, Board& out, std::string* err) {
     }
     if (haveComponents && b.components.size() != declaredComponents) {
         setErr(err, "jumlah komponen tidak cocok dengan header");
+        return false;
+    }
+    if (b.texts.size() != declaredTexts || b.shapes.size() != declaredShapes) {
+        setErr(err, "jumlah teks/bentuk tidak cocok dengan header");
         return false;
     }
     // Validasi koordinat.

@@ -168,6 +168,15 @@ void drawBoardPanel(UiState& st, Board& board) {
              &st.showTop, &st.topOpacity, "Tampilkan layer top (1)");
     layerRow("bottom", ImVec4(0.32f, 0.55f, 0.82f, 1.0f), "Bottom",
              &st.showBottom, &st.bottomOpacity, "Tampilkan layer bottom (2)");
+    ImGui::Spacing();
+    ImGui::TextDisabled("Lebar jalur");
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::SliderFloat("##trackWidth", &st.trackWidth, 0.08f, 0.50f, "%.2f sel");
+    ImGui::SetItemTooltip("Lebar visual jalur tembaga (fraksi satu sel grid).");
+    ImGui::Checkbox("Label net", &st.showNetLabels);
+    ImGui::SetItemTooltip("Tampilkan nama net di dekat pin.");
+    ImGui::Checkbox("Ratline", &st.showRatlines);
+    ImGui::SetItemTooltip("Garis putus-putus antar pin yang belum tersambung.");
 
     section("Routing");
     const char* modes[] = {"Cepat", "Seimbang", "Optimal"};

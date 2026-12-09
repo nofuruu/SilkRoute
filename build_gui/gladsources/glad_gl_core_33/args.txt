@@ -1,1 +1,0 @@
---out-path /home/nofuruu/Projects/silkroute/build_gui/gladsources/glad_gl_core_33 --api gl:core=3.3 --reproducible c

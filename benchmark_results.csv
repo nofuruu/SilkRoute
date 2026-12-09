@@ -1,6 +1,0 @@
-benchmark,w,h,nets,seed,routed,total,overused,vias,length,iterations,ms,verify
-small,60,40,40,1,40,40,0,16,1668,9,66.5,True
-mid-a,60,40,60,2,60,60,0,35,2330,11,115.3,True
-mid-b,60,40,60,3,60,60,0,96,3092,33,320.2,True
-mid-c,60,40,60,4,60,60,0,50,2540,10,89.6,True
-large,100,70,150,7,150,150,414,629,12694,40,5820.7,False

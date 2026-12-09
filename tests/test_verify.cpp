@@ -14,6 +14,7 @@
 #include "core/features.hpp"
 #include "core/generator.hpp"
 #include "core/io/board_io.hpp"
+#include "core/templates.hpp"
 #include "core/verify.hpp"
 #include "router/ordering.hpp"
 #include "router/router.hpp"
@@ -661,4 +662,62 @@ TEST_CASE("manual route: pembentuk sel ortogonal dan deteksi tabrakan", "[compon
     ManualRouteResult blocked = buildManualRoute(b, 0, {{1, 1, 0}, {6, 1, 0}});
     REQUIRE(!blocked.ok);
     REQUIRE(!blocked.error.empty());
+}
+
+TEST_CASE("template: semua template punya komponen di dalam board", "[templates]") {
+    for (const TemplateInfo& info : boardTemplates()) {
+        Board b = makeTemplateBoard(info.kind, 50, 40);
+        REQUIRE(b.w > 0);
+        REQUIRE(b.h > 0);
+        for (const Component& c : b.components) {
+            REQUIRE(componentFitsBoard(b, c));
+        }
+        for (const Net& n : b.nets) {
+            REQUIRE(!n.name.empty());
+            for (const Pin& p : n.pins) {
+                REQUIRE(p.x >= 0);
+                REQUIRE(p.y >= 0);
+                REQUIRE(p.x < b.w);
+                REQUIRE(p.y < b.h);
+            }
+        }
+    }
+}
+
+TEST_CASE("template: semua template bisa dirutekan dan lolos verify", "[templates]") {
+    for (const TemplateInfo& info : boardTemplates()) {
+        INFO(info.name);
+        Board b = makeTemplateBoard(info.kind, 50, 40);
+        Router r;
+        RouteStats s = r.route(b);
+        REQUIRE(s.routedNets == s.totalNets);
+        REQUIRE(s.overused == 0);
+        auto vr = verify(b);
+        REQUIRE(vr.ok);
+    }
+}
+
+TEST_CASE("board_io: round-trip teks dan bentuk", "[io][annotations]") {
+    Board b = makeTemplateBoard(BoardTemplate::SensorNode);
+    b.texts.clear();
+    b.texts.push_back(BoardText{3, 4, "LABEL ATAS"});
+    b.texts.push_back(BoardText{5, 6, "dua kata"});
+    b.shapes.push_back(BoardShape{ShapeKind::Rect, 2, 2, 8, 6, false});
+    b.shapes.push_back(BoardShape{ShapeKind::Circle, 10, 10, 14, 14, true});
+    b.shapes.push_back(BoardShape{ShapeKind::Line, 1, 1, 20, 1, false});
+
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "silkroute_annotations.srboard";
+    std::string err;
+    REQUIRE(saveBoard(b, path.string(), &err));
+    Board c;
+    REQUIRE(loadBoard(path.string(), c, &err));
+    REQUIRE(c.texts.size() == b.texts.size());
+    REQUIRE(c.shapes.size() == b.shapes.size());
+    REQUIRE(c.texts[0].text == "LABEL ATAS");
+    REQUIRE(c.texts[1].text == "dua kata");
+    REQUIRE(c.shapes[1].kind == ShapeKind::Circle);
+    REQUIRE(c.shapes[1].filled);
+    REQUIRE(c.shapes[2].x1 == 20);
+    std::filesystem::remove(path);
 }

@@ -26,11 +26,27 @@ struct Component {
     std::vector<std::string> netNames; // satu per pin, urut sesuai spec
 };
 
+// Anotasi bebas di atas board: teks (label, silkscreen) dan geometri.
+enum class ShapeKind { Rect, Circle, Line };
+
+struct BoardText {
+    int x = 0, y = 0;                // posisi kiri-atas dalam grid
+    std::string text;
+};
+
+struct BoardShape {
+    ShapeKind kind = ShapeKind::Rect;
+    int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    bool filled = false;
+};
+
 struct Board {
     int w = 0, h = 0;
     int layers = 2;
     std::vector<Net> nets;
     std::vector<Component> components;
+    std::vector<BoardText> texts;
+    std::vector<BoardShape> shapes;
 };
 
 } // namespace sr

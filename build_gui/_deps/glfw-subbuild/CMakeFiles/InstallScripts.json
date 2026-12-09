@@ -1,7 +1,0 @@
-{
-	"InstallScripts" : 
-	[
-		"/home/nofuruu/Projects/silkroute/build_gui/_deps/glfw-subbuild/cmake_install.cmake"
-	],
-	"Parallel" : false
-}

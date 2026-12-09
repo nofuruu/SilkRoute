@@ -1,4 +1,13 @@
+# Build & artefak runtime
 build/
 build_gui/
 *.svg
+*.ppm
+imgui.ini
+benchmark_results.csv
+
+# Python / ML
+__pycache__/
+*.pyc
+.venv/
 ml_training/data/

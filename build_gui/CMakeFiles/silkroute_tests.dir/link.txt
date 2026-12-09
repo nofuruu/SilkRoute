@@ -1,1 +1,0 @@
-/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/silkroute_tests.dir/link.d CMakeFiles/silkroute_tests.dir/tests/test_verify.cpp.o -o silkroute_tests  _deps/catch2-build/src/libCatch2Main.a libsilkroute_core.a _deps/catch2-build/src/libCatch2.a

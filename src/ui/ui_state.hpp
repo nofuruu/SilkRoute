@@ -9,8 +9,8 @@ namespace sr {
 
 enum class RouteStatus { Idle, Running, Done, Cancelled, Failed };
 
-// Alat aktif di kanvas. Fase 3/4 menambahkan Place/ManualRoute.
-enum class ToolMode { Select, Place, ManualRoute };
+// Alat aktif di kanvas.
+enum class ToolMode { Select, Place, ManualRoute, Text, Shape };
 
 struct UiState {
     // Layer yang ditampilkan
@@ -103,6 +103,27 @@ struct UiState {
     int manualLayer = 0;
     std::vector<GridPt> manualPoints;
     bool requestManualCancel = false;
+
+    // Anotasi: teks & geometri
+    char textValue[128] = "TEXT";
+    int shapeKind = 0;          // 0 Rect, 1 Circle, 2 Line
+    bool shapeFilled = false;
+    int selectedAnnotation = -1; // >=0: indeks teks, <0: indeks shape = -2 - value
+    bool requestDeleteAnnotation = false;
+
+    // Layar awal + template
+    bool showWelcome = false;
+    bool booting = true;         // true = splash/loading nyata sebelum launcher
+    float bootProgress = 0.0f;
+    const char* bootMsg = "Menyiapkan aplikasi...";
+    int templateIndex = 1;       // indeks boardTemplates()
+    int welcomeW = 100, welcomeH = 70;
+
+    // Tampilan jalur & manajemen wiring
+    float trackWidth = 0.20f;    // lebar visual jalur (fraksi sel grid)
+    bool showNetLabels = true;   // label nama net di kanvas
+    bool showRatlines = true;    // garis putus-putus koneksi belum dirutekan
+    bool requestClearNetRoute = false;
 
     // Tema
     bool darkTheme = true;

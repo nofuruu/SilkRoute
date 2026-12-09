@@ -78,6 +78,23 @@ void drawManualContext(UiState& st, const Board& board) {
     }
 }
 
+void drawTextContext(UiState& st) {
+    ImGui::Spacing();
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::InputText("##textValue", st.textValue, sizeof(st.textValue));
+    ImGui::TextDisabled("Klik kanvas untuk menempel teks.");
+    ImGui::TextDisabled("Ctrl+klik kanvas untuk posisi bebas.");
+}
+
+void drawShapeContext(UiState& st) {
+    ImGui::Spacing();
+    static const char* kinds[] = {"Rectangle", "Circle", "Line"};
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::Combo("##shapeKind", &st.shapeKind, kinds, 3);
+    ImGui::Checkbox("Filled", &st.shapeFilled);
+    ImGui::TextDisabled("Drag di kanvas untuk menggambar.");
+}
+
 } // namespace
 
 void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
@@ -103,9 +120,15 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
             "Tempatkan komponen baru");
     toolRow(st, ToolMode::ManualRoute, icons::Route, "Track", "M",
             "Rute manual: klik pin awal, waypoint, lalu pin akhir");
+    toolRow(st, ToolMode::Text, icons::Text, "Text", "T",
+            "Tempatkan teks / label");
+    toolRow(st, ToolMode::Shape, icons::Shape, "Shape", "G",
+            "Gambar kotak, lingkaran, atau garis");
 
     if (st.tool == ToolMode::Place) drawPlaceContext(st);
     if (st.tool == ToolMode::ManualRoute) drawManualContext(st, board);
+    if (st.tool == ToolMode::Text) drawTextContext(st);
+    if (st.tool == ToolMode::Shape) drawShapeContext(st);
 
     section("Library");
     static const char* kinds[] = {"Resistor", "Kapasitor", "LED", "LCD", "Header", "TestPoint"};
@@ -122,6 +145,26 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
 
     ImGui::Spacing();
     ImGui::Separator();
+
+    if (st.selectedAnnotation != -1) {
+        section("Annotation");
+        const int a = st.selectedAnnotation;
+        if (a >= 0 && a < (int)board.texts.size()) {
+            ImGui::TextDisabled("Teks: %s", board.texts[a].text.c_str());
+            ImGui::TextDisabled("%d, %d", board.texts[a].x, board.texts[a].y);
+        } else if (a <= -2) {
+            const int si = -2 - a;
+            if (si >= 0 && si < (int)board.shapes.size()) {
+                static const char* names[] = {"Rectangle", "Circle", "Line"};
+                const BoardShape& s = board.shapes[si];
+                ImGui::TextDisabled("Bentuk: %s", names[(int)s.kind]);
+                ImGui::TextDisabled("%d,%d - %d,%d", s.x0, s.y0, s.x1, s.y1);
+            }
+        }
+        if (ImGui::SmallButton("Hapus anotasi")) st.requestDeleteAnnotation = true;
+        ImGui::Separator();
+    }
+
     if (ImGui::BeginTabBar("##objectTabs", ImGuiTabBarFlags_None)) {
         char tab[64];
         std::snprintf(tab, sizeof(tab), "Placed (%d)", (int)board.components.size());
@@ -173,13 +216,17 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
                                            ImGuiTableFlags_BordersInnerH |
                                            ImGuiTableFlags_ScrollY |
                                            ImGuiTableFlags_SizingFixedFit;
-                const float h = ImGui::GetContentRegionAvail().y - 2.0f;
-                if (ImGui::BeginTable("##nets", 3, tf,
+                const bool hasSel = st.selectedNet >= 0 &&
+                                    st.selectedNet < (int)board.nets.size();
+                const float avail = ImGui::GetContentRegionAvail().y;
+                const float h = avail - (hasSel ? 86.0f : 2.0f);
+                if (ImGui::BeginTable("##nets", 4, tf,
                                       ImVec2(0.0f, h > 48.0f ? h : 48.0f))) {
                     ImGui::TableSetupScrollFreeze(0, 1);
                     ImGui::TableSetupColumn("Net", ImGuiTableColumnFlags_WidthStretch);
                     ImGui::TableSetupColumn("Pin", ImGuiTableColumnFlags_WidthFixed, 28.0f);
                     ImGui::TableSetupColumn("OK", ImGuiTableColumnFlags_WidthFixed, 24.0f);
+                    ImGui::TableSetupColumn("##aksi", ImGuiTableColumnFlags_WidthFixed, 26.0f);
                     ImGui::TableHeadersRow();
                     for (int i = 0; i < (int)board.nets.size(); ++i) {
                         const Net& net = board.nets[i];
@@ -187,8 +234,7 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
                         ImGui::TableNextRow();
                         ImGui::TableNextColumn();
                         if (ImGui::Selectable(net.name.c_str(), st.selectedNet == i,
-                                              ImGuiSelectableFlags_SpanAllColumns |
-                                                  ImGuiSelectableFlags_AllowOverlap,
+                                              ImGuiSelectableFlags_None,
                                               ImVec2(0.0f, 20.0f))) {
                             st.selectedNet = (st.selectedNet == i) ? -1 : i;
                         }
@@ -201,9 +247,44 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
                                                icons::Check);
                         else
                             ImGui::TextDisabled("-");
+                        ImGui::TableNextColumn();
+                        ImGui::BeginDisabled(st.running || !net.routed);
+                        if (ImGui::SmallButton(icons::Trash)) {
+                            st.selectedNet = i;
+                            st.requestClearNetRoute = true;
+                        }
+                        ImGui::EndDisabled();
+                        ImGui::SetItemTooltip("Hapus jalur %s", net.name.c_str());
                         ImGui::PopID();
                     }
                     ImGui::EndTable();
+                }
+                if (hasSel) {
+                    const int si = st.selectedNet;
+                    const Net& net = board.nets[si];
+                    ImGui::Spacing();
+                    ImGui::Text("%s", net.name.c_str());
+                    ImGui::SameLine();
+                    ImGui::TextDisabled("· %d pin · %d sel", (int)net.pins.size(),
+                                        (int)net.route.size());
+                    ImGui::BeginDisabled(st.running || !net.routed);
+                    if (ImGui::Button("Hapus jalur"))
+                        st.requestClearNetRoute = true;
+                    ImGui::EndDisabled();
+                    ImGui::SameLine();
+                    ImGui::BeginDisabled(st.running || net.pins.empty());
+                    if (ImGui::Button("Rute manual")) {
+                        st.tool = ToolMode::ManualRoute;
+                        st.manualActive = true;
+                        st.manualNet = si;
+                        st.manualLayer = 0;
+                        st.manualPoints.assign(1, GridPt{net.pins[0].x, net.pins[0].y, 0});
+                        st.toastMsg = "Manual " + net.name + ": klik pin tujuan";
+                        st.toastKind = 0;
+                        st.toastUntil = st.now + 3.0;
+                    }
+                    ImGui::EndDisabled();
+                    ImGui::TextDisabled("Garis putus-putus = koneksi belum dirutekan.");
                 }
             }
             ImGui::EndTabItem();
