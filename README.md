@@ -74,6 +74,15 @@ Board `large` masih di atas kapasitas router saat ini; angka dilaporkan apa
 adanya. Tuning Optuna tidak diadopsi karena meregresi validasi benchmark —
 lihat `ml_training/TUNING_REPORT.md`.
 
+### Batas kapasitas
+
+Router belum dijamin untuk board sangat besar. Panel Routing menampilkan
+peringatan kuning bila board memiliki lebih dari 80 net multi-pin atau
+`lebar × tinggi × jumlah net` melebihi 500.000. Jika routing berjalan lebih dari
+3 detik, panel menyarankan mode Cepat atau Batal. Benchmark `large`
+(100×70, 150 net) tetap GAGAL dengan overuse 414; ini batas yang diketahui,
+bukan bug yang disembunyikan.
+
 ## Struktur singkat
 
 ```

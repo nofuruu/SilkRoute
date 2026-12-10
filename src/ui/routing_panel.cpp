@@ -27,6 +27,13 @@ void drawRoutingPanel(UiState& st, const std::string& version) {
     ImGui::Begin("Routing", &st.showRouting);
 
     ImGui::TextDisabled("Silkroute %s", version.c_str());
+    ImGui::Text("%d net · %d pin · %d net multi-pin", st.netCount, st.pinCount,
+                st.multiPinNets);
+    if (!st.capacityWarn.empty()) {
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.95f, 0.78f, 0.25f, 1.0f));
+        ImGui::TextWrapped("%s %s", icons::Warning, st.capacityWarn.c_str());
+        ImGui::PopStyleColor();
+    }
     ImGui::Separator();
 
     if (st.running) ImGui::BeginDisabled();
@@ -82,6 +89,13 @@ void drawRoutingPanel(UiState& st, const std::string& version) {
         ImGui::Text("Berjalan: %.1f s", st.routeElapsed);
     else
         ImGui::Text("Waktu routing: %.1f ms", st.routeMs);
+    const bool slow = (st.running && st.routeElapsed > 3.0) ||
+                      (!st.running && st.routeMs > 3000.0);
+    if (slow) {
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.95f, 0.78f, 0.25f, 1.0f));
+        ImGui::TextWrapped("Board besar, gunakan mode Cepat atau Batal");
+        ImGui::PopStyleColor();
+    }
     if (!st.verifyMsg.empty())
         ImGui::TextWrapped("verify(): %s (%s)", st.verifyOk ? "OK" : "GAGAL",
                            st.verifyMsg.c_str());

@@ -28,6 +28,9 @@ struct UiState {
 
     // Statistik board + routing
     int boardW = 0, boardH = 0, netCount = 0;
+    int pinCount = 0;
+    int multiPinNets = 0;
+    std::string capacityWarn;
     int vias = 0;
     int length = 0;
     int overused = 0;

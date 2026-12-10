@@ -1213,3 +1213,37 @@ TEST_CASE("T4 template: tidak ada komponen yang bertumpuk", "[templates][t4][ove
         }
     }
 }
+
+TEST_CASE("T5 kapasitas: board besar diperingatkan, template tidak", "[t5][capacity]") {
+    const Board large = makeRandomBoard(100, 70, 150, 7);
+    REQUIRE(!capacityWarning(large).empty());
+
+    const Board mid = makeRandomBoard(60, 40, 60, 3);
+    REQUIRE(capacityWarning(mid).empty());
+
+    for (const TemplateInfo& info : boardTemplates()) {
+        const Board b = makeTemplateBoard(info.kind);
+        REQUIRE(capacityWarning(b).empty());
+    }
+}
+
+TEST_CASE("T5 kapasitas: ambang net multi-pin dan luas x net", "[t5][capacity]") {
+    Board many;
+    many.w = 10;
+    many.h = 10;
+    for (int i = 0; i <= kCapacityMultiPinNets; ++i) {
+        Net n;
+        n.name = "N" + std::to_string(i);
+        n.pins = {{0, 0}, {1, 1}};
+        many.nets.push_back(n);
+    }
+    REQUIRE(!capacityWarning(many).empty());
+
+    Board wide;
+    wide.w = 1000;
+    wide.h = 1000;
+    wide.nets.push_back(Net{});
+    REQUIRE((long long)wide.w * wide.h * (long long)wide.nets.size() >
+            kCapacityWorkLimit);
+    REQUIRE(!capacityWarning(wide).empty());
+}

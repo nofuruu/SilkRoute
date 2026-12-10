@@ -448,6 +448,13 @@ int main(int argc, char** argv) {
         st.boardW = board.w;
         st.boardH = board.h;
         st.netCount = (int)board.nets.size();
+        st.pinCount = 0;
+        st.multiPinNets = 0;
+        for (const Net& n : board.nets) {
+            st.pinCount += (int)n.pins.size();
+            if (n.pins.size() >= 2) ++st.multiPinNets;
+        }
+        st.capacityWarn = capacityWarning(board);
         st.hoverNet = -1;
         st.hoverComponent = -1;
 

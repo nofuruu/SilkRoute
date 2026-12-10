@@ -70,6 +70,12 @@ CMake), lalu membuka layar awal untuk memilih template PCB.
 Tuning Optuna **tidak** mengalahkan default pada validasi benchmark, sehingga
 default dipertahankan (lihat `ml_training/TUNING_REPORT.md`).
 
+Ambang peringatan kapasitas (`capacityWarning`) memakai >80 net multi-pin atau
+`w*h*nets` > 500.000. Dasar: mid-b (60×40, 60 net ≈ 144.000) masih LULUS,
+sedangkan large (100×70, 150 net ≈ 1.050.000) GAGAL dengan overuse 414. Ambang
+dipilih di antara keduanya agar board berisiko diberi peringatan lebih awal
+tanpa mengganggu template kecil.
+
 ## Struktur folder
 
 ```

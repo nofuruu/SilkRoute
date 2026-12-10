@@ -50,4 +50,24 @@ struct Board {
     std::vector<BoardShape> shapes;
 };
 
+// Ambang kapasitas diturunkan dari benchmark: mid-b (60x40, 60 net) masih
+// LULUS, sedangkan large (100x70, 150 net) GAGAL dengan overuse 414. Batas
+// dipilih di antara keduanya agar board yang berisiko diberi peringatan lebih
+// awal tanpa mengganggu template kecil.
+inline constexpr int kCapacityMultiPinNets = 80;
+inline constexpr long long kCapacityWorkLimit = 500000;  // w*h*nets
+
+// Kembalikan pesan peringatan bila board melampaui kapasitas aman; kosong bila
+// masih dalam batas. Hanya informasi UI, tidak mengubah perilaku router.
+inline std::string capacityWarning(const Board& b) {
+    int multi = 0;
+    for (const Net& n : b.nets)
+        if (n.pins.size() >= 2) ++multi;
+    const long long work = (long long)b.w * b.h * (long long)b.nets.size();
+    if (multi <= kCapacityMultiPinNets && work <= kCapacityWorkLimit) return {};
+    return "Board besar: " + std::to_string(multi) + " net multi-pin, " +
+           std::to_string(work) + " sel-net. Routing bisa lambat atau gagal; " +
+           "pakai mode Cepat.";
+}
+
 } // namespace sr
