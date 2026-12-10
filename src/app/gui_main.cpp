@@ -248,6 +248,7 @@ int main(int argc, char** argv) {
     CommandStack commandStack;
     double routeStart = 0.0;
     bool jobNotified = false;
+    bool undoResetByRoute = false;
 
     auto startRoute = [&]() {
         {
@@ -265,7 +266,9 @@ int main(int argc, char** argv) {
         cancelFlag.store(false);
         routeStart = glfwGetTime();
         jobNotified = false;
-        commandStack.clear(); // routing menulis ulang board; undo lama tak berlaku
+        // Routing menulis ulang board; undo lama tak berlaku.
+        undoResetByRoute = commandStack.canUndo() || commandStack.canRedo();
+        commandStack.clear();
 
         Board input = board; // worker bekerja pada SALINAN
         RouterParams params = presetFor(selectedMode);
@@ -420,6 +423,10 @@ int main(int argc, char** argv) {
                               prog.overused);
                 st.toastMsg = buf;
                 st.toastKind = 2;
+            }
+            if (undoResetByRoute) {
+                st.toastMsg += " · Riwayat undo direset oleh Route";
+                undoResetByRoute = false;
             }
         }
         if (finished) {
@@ -1444,6 +1451,20 @@ int main(int argc, char** argv) {
                     applyBoard(board);
                     st.boardDirty = true;
                     st.toastMsg = "Jalur " + board.nets[n].name + " dihapus";
+                    st.toastKind = 1;
+                    st.toastUntil = st.now + 2.5;
+                }
+            }
+        }
+        if (st.requestUnlockNet) {
+            st.requestUnlockNet = false;
+            const int n = st.selectedNet;
+            if (!running && n >= 0 && n < (int)board.nets.size()) {
+                auto cmd = std::make_unique<SetNetLockCommand>(board, n, false);
+                if (commandStack.execute(std::move(cmd))) {
+                    applyBoard(board);
+                    st.boardDirty = true;
+                    st.toastMsg = "Kunci " + board.nets[n].name + " dibuka";
                     st.toastKind = 1;
                     st.toastUntil = st.now + 2.5;
                 }

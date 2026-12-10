@@ -124,6 +124,7 @@ struct UiState {
     bool showNetLabels = true;   // label nama net di kanvas
     bool showRatlines = true;    // garis putus-putus koneksi belum dirutekan
     bool requestClearNetRoute = false;
+    bool requestUnlockNet = false;
 
     bool showMergeConfirm = false;
     int mergeComp = -1;

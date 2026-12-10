@@ -228,12 +228,30 @@ public:
     void mutate(Board& b) override {
         b.nets[net_].route = route_;
         b.nets[net_].routed = false;
+        // Rute manual yang tersisa dikunci agar auto-route tidak menimpanya.
+        // Menghapus rute (route kosong) sekaligus membuka kunci.
+        b.nets[net_].locked = !route_.empty();
     }
 
 private:
     int net_;
     bool replace_;
     std::vector<GridPt> route_;
+};
+
+class SetNetLockCommand : public SnapshotCommand {
+public:
+    SetNetLockCommand(Board& b, int netIndex, bool locked)
+        : SnapshotCommand(b), net_(netIndex), locked_(locked) {
+        valid_ = netIndex >= 0 && netIndex < (int)b.nets.size() &&
+                 b.nets[netIndex].locked != locked;
+    }
+
+    void mutate(Board& b) override { b.nets[net_].locked = locked_; }
+
+private:
+    int net_;
+    bool locked_;
 };
 
 class ReplaceBoardCommand : public SnapshotCommand {

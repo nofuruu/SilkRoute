@@ -77,10 +77,25 @@ RouteStats Router::route(Board& b) {
         for (const Pin& p : b.nets[n].pins)
             for (int l = 0; l < L; ++l) padOwner[id(p.x, p.y, l)] = n;
 
+    // Net locked (rute manual): pertahankan rute, jadikan selnya hambatan keras
+    // bagi net lain, dan jangan ikut di-rip-up / diroute ulang.
+    for (int n = 0; n < nNets; ++n) {
+        if (!b.nets[n].locked) continue;
+        for (const GridPt& c : b.nets[n].route) {
+            const int cell = id(c.x, c.y, c.l);
+            if (cell < 0 || cell >= N) continue;
+            if (padOwner[cell] < 0) padOwner[cell] = n;
+            ++usage[cell];
+        }
+    }
+
     // Urutan net: delegation ke strategi yang dapat diganti (makeOrder).
     // Dipanggil sekali sebelum loop iterasi agar perilaku default (HpwlDesc)
-    // identik dengan implementasi lama.
+    // identik dengan implementasi lama. Net locked tidak ikut.
     std::vector<int> order = makeOrder(b, p_.order, p_.orderSeed);
+    order.erase(std::remove_if(order.begin(), order.end(),
+                               [&](int n) { return b.nets[n].locked; }),
+                order.end());
 
     float pres = p_.presInit;
     const int dx[4] = {1, -1, 0, 0};
@@ -198,7 +213,8 @@ RouteStats Router::route(Board& b) {
             if (usage[c] > 1) { ++over; hist[c] += p_.histInc; }
         st.overused = over;
         st.routedNets = 0;
-        for (const Net& net : b.nets) if (net.routed) ++st.routedNets;
+        for (const Net& net : b.nets)
+            if (net.routed || (net.locked && !net.route.empty())) ++st.routedNets;
 
         // Progres + titik pembatalan (dipanggil sekali per iterasi).
         if (cb_ && !cb_(RouteProgress{iter, over, st.routedNets})) break;
@@ -228,7 +244,7 @@ RouteStats Router::route(Board& b) {
     // statistik akhir
     st.routedNets = 0; st.length = 0; st.vias = 0; st.turns = 0;
     for (const Net& net : b.nets) {
-        if (net.routed) ++st.routedNets;
+        if (net.routed || (net.locked && !net.route.empty())) ++st.routedNets;
         st.length += (int)net.route.size();
         st.turns += countRouteTurns(net.route);
         std::vector<char> has(N, 0);

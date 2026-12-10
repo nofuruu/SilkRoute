@@ -38,10 +38,12 @@ public:
         oldY_ = net.pins[pinIndex_].y;
         oldRoute_ = net.route;
         oldRouted_ = net.routed;
+        oldLocked_ = net.locked;
         net.pins[pinIndex_].x = newX_;
         net.pins[pinIndex_].y = newY_;
         net.route.clear();
         net.routed = false;
+        net.locked = false;
         applied_ = true;
     }
 
@@ -52,6 +54,7 @@ public:
         net.pins[pinIndex_].y = oldY_;
         net.route = oldRoute_;
         net.routed = oldRouted_;
+        net.locked = oldLocked_;
         applied_ = false;
     }
 
@@ -65,6 +68,7 @@ private:
     bool applied_ = false;
     std::vector<GridPt> oldRoute_;
     bool oldRouted_ = false;
+    bool oldLocked_ = false;
 };
 
 } // namespace sr

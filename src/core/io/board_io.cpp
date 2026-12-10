@@ -27,6 +27,7 @@ bool saveBoard(const Board& b, const std::string& path, std::string* err) {
         f << "net " << n.name << '\n';
         for (const Pin& p : n.pins) f << "pin " << p.x << ' ' << p.y << '\n';
         f << "routed " << (n.routed ? 1 : 0) << '\n';
+        f << "locked " << (n.locked ? 1 : 0) << '\n';
         for (const GridPt& c : n.route) f << "route " << c.l << ' ' << c.x << ' ' << c.y << '\n';
         f << "endnet\n";
     }
@@ -117,6 +118,11 @@ bool loadBoard(const std::string& path, Board& out, std::string* err) {
                     int r = 0;
                     ns >> r;
                     n.routed = (r != 0);
+                } else if (t == "locked") {
+                    // Opsional: file .srboard lama tanpa baris ini = tidak terkunci.
+                    int v = 0;
+                    ns >> v;
+                    n.locked = (v != 0);
                 } else {
                     setErr(err, "tag tidak dikenal di net: " + t);
                     return false;

@@ -200,6 +200,10 @@ inline void movePinInNet(Board& b, const std::string& netName,
         if (p.x == oldX && p.y == oldY) {
             p.x = newX;
             p.y = newY;
+            // Pin pindah => rute lama tidak valid lagi; lepas juga kuncinya.
+            b.nets[ni].route.clear();
+            b.nets[ni].routed = false;
+            b.nets[ni].locked = false;
             return;
         }
     }

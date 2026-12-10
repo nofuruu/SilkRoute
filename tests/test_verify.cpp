@@ -978,3 +978,114 @@ TEST_CASE("T1 router: net 1 pin dihitung routed dan verify OK", "[verify][router
     REQUIRE(s.routedNets == 2);
     REQUIRE(verify(b).ok);
 }
+
+TEST_CASE("T2 router: net locked tidak di-rip-up dan selnya tidak dipakai net lain",
+          "[router][t2][lock]") {
+    Board b;
+    b.w = 21;
+    b.h = 11;
+    b.layers = 2;
+
+    Net lockedNet;
+    lockedNet.name = "LOCK";
+    lockedNet.pins = {{2, 5}, {18, 5}};
+    for (int x = 2; x <= 18; ++x) lockedNet.route.push_back(GridPt{x, 5, 0});
+    lockedNet.locked = true;
+
+    Net other;
+    other.name = "OTHER";
+    other.pins = {{10, 1}, {10, 9}};
+    b.nets = {lockedNet, other};
+
+    const std::vector<GridPt> before = b.nets[0].route;
+    Router r;
+    RouteStats s = r.route(b);
+
+    REQUIRE(b.nets[0].locked);
+    REQUIRE(b.nets[0].route.size() == before.size());
+    for (size_t i = 0; i < before.size(); ++i) {
+        REQUIRE(b.nets[0].route[i].x == before[i].x);
+        REQUIRE(b.nets[0].route[i].y == before[i].y);
+        REQUIRE(b.nets[0].route[i].l == before[i].l);
+    }
+    REQUIRE(s.totalNets == 2);
+    REQUIRE(s.routedNets == 2);
+
+    for (const GridPt& c : b.nets[1].route) {
+        const bool inLocked = c.l == 0 && c.y == 5 && c.x >= 2 && c.x <= 18;
+        REQUIRE(!inLocked);
+    }
+    REQUIRE(verify(b).ok);
+}
+
+TEST_CASE("T2 manual route mengunci net; hapus rute membuka kunci",
+          "[commands][t2][lock]") {
+    Board b;
+    b.w = 20;
+    b.h = 15;
+    addComponentToBoard(b, makeComponent(ComponentKind::Header, 2, 2, 0, "J1"));
+    const int net = findNetIndex(b, "J1.1");
+    REQUIRE(net >= 0);
+
+    CommandStack stack;
+    auto good = std::make_unique<ManualRouteCommand>(
+        b, net, std::vector<GridPt>{{2, 2, 0}, {3, 2, 0}, {3, 3, 0}});
+    REQUIRE(stack.execute(std::move(good)));
+    REQUIRE(b.nets[net].locked);
+
+    auto clear = std::make_unique<ManualRouteCommand>(
+        b, net, std::vector<GridPt>{}, true);
+    REQUIRE(stack.execute(std::move(clear)));
+    REQUIRE(!b.nets[net].locked);
+    REQUIRE(b.nets[net].route.empty());
+}
+
+TEST_CASE("T2 board_io menyimpan locked dan file lama tetap termuat",
+          "[io][t2][lock]") {
+    Board b;
+    b.w = 12;
+    b.h = 8;
+    b.layers = 2;
+    Net n;
+    n.name = "N";
+    n.pins = {{1, 1}, {4, 1}};
+    n.route = {{1, 1, 0}, {2, 1, 0}, {3, 1, 0}, {4, 1, 0}};
+    n.locked = true;
+    b.nets = {n};
+
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "silkroute_t2_lock.srboard";
+    std::string err;
+    REQUIRE(saveBoard(b, path.string(), &err));
+
+    Board loaded;
+    REQUIRE(loadBoard(path.string(), loaded, &err));
+    REQUIRE(loaded.nets.size() == 1);
+    REQUIRE(loaded.nets[0].locked);
+    REQUIRE(loaded.nets[0].route.size() == n.route.size());
+    for (size_t i = 0; i < n.route.size(); ++i) {
+        REQUIRE(loaded.nets[0].route[i].x == n.route[i].x);
+        REQUIRE(loaded.nets[0].route[i].y == n.route[i].y);
+        REQUIRE(loaded.nets[0].route[i].l == n.route[i].l);
+    }
+
+    // Simulasikan file .srboard lama: buang baris "locked".
+    const std::filesystem::path oldPath =
+        std::filesystem::temp_directory_path() / "silkroute_t2_old.srboard";
+    {
+        std::ifstream in(path);
+        std::ofstream out(oldPath);
+        std::string line;
+        while (std::getline(in, line)) {
+            if (line.compare(0, 7, "locked ") == 0) continue;
+            out << line << '\n';
+        }
+    }
+    Board oldLoaded;
+    REQUIRE(loadBoard(oldPath.string(), oldLoaded, &err));
+    REQUIRE(oldLoaded.nets.size() == 1);
+    REQUIRE(!oldLoaded.nets[0].locked);
+
+    std::filesystem::remove(path);
+    std::filesystem::remove(oldPath);
+}

@@ -13,6 +13,7 @@ struct Net {
     std::vector<Pin>    pins;
     std::vector<GridPt> route;    // hasil routing: sel-sel grid tembaga milik net ini
     bool routed = false;
+    bool locked = false;          // rute manual: jangan ditimpa auto-route
 };
 
 enum class ComponentKind { Resistor, Capacitor, Led, Lcd, Header, TestPoint };

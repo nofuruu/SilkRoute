@@ -242,13 +242,18 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
                         ImGui::TableNextColumn();
                         ImGui::TextDisabled("%d", (int)net.pins.size());
                         ImGui::TableNextColumn();
-                        if (net.routed)
+                        if (net.locked) {
+                            ImGui::TextColored(ImVec4(0.95f, 0.72f, 0.30f, 1.0f), "%s",
+                                               icons::Lock);
+                            ImGui::SetItemTooltip("Rute manual terkunci");
+                        } else if (net.routed) {
                             ImGui::TextColored(ImVec4(0.42f, 0.75f, 0.55f, 1.0f), "%s",
                                                icons::Check);
-                        else
+                        } else {
                             ImGui::TextDisabled("-");
+                        }
                         ImGui::TableNextColumn();
-                        ImGui::BeginDisabled(st.running || !net.routed);
+                        ImGui::BeginDisabled(st.running || net.route.empty());
                         if (ImGui::SmallButton(icons::Trash)) {
                             st.selectedNet = i;
                             st.requestClearNetRoute = true;
@@ -267,10 +272,21 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
                     ImGui::SameLine();
                     ImGui::TextDisabled("· %d pin · %d sel", (int)net.pins.size(),
                                         (int)net.route.size());
-                    ImGui::BeginDisabled(st.running || !net.routed);
+                    ImGui::BeginDisabled(st.running || net.route.empty());
                     if (ImGui::Button("Hapus jalur"))
                         st.requestClearNetRoute = true;
                     ImGui::EndDisabled();
+                    if (net.locked) {
+                        ImGui::SameLine();
+                        ImGui::BeginDisabled(st.running);
+                        if (ImGui::Button(icons::Unlock)) {
+                            st.selectedNet = si;
+                            st.requestUnlockNet = true;
+                        }
+                        ImGui::EndDisabled();
+                        if (ImGui::IsItemHovered())
+                            ImGui::SetTooltip("Buka kunci agar auto-route boleh menimpa");
+                    }
                     ImGui::SameLine();
                     ImGui::BeginDisabled(st.running || net.pins.empty());
                     if (ImGui::Button("Rute manual")) {
