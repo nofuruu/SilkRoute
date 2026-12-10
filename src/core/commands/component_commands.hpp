@@ -236,4 +236,15 @@ private:
     std::vector<GridPt> route_;
 };
 
+class ReplaceBoardCommand : public SnapshotCommand {
+public:
+    ReplaceBoardCommand(Board& b, Board after)
+        : SnapshotCommand(b), after_(std::move(after)) {}
+
+    void mutate(Board& b) override { b = after_; }
+
+private:
+    Board after_;
+};
+
 } // namespace sr

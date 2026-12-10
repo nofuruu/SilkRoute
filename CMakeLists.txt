@@ -16,6 +16,7 @@ option(SILKROUTE_BUILD_GUI "Bangun target GUI (ImGui + GLFW + OpenGL)" ON)
 # Library inti: TANPA dependensi GUI (bisa dipakai headless untuk benchmark / training ML)
 add_library(silkroute_core
   src/router/router.cpp
+  src/router/params.cpp
   src/router/ordering.cpp
   src/core/verify.cpp
   src/core/generator.cpp
@@ -23,6 +24,43 @@ add_library(silkroute_core
 )
 target_include_directories(silkroute_core PUBLIC src)
 target_compile_options(silkroute_core PRIVATE -Wall -Wextra -O2)
+
+# Fitur ML ringan (heatmap) tanpa dependensi GUI/ONNX.
+add_library(silkroute_ml src/ml/heatmap.cpp)
+target_link_libraries(silkroute_ml PUBLIC silkroute_core)
+target_include_directories(silkroute_ml PUBLIC src)
+target_compile_options(silkroute_ml PRIVATE -Wall -Wextra -O2)
+
+# Ekspor dataset heatmap kemacetan (dipakai ml_training/train_congestion.py).
+add_executable(silkroute_export_heatmap src/ml/export_heatmap.cpp)
+target_link_libraries(silkroute_export_heatmap PRIVATE silkroute_ml)
+
+# Inference prediktor kemacetan (ONNX Runtime opsional). Tanpa ONNX Runtime,
+# target tetap dibangun tetapi load() gagal dan bias = nol.
+set(ONNXRUNTIME_ROOT "" CACHE PATH "Lokasi ONNX Runtime (berisi include/ dan lib/)")
+find_path(ONNXRUNTIME_INCLUDE_DIR onnxruntime_cxx_api.h
+  HINTS "${ONNXRUNTIME_ROOT}/include" "${CMAKE_BINARY_DIR}/onnxruntime/include")
+find_library(ONNXRUNTIME_LIB onnxruntime
+  HINTS "${ONNXRUNTIME_ROOT}/lib" "${CMAKE_BINARY_DIR}/onnxruntime/lib")
+
+add_library(silkroute_inference src/ml/inference/congestion.cpp)
+target_link_libraries(silkroute_inference PUBLIC silkroute_ml)
+target_include_directories(silkroute_inference PUBLIC src)
+target_compile_options(silkroute_inference PRIVATE -Wall -Wextra -O2)
+if(ONNXRUNTIME_INCLUDE_DIR AND ONNXRUNTIME_LIB)
+  message(STATUS "ONNX Runtime ditemukan: ${ONNXRUNTIME_LIB}")
+  target_include_directories(silkroute_inference PUBLIC ${ONNXRUNTIME_INCLUDE_DIR})
+  target_link_libraries(silkroute_inference PUBLIC ${ONNXRUNTIME_LIB})
+  target_compile_definitions(silkroute_inference PUBLIC SILKROUTE_HAVE_ONNX=1)
+else()
+  message(WARNING "ONNX Runtime tidak ditemukan; inference congestion jadi stub "
+                  "(bias nol). Pasang lewat ml_training/install_onnxruntime.sh")
+endif()
+
+add_executable(silkroute_bench_bias src/ml/bench_bias.cpp)
+target_link_libraries(silkroute_bench_bias PRIVATE silkroute_inference)
+set_target_properties(silkroute_bench_bias PROPERTIES
+  BUILD_RPATH "${CMAKE_BINARY_DIR}/onnxruntime/lib")
 
 # CLI demo: generate board acak -> route -> export SVG
 add_executable(silkroute_cli src/app/cli_main.cpp)
@@ -40,7 +78,7 @@ FetchContent_MakeAvailable(Catch2)
 add_executable(silkroute_tests
   tests/test_verify.cpp
 )
-target_link_libraries(silkroute_tests PRIVATE Catch2::Catch2WithMain silkroute_core)
+target_link_libraries(silkroute_tests PRIVATE Catch2::Catch2WithMain silkroute_core silkroute_ml)
 target_include_directories(silkroute_tests PRIVATE src)
 
 include(CTest)

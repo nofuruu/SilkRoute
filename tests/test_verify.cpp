@@ -16,7 +16,9 @@
 #include "core/io/board_io.hpp"
 #include "core/templates.hpp"
 #include "core/verify.hpp"
+#include "ml/heatmap.hpp"
 #include "router/ordering.hpp"
+#include "router/params.hpp"
 #include "router/router.hpp"
 
 using namespace sr;
@@ -605,6 +607,53 @@ TEST_CASE("manual route: apply/undo dan tolak sel di luar board", "[components]"
     REQUIRE(!bad->valid());
 }
 
+TEST_CASE("manual route: merge pin beda net lalu undo", "[components][commands]") {
+    Board b;
+    b.w = 20;
+    b.h = 15;
+    b.layers = 2;
+    addComponentToBoard(b, makeComponent(ComponentKind::Header, 2, 2, 0, "J1"));
+    const int r1 = addComponentToBoard(
+        b, makeComponent(ComponentKind::Resistor, 10, 6, 0, "R1"));
+    const int src = findNetIndex(b, "J1.4");
+    REQUIRE(src >= 0);
+    REQUIRE(findNetIndex(b, "R1.1") >= 0);
+    REQUIRE(findNetIndex(b, "R1.1") != src);
+
+    Board merged = b;
+    SetComponentPinNetCommand mergeCmd(merged, r1, 0, "J1.4");
+    REQUIRE(mergeCmd.valid());
+    mergeCmd.apply();
+    const int mergedSrc = findNetIndex(merged, "J1.4");
+    REQUIRE(mergedSrc >= 0);
+    REQUIRE(findNetIndex(merged, "R1.1") < 0);
+
+    const ManualRouteResult res = buildManualRoute(
+        merged, mergedSrc, std::vector<GridPt>{{5, 2, 0}, {10, 6, 0}});
+    REQUIRE(res.ok);
+    ManualRouteCommand routeCmd(merged, mergedSrc, res.cells, false);
+    REQUIRE(routeCmd.valid());
+    routeCmd.apply();
+    REQUIRE(merged.nets[mergedSrc].pins.size() == 2);
+    const size_t routeCells = merged.nets[mergedSrc].route.size();
+    REQUIRE(routeCells == res.cells.size());
+
+    CommandStack stack;
+    REQUIRE(stack.execute(std::make_unique<ReplaceBoardCommand>(b, std::move(merged))));
+    const int after = findNetIndex(b, "J1.4");
+    REQUIRE(after >= 0);
+    REQUIRE(b.nets[after].pins.size() == 2);
+    REQUIRE(b.nets[after].route.size() == routeCells);
+    REQUIRE(findNetIndex(b, "R1.1") < 0);
+
+    REQUIRE(stack.undo());
+    const int restored = findNetIndex(b, "J1.4");
+    REQUIRE(restored >= 0);
+    REQUIRE(b.nets[restored].pins.size() == 1);
+    REQUIRE(b.nets[restored].route.empty());
+    REQUIRE(findNetIndex(b, "R1.1") >= 0);
+}
+
 TEST_CASE("board_io: round-trip komponen", "[components][io]") {
     Board b;
     b.w = 40;
@@ -721,3 +770,142 @@ TEST_CASE("board_io: round-trip teks dan bentuk", "[io][annotations]") {
     REQUIRE(c.shapes[2].x1 == 20);
     std::filesystem::remove(path);
 }
+
+TEST_CASE("params: file valid dimuat benar (objek params bersarang)", "[params]") {
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "silkroute_params_valid.json";
+    {
+        std::ofstream f(path);
+        f << R"({
+            "params": {
+                "maxIter": 60,
+                "viaCost": 3.5,
+                "bendCost": 1.25,
+                "histInc": 0.75,
+                "presInit": 0.4,
+                "presMult": 2.0,
+                "order": "random",
+                "orderSeed": 9
+            },
+            "history": [ { "params": { "maxIter": 1, "order": "hpwl_asc" } } ]
+        })";
+    }
+
+    std::string err = "belum kosong";
+    const RouterParams p = loadParams(path.string(), &err);
+    REQUIRE(err.empty());
+    REQUIRE(p.maxIter == 60);
+    REQUIRE(p.viaCost == Catch::Approx(3.5f));
+    REQUIRE(p.bendCost == Catch::Approx(1.25f));
+    REQUIRE(p.histInc == Catch::Approx(0.75f));
+    REQUIRE(p.presInit == Catch::Approx(0.4f));
+    REQUIRE(p.presMult == Catch::Approx(2.0f));
+    REQUIRE(p.order == NetOrder::WeightedRandom);
+    REQUIRE(p.orderSeed == 9);
+
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("params: kunci hilang memakai default dan format datar didukung", "[params]") {
+    const RouterParams def;
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "silkroute_params_partial.json";
+    {
+        std::ofstream f(path);
+        f << R"({"maxIter": 25, "order": "hpwl_asc"})";
+    }
+
+    std::string err;
+    const RouterParams p = loadParams(path.string(), &err);
+    REQUIRE(err.empty());
+    REQUIRE(p.maxIter == 25);
+    REQUIRE(p.order == NetOrder::HpwlAsc);
+    REQUIRE(p.viaCost == def.viaCost);
+    REQUIRE(p.bendCost == def.bendCost);
+    REQUIRE(p.histInc == def.histInc);
+    REQUIRE(p.presInit == def.presInit);
+    REQUIRE(p.presMult == def.presMult);
+    REQUIRE(p.orderSeed == def.orderSeed);
+
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("params: file rusak / tidak ada menghasilkan error jelas, tidak crash", "[params]") {
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "silkroute_params_broken.json";
+    {
+        std::ofstream f(path);
+        f << R"({"params": {"maxIter": 60, "order": })";
+    }
+
+    std::string err;
+    REQUIRE_NOTHROW(loadParams(path.string(), &err));
+    REQUIRE(!err.empty());
+
+    std::filesystem::remove(path);
+
+    err.clear();
+    REQUIRE_NOTHROW(loadParams("/tmp/silkroute_params_tidak_ada_12345.json", &err));
+    REQUIRE(!err.empty());
+}
+
+TEST_CASE("heatmap: pin, bbox, overuse, dan expandBias konsisten", "[ml][heatmap]") {
+    Board b;
+    b.w = 4;
+    b.h = 4;
+    b.layers = 1;
+    Net n;
+    n.name = "N";
+    n.pins = {{0, 0}, {3, 3}};
+    b.nets = {n};
+
+    const std::vector<float> pin = pinDensityHeatmap(b, 2, 2);
+    REQUIRE(pin.size() == 4);
+    REQUIRE(pin[0] == Catch::Approx(0.25f)); // pin (0,0), bin 2x2 berisi 4 sel
+    REQUIRE(pin[3] == Catch::Approx(0.25f)); // pin (3,3)
+    REQUIRE(pin[1] == Catch::Approx(0.f));
+    REQUIRE(pin[2] == Catch::Approx(0.f));
+
+    const std::vector<float> bbox = netBboxHeatmap(b, 2, 2);
+    REQUIRE(bbox.size() == 4);
+    for (float v : bbox) REQUIRE(v == Catch::Approx(1.0f)); // satu net menutupi semua bin
+
+    std::vector<int> usage((size_t)b.w * b.h * b.layers, 0);
+    usage[0] = 3; // overuse 2 di sel (0,0)
+    const std::vector<float> over = overuseHeatmap(b, usage, 2, 2);
+    REQUIRE(over.size() == 4);
+    REQUIRE(over[0] == Catch::Approx(0.5f)); // 2 / (4 sel * 1 layer)
+    REQUIRE(over[1] == Catch::Approx(0.f));
+
+    const std::vector<float> coarse = {0.1f, 0.2f, 0.3f, 0.4f};
+    const std::vector<float> bias = expandBias(b, coarse, 2, 2, 2.0f);
+    REQUIRE(bias.size() == (size_t)b.w * b.h * b.layers);
+    REQUIRE(bias[0] == Catch::Approx(0.2f));   // bin kiri-atas
+    REQUIRE(bias[3] == Catch::Approx(0.4f));   // x=3,y=0 -> bin kanan-atas
+    REQUIRE(bias[12] == Catch::Approx(0.6f));  // x=0,y=3 -> bin kiri-bawah
+    REQUIRE(bias[15] == Catch::Approx(0.8f));  // bin kanan-bawah
+}
+
+TEST_CASE("router: initialHist nol identik dengan tanpa bias", "[ml][router]") {
+    RouterParams withBias;
+    withBias.maxIter = 8;
+    withBias.initialHist.assign((size_t)30 * 20 * 2, 0.f);
+
+    RouterParams without;
+    without.maxIter = 8;
+
+    Board b0 = makeRandomBoard(30, 20, 20, 3);
+    Board b1 = makeRandomBoard(30, 20, 20, 3);
+    Router r0(without);
+    Router r1(withBias);
+    const RouteStats s0 = r0.route(b0);
+    const RouteStats s1 = r1.route(b1);
+
+    REQUIRE(s1.iterations == s0.iterations);
+    REQUIRE(s1.overused == s0.overused);
+    REQUIRE(s1.routedNets == s0.routedNets);
+    REQUIRE(s1.vias == s0.vias);
+    REQUIRE(s1.length == s0.length);
+    REQUIRE(verify(b1).ok == verify(b0).ok);
+}
+

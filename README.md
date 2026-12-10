@@ -39,6 +39,8 @@ Tidak butuh GUI? Build headless:
   net + pin, ratline koneksi belum dirutekan.
 - Klik jalur untuk memilih net; hapus jalur salah atau rute manual ulang dari
   tab Nets.
+- Manual route ke pin beda net menawarkan sambung net: pin tujuan dipindah ke
+  net sumber lalu rute dibuat, dalam satu langkah undo.
 - Simpan/muat `.srboard`, ekspor SVG.
 - CLI + JSON untuk benchmark dan dataset ML.
 

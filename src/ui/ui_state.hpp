@@ -125,6 +125,12 @@ struct UiState {
     bool showRatlines = true;    // garis putus-putus koneksi belum dirutekan
     bool requestClearNetRoute = false;
 
+    bool showMergeConfirm = false;
+    int mergeComp = -1;
+    int mergePin = -1;
+    int mergeFromNet = -1;
+    std::string mergeTargetNet;
+
     // Tema
     bool darkTheme = true;
     bool themeDirty = true;

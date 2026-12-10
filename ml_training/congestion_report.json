@@ -1,0 +1,20 @@
+{
+  "samples": 160,
+  "train": 128,
+  "val": 32,
+  "grid": [
+    32,
+    32
+  ],
+  "max_iter_label": 1,
+  "epochs": 80,
+  "val_mse": 0.010231787338852882,
+  "val_mae": 0.07544645667076111,
+  "pearson": 0.3377299904823303,
+  "target_variance": 0.0059908353723585606,
+  "onnxruntime_mse": 0.010231786407530308,
+  "onnx_path": "ml_training/model/congestion.onnx",
+  "input": "float32[1,2,gh,gw] (channel0=pinDensity, channel1=netBbox)",
+  "output": "float32[1,1,gh,gw] (kemacetan 0..1)",
+  "seed": 12345
+}

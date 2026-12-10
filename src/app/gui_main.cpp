@@ -588,9 +588,25 @@ int main(int argc, char** argv) {
                     }
                 } else if (pinNet >= 0) {
                     if (pinNet != st.manualNet) {
-                        st.toastMsg = "Pin tujuan beda net";
-                        st.toastKind = 2;
-                        st.toastUntil = st.now + 2.5;
+                        int tc = -1, tp = -1;
+                        for (int ci = 0; ci < (int)board.components.size() && tc < 0; ++ci) {
+                            const Component& comp = board.components[ci];
+                            for (int pi = 0; pi < componentPinCount(comp); ++pi) {
+                                const GridPt gp = componentPinWorld(comp, pi);
+                                if (gp.x == cx && gp.y == cy) { tc = ci; tp = pi; break; }
+                            }
+                        }
+                        if (tc >= 0) {
+                            st.showMergeConfirm = true;
+                            st.mergeComp = tc;
+                            st.mergePin = tp;
+                            st.mergeFromNet = st.manualNet;
+                            st.mergeTargetNet = board.nets[pinNet].name;
+                        } else {
+                            st.toastMsg = "Pin tujuan beda net";
+                            st.toastKind = 2;
+                            st.toastUntil = st.now + 2.5;
+                        }
                     } else if (st.manualPoints.size() == 1 &&
                                cx == st.manualPoints[0].x && cy == st.manualPoints[0].y) {
                         st.toastMsg = "Pilih pin tujuan lain";
@@ -1045,6 +1061,114 @@ int main(int argc, char** argv) {
                                        ? board.nets[infoNet].name.c_str()
                                        : nullptr;
         drawStatusBar(st, selectedName);
+
+        if (st.showMergeConfirm) {
+            ImGui::OpenPopup("Sambungkan net?");
+            st.showMergeConfirm = false;
+        }
+        if (ImGui::BeginPopupModal("Sambungkan net?", nullptr,
+                                   ImGuiWindowFlags_AlwaysAutoResize)) {
+            const bool fieldsOk =
+                st.mergeFromNet >= 0 && st.mergeFromNet < (int)board.nets.size() &&
+                st.mergeComp >= 0 && st.mergeComp < (int)board.components.size() &&
+                st.mergePin >= 0 &&
+                st.mergePin < componentPinCount(board.components[st.mergeComp]);
+            if (!fieldsOk) {
+                ImGui::CloseCurrentPopup();
+            } else {
+                const Component& tc = board.components[st.mergeComp];
+                const ComponentSpec& spec = componentSpec(tc.kind);
+                const char* pinName = spec.pins[st.mergePin].name;
+                const std::string srcName = board.nets[st.mergeFromNet].name;
+                const int targetNet = findNetIndex(board, st.mergeTargetNet);
+                const int targetPins = (targetNet >= 0)
+                                           ? (int)board.nets[targetNet].pins.size()
+                                           : 0;
+                ImGui::TextWrapped("Pin %s.%s (net %s) akan dipindahkan ke net %s.",
+                                   tc.ref.c_str(), pinName, st.mergeTargetNet.c_str(),
+                                   srcName.c_str());
+                if (targetPins > 1)
+                    ImGui::TextColored(ImVec4(1.0f, 0.78f, 0.35f, 1.0f),
+                                       "Net tujuan punya %d pin; hanya pin ini yang dipindah.",
+                                       targetPins);
+                ImGui::Spacing();
+                if (ImGui::Button("Sambungkan & Rute", ImVec2(180.0f, 0.0f))) {
+                    Board merged = board;
+                    std::string err = "gagal memindahkan pin";
+                    bool ok = false;
+                    SetComponentPinNetCommand mergeCmd(merged, st.mergeComp, st.mergePin,
+                                                       srcName);
+                    if (!mergeCmd.valid()) {
+                        err = "pin tujuan tidak valid";
+                    } else {
+                        mergeCmd.apply();
+                        const int srcNet = findNetIndex(merged, srcName);
+                        if (srcNet < 0) {
+                            err = "net sumber hilang";
+                        } else {
+                            std::vector<GridPt> pts = st.manualPoints;
+                            const GridPt target =
+                                componentPinWorld(merged.components[st.mergeComp],
+                                                  st.mergePin);
+                            pts.push_back(target);
+                            const ManualRouteResult res =
+                                buildManualRoute(merged, srcNet, pts);
+                            if (!res.ok) {
+                                err = res.error;
+                            } else {
+                                ManualRouteCommand routeCmd(merged, srcNet,
+                                                            res.cells, false);
+                                if (!routeCmd.valid()) {
+                                    err = "jalur hasil merge tidak valid";
+                                } else {
+                                    routeCmd.apply();
+                                    ok = true;
+                                }
+                            }
+                        }
+                    }
+                    if (ok) {
+                        auto cmd = std::make_unique<ReplaceBoardCommand>(
+                            board, std::move(merged));
+                        if (commandStack.execute(std::move(cmd))) {
+                            applyBoard(board);
+                            st.boardDirty = true;
+                            const int newNet = findNetIndex(board, srcName);
+                            st.selectedNet = newNet;
+                            st.toastMsg = "Tersambung ke " + srcName;
+                            st.toastKind = 1;
+                            st.toastUntil = st.now + 2.5;
+                            st.manualActive = false;
+                            st.manualNet = -1;
+                            st.manualLayer = 0;
+                            st.manualPoints.clear();
+                        } else {
+                            ok = false;
+                            err = "command sambung gagal";
+                        }
+                    }
+                    if (!ok) {
+                        st.toastMsg = "Gagal menyambung: " + err;
+                        st.toastKind = 2;
+                        st.toastUntil = st.now + 3.5;
+                    }
+                    st.mergeComp = -1;
+                    st.mergePin = -1;
+                    st.mergeFromNet = -1;
+                    st.mergeTargetNet.clear();
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Batal", ImVec2(80.0f, 0.0f))) {
+                    st.mergeComp = -1;
+                    st.mergePin = -1;
+                    st.mergeFromNet = -1;
+                    st.mergeTargetNet.clear();
+                    ImGui::CloseCurrentPopup();
+                }
+            }
+            ImGui::EndPopup();
+        }
 
         // === File I/O (modal + aksi) ===
         FileDialogAction fileAct;

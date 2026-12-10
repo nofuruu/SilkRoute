@@ -1,6 +1,6 @@
 # Tahap3 · Task3: Preset hasil tuning di C++
 
-STATUS: TODO
+STATUS: DONE
 
 ## Tujuan
 C++ bisa memuat parameter router dari JSON, sehingga hasil tuning dipakai CLI dan GUI.

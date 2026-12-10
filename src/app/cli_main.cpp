@@ -2,8 +2,9 @@
 // Pemakaian:
 //   silkroute_cli [width height nets seed out.svg]      (posisional, lama)
 //   silkroute_cli --w W --h H --nets N --seed S --svg P --json
-//   Tambahan: --maxIter --viaCost --bendCost --histInc --presInit --presMult
-//             --order <hpwl_desc|hpwl_asc|random> --mode <cepat|seimbang|optimal>
+//   Tambahan: --params <file.json> --maxIter --viaCost --bendCost --histInc
+//             --presInit --presMult --order <hpwl_desc|hpwl_asc|random>
+//             --mode <cepat|seimbang|optimal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -17,6 +18,7 @@
 #include "core/generator.hpp"
 #include "core/io/svg.hpp"
 #include "core/verify.hpp"
+#include "router/params.hpp"
 #include "router/router.hpp"
 
 using namespace sr;
@@ -57,6 +59,15 @@ int main(int argc, char** argv) {
 
     // Flag parsing
     std::string s;
+    // Parameter dari file dimuat dulu; flag eksplisit di bawah menimpanya.
+    if (getFlag(argc, argv, "--params", s)) {
+        std::string perr;
+        p = loadParams(s, &perr);
+        if (!perr.empty()) {
+            std::fprintf(stderr, "error: gagal memuat params '%s': %s\n", s.c_str(), perr.c_str());
+            return 2;
+        }
+    }
     // Preset mode dulu; flag parameter individual di bawah boleh menimpanya.
     if (getFlag(argc, argv, "--mode", s)) {
         Mode m = Mode::Seimbang;
@@ -81,18 +92,30 @@ int main(int argc, char** argv) {
     featuresMode = hasFlag(argc, argv, "--features");
 
     // Positional backward-compatible: W H NETS SEED out.svg
+    // Lewati nilai flag bernama agar tidak salah dibaca sebagai argumen posisional.
+    auto takesValue = [](const char* a) {
+        static const char* names[] = {
+            "--mode", "--w", "--h", "--nets", "--seed", "--maxIter", "--viaCost",
+            "--bendCost", "--histInc", "--presInit", "--presMult", "--order",
+            "--orderSeed", "--svg", "--params"};
+        for (const char* n : names)
+            if (std::strcmp(a, n) == 0) return true;
+        return false;
+    };
     int pos = 0;
     for (int i = 1; i < argc; ++i) {
-        if (argv[i][0] != '-') {
-            switch (pos) {
-                case 0: w = std::atoi(argv[i]); break;
-                case 1: h = std::atoi(argv[i]); break;
-                case 2: nets = std::atoi(argv[i]); break;
-                case 3: seed = (unsigned)std::atoi(argv[i]); break;
-                case 4: out = argv[i]; break;
-            }
-            ++pos;
+        if (argv[i][0] == '-') {
+            if (takesValue(argv[i]) && i + 1 < argc) ++i;
+            continue;
         }
+        switch (pos) {
+            case 0: w = std::atoi(argv[i]); break;
+            case 1: h = std::atoi(argv[i]); break;
+            case 2: nets = std::atoi(argv[i]); break;
+            case 3: seed = (unsigned)std::atoi(argv[i]); break;
+            case 4: out = argv[i]; break;
+        }
+        ++pos;
     }
 
     Board b = makeRandomBoard(w, h, nets, seed);

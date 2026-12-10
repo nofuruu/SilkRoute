@@ -63,6 +63,9 @@ RouteStats Router::route(Board& b) {
     std::vector<int>   padOwner(N, -1);   // sel ini adalah pad milik net mana
     std::vector<int>   usage(N, 0);       // berapa net memakai sel ini
     std::vector<float> hist(N, 0.f);      // biaya historis
+    // Bias awal dari model ML (opsional). Ukuran salah diabaikan -> nol.
+    if (p_.initialHist.size() == (size_t)N)
+        std::copy(p_.initialHist.begin(), p_.initialHist.end(), hist.begin());
     std::vector<float> g(S, 0.f);
     std::vector<int>   parent(S, -1);
     std::vector<unsigned> seen(S, 0);     // stamp agar tidak perlu clear tiap A*
@@ -240,6 +243,7 @@ RouteStats Router::route(Board& b) {
             }
     }
     st.ms = std::chrono::duration<double, std::milli>(clock::now() - t0).count();
+    lastUsage_ = std::move(usage);
     return st;
 }
 

@@ -1,6 +1,6 @@
 # Tahap3 · Task4 (OPSIONAL): Prediktor kemacetan -> ONNX -> bias cost
 
-STATUS: TODO (boleh SKIPPED)
+STATUS: DONE (hasil negatif: bias tidak membantu, tidak diadopsi)
 
 ## Tujuan
 Model kecil memprediksi area macet dari fitur board, lalu hasilnya dipakai sebagai bias awal pada cost map router. Kerjakan hanya jika task1-3 sudah `DONE` dan waktu masih ada.
@@ -34,3 +34,16 @@ cmake --build build && ctest --test-dir build --output-on-failure
 
 ## Setelah selesai
 CURRENT berikutnya: `tahap3/task5`.
+
+## Hasil
+
+- Dataset: 160 sampel heatmap 32x32 dari `silkroute_export_heatmap` (label = overuse
+  routing 1 iterasi; fitur = kepadatan pin + bbox net).
+- Model: CNN 2→16→16→1, val MSE 0.01023 (varians target 0.00599), Pearson 0.3377.
+  ONNX diekspor ke `ml_training/model/congestion.onnx`; inference C++ via ONNX Runtime
+  1.20.1 (`src/ml/inference/`), dicek cocok dengan PyTorch (MSE 0.01023).
+- Integrasi: `RouterParams::initialHist` (bias awal hist). Default kosong = tanpa bias;
+  router tetap valid tanpa model. `verify()` tidak diubah.
+- Benchmark 5 board (skala 1.0): `mid-b` regresi LULUS→GAGAL (overuse 0→3);
+  `mid-a` iter 11→9; lainnya tidak lebih baik. Skala 0.1/0.25/0.5 juga membuat
+  `mid-b` GAGAL. **Bias tidak diadopsi.** Tabel lengkap: `ml_training/BIAS_BENCHMARK.md`.

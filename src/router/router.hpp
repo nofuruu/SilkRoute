@@ -4,6 +4,7 @@
 
 #include <functional>
 #include <utility>
+#include <vector>
 
 namespace sr {
 
@@ -17,6 +18,9 @@ struct RouterParams {
     float bendCost = 1.0f;   // biaya tikungan di layer yang sama (0 = perilaku lama)
     NetOrder order = NetOrder::HpwlDesc;   // strategi urutan net
     unsigned orderSeed = 1;                // seed untuk WeightedRandom
+    // Bias awal biaya historis per sel (ukuran W*H*L). Kosong = nol (tanpa model).
+    // Dipakai prediktor kemacetan ML; router tetap valid tanpa bias.
+    std::vector<float> initialHist;
 };
 
 // Mode kecepatan (lihat K4). Nilai parameter diambil dari presetFor().
@@ -53,9 +57,12 @@ public:
     void setProgressCallback(ProgressCallback cb) { cb_ = std::move(cb); }
     // Mengisi Net::route dan Net::routed pada board.
     RouteStats route(Board& b);
+    // Heatmap usage akhir (ukuran W*H*L) dari panggilan route() terakhir.
+    const std::vector<int>& lastUsage() const { return lastUsage_; }
 private:
     RouterParams p_;
     ProgressCallback cb_;
+    std::vector<int> lastUsage_;
 };
 
 } // namespace sr
