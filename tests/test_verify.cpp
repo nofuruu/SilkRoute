@@ -1247,3 +1247,50 @@ TEST_CASE("T5 kapasitas: ambang net multi-pin dan luas x net", "[t5][capacity]")
             kCapacityWorkLimit);
     REQUIRE(!capacityWarning(wide).empty());
 }
+
+TEST_CASE("T6 integrasi: manual lock bertahan saat auto-route dan save/load",
+          "[t6][integration][lock]") {
+    Board flow;
+    flow.w = 30;
+    flow.h = 20;
+    flow.layers = 2;
+    CommandStack fs;
+    REQUIRE(fs.execute(std::make_unique<AddComponentCommand>(
+        flow, ComponentKind::Resistor, 2, 2, 0, "R1")));
+    REQUIRE(fs.execute(std::make_unique<AddComponentCommand>(
+        flow, ComponentKind::Resistor, 10, 10, 0, "R2")));
+    REQUIRE(fs.execute(std::make_unique<SetComponentPinNetCommand>(flow, 0, 1, "R1.1")));
+    REQUIRE(fs.execute(std::make_unique<SetComponentPinNetCommand>(flow, 1, 1, "R2.1")));
+
+    const int net = findNetIndex(flow, "R1.1");
+    REQUIRE(net >= 0);
+    const ManualRouteResult res =
+        buildManualRoute(flow, net, std::vector<GridPt>{{2, 2, 0}, {4, 2, 0}});
+    REQUIRE(res.ok);
+    REQUIRE(fs.execute(std::make_unique<ManualRouteCommand>(flow, net, res.cells, true)));
+    REQUIRE(flow.nets[net].locked);
+
+    const std::vector<GridPt> manual = flow.nets[net].route;
+    Router r;
+    RouteStats s = r.route(flow);
+    REQUIRE(s.ok);
+    REQUIRE(flow.nets[net].locked);
+    REQUIRE(flow.nets[net].route.size() == manual.size());
+    for (size_t i = 0; i < manual.size(); ++i) {
+        REQUIRE(flow.nets[net].route[i].x == manual[i].x);
+        REQUIRE(flow.nets[net].route[i].y == manual[i].y);
+        REQUIRE(flow.nets[net].route[i].l == manual[i].l);
+    }
+    REQUIRE(verify(flow).ok);
+
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "silkroute_t6.srboard";
+    std::string err;
+    REQUIRE(saveBoard(flow, path.string(), &err));
+    Board loaded;
+    REQUIRE(loadBoard(path.string(), loaded, &err));
+    REQUIRE(loaded.nets.size() == flow.nets.size());
+    REQUIRE(loaded.nets[net].locked);
+    REQUIRE(verify(loaded).ok);
+    std::filesystem::remove(path);
+}

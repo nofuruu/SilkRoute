@@ -1374,6 +1374,61 @@ int main(int argc, char** argv) {
                         redoOk ? 1 : 0, mres.ok ? 1 : 0, mapply ? 1 : 0, mundo ? 1 : 0,
                         err.empty() ? "-" : err.c_str());
             std::fflush(stdout);
+
+            // T6: alur integrasi add -> manual route (lock) -> auto-route ->
+            // route manual bertahan -> save -> load -> verify.
+            auto routeEq = [](const std::vector<GridPt>& a, const std::vector<GridPt>& b) {
+                if (a.size() != b.size()) return false;
+                for (size_t i = 0; i < a.size(); ++i)
+                    if (a[i].x != b[i].x || a[i].y != b[i].y || a[i].l != b[i].l)
+                        return false;
+                return true;
+            };
+            Board flow;
+            flow.w = 30;
+            flow.h = 20;
+            flow.layers = 2;
+            CommandStack fs;
+            const bool flowAdd =
+                fs.execute(std::make_unique<AddComponentCommand>(
+                    flow, ComponentKind::Resistor, 2, 2, 0, "R1")) &&
+                fs.execute(std::make_unique<AddComponentCommand>(
+                    flow, ComponentKind::Resistor, 10, 10, 0, "R2"));
+            const bool flowMerge =
+                fs.execute(std::make_unique<SetComponentPinNetCommand>(flow, 0, 1, "R1.1")) &&
+                fs.execute(std::make_unique<SetComponentPinNetCommand>(flow, 1, 1, "R2.1"));
+            const int flowNet = findNetIndex(flow, "R1.1");
+            const ManualRouteResult flowMres =
+                buildManualRoute(flow, flowNet,
+                                 std::vector<GridPt>{{2, 2, 0}, {4, 2, 0}});
+            const bool flowManual =
+                flowMres.ok &&
+                fs.execute(std::make_unique<ManualRouteCommand>(
+                    flow, flowNet, flowMres.cells, true));
+            const bool flowLocked = flow.nets[flowNet].locked;
+            const std::vector<GridPt> manualRoute = flow.nets[flowNet].route;
+            Router flowRouter;
+            const RouteStats flowStats = flowRouter.route(flow);
+            const bool flowPersist = flow.nets[flowNet].locked &&
+                                     routeEq(flow.nets[flowNet].route, manualRoute);
+            const VerifyResult flowVerify = verify(flow);
+
+            const std::string fp = "/tmp/silkroute_t6.srboard";
+            std::string ferr;
+            const bool flowSaved = saveBoard(flow, fp, &ferr);
+            Board flowLoaded;
+            const bool flowLoad = flowSaved && loadBoard(fp, flowLoaded, &ferr);
+            const bool flowSame = flowLoad && flowLoaded.nets.size() == flow.nets.size() &&
+                                  flowLoaded.nets[flowNet].locked &&
+                                  routeEq(flowLoaded.nets[flowNet].route, manualRoute);
+
+            std::printf("[selftest-t6] add=%d merge=%d manual=%d locked=%d "
+                        "autoroute=%d persist=%d verify=%s load=%d same=%d\n",
+                        flowAdd ? 1 : 0, flowMerge ? 1 : 0, flowManual ? 1 : 0,
+                        flowLocked ? 1 : 0, flowStats.routedNets > 0 ? 1 : 0,
+                        flowPersist ? 1 : 0, flowVerify.ok ? "OK" : "FAIL",
+                        flowLoad ? 1 : 0, flowSame ? 1 : 0);
+            std::fflush(stdout);
         }
 
         // === Aksi tombol ===
