@@ -18,6 +18,19 @@ Perintah pertama mengonfigurasi + build GUI (ImGui, GLFW, glad, Catch2
 diunduh otomatis oleh CMake) lalu membuka aplikasi. Prasyarat: CMake >= 3.16,
 compiler C++17, dan driver OpenGL.
 
+### Prasyarat per OS
+
+- **Linux**: compiler C++17, CMake >= 3.16, git, header OpenGL/X11 untuk GLFW.
+  Debian/Ubuntu: `sudo apt install build-essential cmake git libgl1-mesa-dev xorg-dev`.
+- **macOS**: Xcode Command Line Tools (`xcode-select --install`) dan CMake
+  (`brew install cmake`). OpenGL 3.3 tersedia dari sistem.
+- **Windows**: gunakan **Git Bash** atau **MSYS2**; butuh CMake, compiler
+  MinGW-w64, dan driver OpenGL 3.3. Alternatif **WSL** untuk build/test
+  headless; GUI di WSL memerlukan WSLg atau X server.
+
+Build pertama memerlukan internet untuk mengunduh dependensi CMake. Setelah
+itu build bisa offline.
+
 Tidak butuh GUI? Build headless:
 
 ```sh
@@ -44,10 +57,22 @@ Tidak butuh GUI? Build headless:
 - Simpan/muat `.srboard`, ekspor SVG.
 - CLI + JSON untuk benchmark dan dataset ML.
 
+## Batasan yang diketahui
+
+- Belum ada DRC; lebar jalur dan clearance hanya visual. `verify()` memeriksa
+  tabrakan sel grid dan konektivitas, bukan aturan manufaktur.
+- Pad model through-hole (menempati semua layer); belum ada pad SMD.
+- Hanya dua layer.
+- Enam jenis komponen: resistor, kapasitor, LED, LCD, header, test point.
+- Ekspor SVG saja, belum Gerber.
+- Board `large` (100×70, 150 net) melebihi kapasitas router saat ini (lihat
+  bagian hasil router).
+
 ## Perintah
 
 ```sh
 ./run.sh             # build GUI bila perlu, lalu jalankan
+./run.sh demo        # buka template Demo PCB untuk presentasi
 ./run.sh build       # headless (tanpa GUI)
 ./run.sh build-gui   # build GUI saja
 ./run.sh run-gui     # jalankan GUI (tanpa build)

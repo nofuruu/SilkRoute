@@ -23,6 +23,7 @@ Penggunaan: $0 [perintah]
 
 Tanpa argumen : build GUI (bila perlu) lalu jalankan aplikasi
   run           Build GUI bila belum ada, lalu buka aplikasi
+  demo          Build GUI bila perlu, lalu buka template "Demo PCB"
   build         Build headless (tanpa GUI) ke ./build
   build-gui     Build GUI ke ./build_gui
   run-cli ...   Jalankan silkroute_cli (argumen diteruskan)
@@ -68,6 +69,13 @@ cmd_run_gui() {
   "$GUI_BUILD_DIR/silkroute_gui" "$@"
 }
 
+cmd_demo() {
+  if [ ! -x "$GUI_BUILD_DIR/silkroute_gui" ]; then
+    cmd_build_gui
+  fi
+  "$GUI_BUILD_DIR/silkroute_gui" --template "Demo PCB" "$@"
+}
+
 cmd_run_cli() {
   if [ ! -x "$BUILD_DIR/silkroute_cli" ]; then
     cmd_build
@@ -96,6 +104,7 @@ cmd_clean() {
 
 case "${1:-run}" in
   run)        shift || true; cmd_run_gui "$@" ;;
+  demo)       shift || true; cmd_demo "$@" ;;
   build)      cmd_build ;;
   build-gui)  cmd_build_gui ;;
   run-gui)    shift || true; cmd_run_gui "$@" ;;
