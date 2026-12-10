@@ -22,6 +22,10 @@ VerifyResult verify(const Board& b) {
     }
 
     for (const auto& net : b.nets) {
+        // Net dengan <2 pin tidak perlu dihubungkan (mis. TestPoint tunggal).
+        // Router sudah menandainya routed; jangan gagalkan verify karenanya.
+        if (net.pins.size() < 2) continue;
+
         std::set<int> cells;
         for (const auto& c : net.route) cells.insert(id(c.x, c.y, c.l));
         if (cells.empty()) {
@@ -54,6 +58,7 @@ VerifyResult verify(const Board& b) {
         if (vis.size() != cells.size()) {
             return {false, "net " + net.name + " tidak terhubung"};
         }
+        // Pad diasumsikan through-hole: cukup cek keberadaan di layer 0.
         for (const auto& p : net.pins) {
             if (!cells.count(id(p.x, p.y, 0))) {
                 return {false, "pin net " + net.name + " tidak terjangkau"};

@@ -909,3 +909,72 @@ TEST_CASE("router: initialHist nol identik dengan tanpa bias", "[ml][router]") {
     REQUIRE(verify(b1).ok == verify(b0).ok);
 }
 
+
+TEST_CASE("T1 verify: net <2 pin diabaikan, net 2 pin tanpa rute tetap gagal", "[verify][t1]") {
+    // (a) board hanya TestPoint (1 pin)
+    Board tp;
+    tp.w = 10;
+    tp.h = 10;
+    tp.layers = 2;
+    Net t;
+    t.name = "TP1";
+    t.pins = {{2, 2}};
+    t.routed = true;
+    tp.nets = {t};
+    REQUIRE(verify(tp).ok);
+
+    // (b) board kosong
+    Board empty;
+    empty.w = 10;
+    empty.h = 10;
+    empty.layers = 2;
+    REQUIRE(verify(empty).ok);
+
+    // (c) campuran: 1 pin + 2 pin yang terhubung
+    Board mix;
+    mix.w = 10;
+    mix.h = 10;
+    mix.layers = 2;
+    Net one;
+    one.name = "ONE";
+    one.pins = {{1, 1}};
+    one.routed = true;
+    Net two;
+    two.name = "TWO";
+    two.pins = {{2, 2}, {5, 2}};
+    two.route = {{2, 2, 0}, {3, 2, 0}, {4, 2, 0}, {5, 2, 0}};
+    two.routed = true;
+    mix.nets = {one, two};
+    REQUIRE(verify(mix).ok);
+
+    // (d) net 2 pin tanpa rute tetap GAGAL
+    Board bad;
+    bad.w = 10;
+    bad.h = 10;
+    bad.layers = 2;
+    Net unrouted;
+    unrouted.name = "U";
+    unrouted.pins = {{2, 2}, {5, 2}};
+    bad.nets = {unrouted};
+    REQUIRE(!verify(bad).ok);
+}
+
+TEST_CASE("T1 router: net 1 pin dihitung routed dan verify OK", "[verify][router][t1]") {
+    Board b;
+    b.w = 10;
+    b.h = 10;
+    b.layers = 2;
+    Net one;
+    one.name = "TP";
+    one.pins = {{1, 1}};
+    Net two;
+    two.name = "N";
+    two.pins = {{2, 2}, {6, 2}};
+    b.nets = {one, two};
+
+    Router r;
+    RouteStats s = r.route(b);
+    REQUIRE(s.totalNets == 2);
+    REQUIRE(s.routedNets == 2);
+    REQUIRE(verify(b).ok);
+}
