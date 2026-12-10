@@ -138,6 +138,16 @@ int main(int argc, char** argv) {
                     w, h, nets, seed,
                     p.maxIter, p.viaCost, p.bendCost, p.histInc,
                     p.presInit, p.presMult, (int)p.order, p.orderSeed);
+        std::printf(",\"failures\":[");
+        for (size_t i = 0; i < s_.failures.size(); ++i) {
+            const NetFailure& f = s_.failures[i];
+            if (i) std::printf(",");
+            std::printf("{\"net\":%d,\"name\":\"%s\",\"reason\":\"%s\"}", f.net,
+                        (f.net >= 0 && f.net < (int)b.nets.size())
+                            ? b.nets[f.net].name.c_str() : "",
+                        f.reason.c_str());
+        }
+        std::printf("]");
         if (featuresMode) {
             BoardFeatures f = extractFeatures(b);
             std::printf(",\"features\":{\"w\":%d,\"h\":%d,\"layers\":%d,\"netCount\":%d,"

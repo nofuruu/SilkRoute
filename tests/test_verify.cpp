@@ -1089,3 +1089,77 @@ TEST_CASE("T2 board_io menyimpan locked dan file lama tetap termuat",
     std::filesystem::remove(path);
     std::filesystem::remove(oldPath);
 }
+
+TEST_CASE("T3 router: laporan per-net untuk board terkurung", "[router][t3][failure]") {
+    Board b;
+    b.w = 11;
+    b.h = 11;
+    b.layers = 2;
+
+    Net target;
+    target.name = "TARGET";
+    target.pins = {{5, 5}, {1, 1}};   // satu di dalam ring, satu di luar
+
+    Net wall;
+    wall.name = "WALL";
+    for (int x = 3; x <= 7; ++x) {
+        wall.pins.push_back(Pin{x, 3});
+        wall.pins.push_back(Pin{x, 7});
+    }
+    for (int y = 4; y <= 6; ++y) {
+        wall.pins.push_back(Pin{3, y});
+        wall.pins.push_back(Pin{7, y});
+    }
+    b.nets = {target, wall};
+
+    Router r;
+    RouteStats s = r.route(b);
+    REQUIRE(!s.ok);
+
+    bool found = false;
+    for (const NetFailure& f : s.failures) {
+        if (f.net == 0) {
+            found = true;
+            REQUIRE(f.reason == "tidak ada jalur (terblokir)");
+        }
+    }
+    REQUIRE(found);
+}
+
+TEST_CASE("T3 router: board sukses tidak punya failure", "[router][t3][failure]") {
+    Board b;
+    b.w = 12;
+    b.h = 8;
+    b.layers = 2;
+    Net a;
+    a.name = "A";
+    a.pins = {{1, 1}, {1, 6}};
+    Net c;
+    c.name = "B";
+    c.pins = {{10, 1}, {10, 6}};
+    b.nets = {a, c};
+
+    Router r;
+    RouteStats s = r.route(b);
+    REQUIRE(s.ok);
+    REQUIRE(s.failures.empty());
+}
+
+TEST_CASE("T3 verify melaporkan indeks net yang gagal", "[verify][t3]") {
+    Board b;
+    b.w = 10;
+    b.h = 10;
+    b.layers = 2;
+    Net a;
+    a.name = "A";
+    a.pins = {{1, 1}, {5, 1}};
+    a.route = {{1, 1, 0}, {2, 1, 0}, {3, 1, 0}, {4, 1, 0}, {5, 1, 0}};
+    a.routed = true;
+    Net c = a;
+    c.name = "B";
+    b.nets = {a, c};
+
+    const VerifyResult vr = verify(b);
+    REQUIRE(!vr.ok);
+    REQUIRE(vr.netIndex >= 0);
+}

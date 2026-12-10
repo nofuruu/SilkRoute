@@ -219,7 +219,9 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
                 const bool hasSel = st.selectedNet >= 0 &&
                                     st.selectedNet < (int)board.nets.size();
                 const float avail = ImGui::GetContentRegionAvail().y;
-                const float h = avail - (hasSel ? 86.0f : 2.0f);
+                const bool hasFails = !st.failures.empty();
+                const float h = avail - (hasSel ? 86.0f : 2.0f) -
+                                (hasFails ? 64.0f : 0.0f);
                 if (ImGui::BeginTable("##nets", 4, tf,
                                       ImVec2(0.0f, h > 48.0f ? h : 48.0f))) {
                     ImGui::TableSetupScrollFreeze(0, 1);
@@ -301,6 +303,26 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
                     }
                     ImGui::EndDisabled();
                     ImGui::TextDisabled("Garis putus-putus = koneksi belum dirutekan.");
+                }
+                if (!st.failures.empty()) {
+                    ImGui::Spacing();
+                    ImGui::TextColored(ImVec4(0.94f, 0.50f, 0.42f, 1.0f),
+                                       "Net bermasalah (%d)", (int)st.failures.size());
+                    ImGui::BeginChild("##netfails", ImVec2(0.0f, 48.0f), false,
+                                      ImGuiWindowFlags_HorizontalScrollbar);
+                    for (const NetFailure& f : st.failures) {
+                        if (f.net < 0 || f.net >= (int)board.nets.size()) continue;
+                        ImGui::PushID(f.net);
+                        char label[192];
+                        std::snprintf(label, sizeof(label), "%s — %s",
+                                      board.nets[f.net].name.c_str(), f.reason.c_str());
+                        if (ImGui::Selectable(label, st.selectedNet == f.net)) {
+                            st.selectedNet = f.net;
+                            st.requestZoomNet = f.net;
+                        }
+                        ImGui::PopID();
+                    }
+                    ImGui::EndChild();
                 }
             }
             ImGui::EndTabItem();

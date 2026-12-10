@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "core/board.hpp"
+#include "router/router.hpp"
 
 namespace sr {
 
@@ -45,6 +46,7 @@ struct UiState {
     int progressRouted = 0;
     bool verifyOk = false;
     std::string verifyMsg;
+    std::vector<NetFailure> failures;   // net bermasalah dari routing terakhir
 
     // Feedback animasi (Fase 4)
     int maxIter = 40;
@@ -75,6 +77,7 @@ struct UiState {
     // Net terpilih / hover (dipakai board list + highlight kanvas).
     int selectedNet = -1;
     int hoverNet = -1;
+    int requestZoomNet = -1;   // minta kamera fokus ke bbox net ini
 
     // Menu
     bool requestResetLayout = false;

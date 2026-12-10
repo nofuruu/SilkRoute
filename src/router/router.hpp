@@ -29,6 +29,11 @@ enum class Mode { Cepat, Seimbang, Optimal };
 // Preset parameter untuk tiap mode. Seimbang = default.
 RouterParams presetFor(Mode m);
 
+struct NetFailure {
+    int net = -1;
+    std::string reason;
+};
+
 struct RouteStats {
     int    iterations = 0;
     int    routedNets = 0;
@@ -39,6 +44,7 @@ struct RouteStats {
     int    turns      = 0;   // total tikungan pada semua net
     double ms         = 0;
     bool   ok         = false;
+    std::vector<NetFailure> failures;   // net yang gagal / masih bentrok
 };
 
 // Progres per iterasi, dikirim ke callback tanpa dependensi GUI.

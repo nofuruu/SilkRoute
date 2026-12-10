@@ -428,6 +428,9 @@ int main(int argc, char** argv) {
                 st.toastMsg += " · Riwayat undo direset oleh Route";
                 undoResetByRoute = false;
             }
+            if (!st.failures.empty())
+                st.toastMsg += " · " + std::to_string(st.failures.size()) +
+                               " net bermasalah";
         }
         if (finished) {
             st.vias = stats.vias;
@@ -435,6 +438,7 @@ int main(int argc, char** argv) {
             st.overused = stats.overused;
             st.routeMs = stats.ms;
             st.routed = vr.ok;
+            st.failures = stats.failures;
         }
         st.zoom = cam.zoom;
         st.canUndo = commandStack.canUndo() && !running;
@@ -495,6 +499,30 @@ int main(int argc, char** argv) {
         if (wantFit && cFBw > 50.0f && cFBh > 50.0f) {
             fitCamera(cFBw, cFBh);
             if (frame >= 2) st.requestFit = false;
+        }
+        if (st.requestZoomNet >= 0 && st.requestZoomNet < (int)board.nets.size() &&
+            cFBw > 50.0f && cFBh > 50.0f) {
+            const Net& zn = board.nets[st.requestZoomNet];
+            int x0 = 1000000000, y0 = 1000000000, x1 = -1000000000, y1 = -1000000000;
+            for (const Pin& p : zn.pins) {
+                x0 = std::min(x0, p.x); y0 = std::min(y0, p.y);
+                x1 = std::max(x1, p.x); y1 = std::max(y1, p.y);
+            }
+            for (const GridPt& c : zn.route) {
+                x0 = std::min(x0, c.x); y0 = std::min(y0, c.y);
+                x1 = std::max(x1, c.x); y1 = std::max(y1, c.y);
+            }
+            if (x1 >= x0) {
+                const float margin = 24.0f;
+                const float bw = (float)(x1 - x0 + 1);
+                const float bh = (float)(y1 - y0 + 1);
+                float z = std::min((cFBw - 2 * margin) / bw, (cFBh - 2 * margin) / bh);
+                if (z < 0.5f) z = 0.5f;
+                cam.zoom = z;
+                cam.panX = cFBw * 0.5f - (x0 + x1 + 1) * 0.5f * z;
+                cam.panY = cFBh * 0.5f - (y0 + y1 + 1) * 0.5f * z;
+            }
+            st.requestZoomNet = -1;
         }
 
         const float mx = io.MousePos.x * sxScale - cFBx;

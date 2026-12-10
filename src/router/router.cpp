@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <queue>
+#include <string>
 
 namespace sr {
 namespace {
@@ -260,6 +261,23 @@ RouteStats Router::route(Board& b) {
     }
     st.ms = std::chrono::duration<double, std::milli>(clock::now() - t0).count();
     lastUsage_ = std::move(usage);
+
+    // Laporan per-net: net tanpa rute atau yang selnya masih dipakai bersama.
+    st.failures.clear();
+    for (int n = 0; n < nNets; ++n) {
+        const Net& net = b.nets[n];
+        if (net.pins.size() < 2) continue;
+        const bool hasRoute = net.routed || (net.locked && !net.route.empty());
+        if (!hasRoute) {
+            if (!net.locked) st.failures.push_back({n, "tidak ada jalur (terblokir)"});
+            continue;
+        }
+        int bad = 0;
+        for (const GridPt& c : net.route)
+            if (lastUsage_[id(c.x, c.y, c.l)] > 1) ++bad;
+        if (bad > 0)
+            st.failures.push_back({n, "masih bentrok di " + std::to_string(bad) + " sel"});
+    }
     return st;
 }
 

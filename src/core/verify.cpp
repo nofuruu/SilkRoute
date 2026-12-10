@@ -15,13 +15,15 @@ VerifyResult verify(const Board& b) {
             int& o = occ[id(c.x, c.y, c.l)];
             if (o >= 0 && o != (int)n) {
                 return {false, "tabrakan di (" + std::to_string(c.x) + "," +
-                            std::to_string(c.y) + ",L" + std::to_string(c.l) + ")"};
+                            std::to_string(c.y) + ",L" + std::to_string(c.l) + ")",
+                        o};
             }
             o = (int)n;
         }
     }
 
-    for (const auto& net : b.nets) {
+    for (size_t ni = 0; ni < b.nets.size(); ++ni) {
+        const Net& net = b.nets[ni];
         // Net dengan <2 pin tidak perlu dihubungkan (mis. TestPoint tunggal).
         // Router sudah menandainya routed; jangan gagalkan verify karenanya.
         if (net.pins.size() < 2) continue;
@@ -29,7 +31,7 @@ VerifyResult verify(const Board& b) {
         std::set<int> cells;
         for (const auto& c : net.route) cells.insert(id(c.x, c.y, c.l));
         if (cells.empty()) {
-            return {false, "net " + net.name + " tidak memiliki sel"};
+            return {false, "net " + net.name + " tidak memiliki sel", (int)ni};
         }
 
         std::set<int> vis;
@@ -56,12 +58,12 @@ VerifyResult verify(const Board& b) {
             }
         }
         if (vis.size() != cells.size()) {
-            return {false, "net " + net.name + " tidak terhubung"};
+            return {false, "net " + net.name + " tidak terhubung", (int)ni};
         }
         // Pad diasumsikan through-hole: cukup cek keberadaan di layer 0.
         for (const auto& p : net.pins) {
             if (!cells.count(id(p.x, p.y, 0))) {
-                return {false, "pin net " + net.name + " tidak terjangkau"};
+                return {false, "pin net " + net.name + " tidak terjangkau", (int)ni};
             }
         }
     }
