@@ -596,7 +596,12 @@ int main(int argc, char** argv) {
                     st.toastKind = 1;
                     st.toastUntil = st.now + 2.5;
                 } else {
-                    st.toastMsg = "Tidak bisa menempatkan komponen di sini";
+                    const Component attempted = makeComponent(
+                        (ComponentKind)st.placeKind, cx, cy, st.placeRotation, "?");
+                    const std::string ref = componentOverlapRef(board, attempted);
+                    st.toastMsg = ref.empty()
+                                      ? "Tidak bisa menempatkan komponen di sini"
+                                      : "Tumpang tindih dengan " + ref;
                     st.toastKind = 2;
                     st.toastUntil = st.now + 2.5;
                 }
@@ -753,7 +758,13 @@ int main(int argc, char** argv) {
                     applyBoard(board);
                     st.boardDirty = true;
                 } else {
-                    st.toastMsg = "Posisi komponen tidak valid";
+                    Component moved = c;
+                    moved.x = nx;
+                    moved.y = ny;
+                    const std::string ref = componentOverlapRef(board, moved, dragComp);
+                    st.toastMsg = ref.empty()
+                                      ? "Posisi komponen tidak valid"
+                                      : "Tumpang tindih dengan " + ref;
                     st.toastKind = 2;
                     st.toastUntil = st.now + 2.5;
                 }
@@ -1425,7 +1436,13 @@ int main(int argc, char** argv) {
                     st.toastKind = 1;
                     st.toastUntil = st.now + 1.8;
                 } else {
-                    st.toastMsg = "Rotasi tidak valid (keluar board/tabrakan)";
+                    Component rotated = board.components[st.selectedComponent];
+                    rotated.rotation = next;
+                    const std::string ref =
+                        componentOverlapRef(board, rotated, st.selectedComponent);
+                    st.toastMsg = ref.empty()
+                                      ? "Rotasi tidak valid (keluar board/tabrakan)"
+                                      : "Tumpang tindih dengan " + ref;
                     st.toastKind = 2;
                     st.toastUntil = st.now + 2.5;
                 }
@@ -1620,13 +1637,17 @@ int main(int argc, char** argv) {
                                                 st.hoverCellY, st.placeRotation, "?");
                 int gx0, gy0, gx1, gy1;
                 componentBodyRect(ghost, gx0, gy0, gx1, gy1);
+                const bool ghostOk = placementOkNew(board, ghost);
+                const float gr = ghostOk ? 1.00f : 0.95f;
+                const float gg = ghostOk ? 0.82f : 0.35f;
+                const float gb = ghostOk ? 0.35f : 0.35f;
                 overlay.addRect((float)gx0, (float)gy0, (float)gx1, (float)gy1,
-                                2.0f / cam.zoom, 1.0f, 0.82f, 0.35f, 0.9f);
+                                2.0f / cam.zoom, gr, gg, gb, 0.9f);
                 for (int i = 0; i < componentPinCount(ghost); ++i) {
                     const GridPt p = componentPinWorld(ghost, i);
                     overlay.addRectFilled((float)p.x + 0.15f, (float)p.y + 0.15f,
                                           (float)p.x + 0.85f, (float)p.y + 0.85f,
-                                          1.0f, 0.82f, 0.35f, 0.55f);
+                                          gr, gg, gb, 0.55f);
                 }
             }
             overlay.flush();

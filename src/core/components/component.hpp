@@ -154,6 +154,37 @@ inline bool componentFitsBoard(const Board& b, const Component& c) {
     return x0 >= 0 && y0 >= 0 && x1 <= b.w && y1 <= b.h;
 }
 
+// True bila badan komponen c beririsan dengan badan komponen lain, atau salah
+// satu pin c jatuh tepat di sel pin komponen lain. Sentuhan tepi saja bukan
+// tumpang tindih. ignoreIndex dipakai saat memindahkan/memutar komponen sendiri.
+inline std::string componentOverlapRef(const Board& b, const Component& c,
+                                       int ignoreIndex = -1) {
+    int x0, y0, x1, y1;
+    componentBodyRect(c, x0, y0, x1, y1);
+
+    std::vector<GridPt> pins;
+    for (int i = 0; i < componentPinCount(c); ++i)
+        pins.push_back(componentPinWorld(c, i));
+
+    for (int j = 0; j < (int)b.components.size(); ++j) {
+        if (j == ignoreIndex) continue;
+        const Component& o = b.components[j];
+        int ox0, oy0, ox1, oy1;
+        componentBodyRect(o, ox0, oy0, ox1, oy1);
+        if (x0 < ox1 && x1 > ox0 && y0 < oy1 && y1 > oy0) return o.ref;
+        for (int k = 0; k < componentPinCount(o); ++k) {
+            const GridPt q = componentPinWorld(o, k);
+            for (const GridPt& p : pins)
+                if (p.x == q.x && p.y == q.y) return o.ref;
+        }
+    }
+    return {};
+}
+
+inline bool componentOverlaps(const Board& b, const Component& c, int ignoreIndex = -1) {
+    return !componentOverlapRef(b, c, ignoreIndex).empty();
+}
+
 inline int addComponentToBoard(Board& b, const Component& c) {
     Component copy = c;
     if (copy.id == 0) {

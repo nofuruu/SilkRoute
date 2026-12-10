@@ -37,6 +37,7 @@ protected:
 
 inline bool placementOkNew(const Board& b, const Component& c) {
     if (!componentFitsBoard(b, c)) return false;
+    if (componentOverlaps(b, c)) return false;
     for (int i = 0; i < componentPinCount(c); ++i) {
         const GridPt p = componentPinWorld(c, i);
         if (pointBlockedByPin(b, p.x, p.y)) return false;
@@ -47,6 +48,7 @@ inline bool placementOkNew(const Board& b, const Component& c) {
 inline bool placementOkExceptSelf(const Board& b, const Component& c, int selfIdx) {
     if (!componentFitsBoard(b, c)) return false;
     if (selfIdx < 0 || selfIdx >= (int)b.components.size()) return false;
+    if (componentOverlaps(b, c, selfIdx)) return false;
     const Component& self = b.components[selfIdx];
     std::vector<std::pair<int, int>> oldPins;
     for (int i = 0; i < componentPinCount(self); ++i) {

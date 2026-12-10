@@ -1163,3 +1163,53 @@ TEST_CASE("T3 verify melaporkan indeks net yang gagal", "[verify][t3]") {
     REQUIRE(!vr.ok);
     REQUIRE(vr.netIndex >= 0);
 }
+
+TEST_CASE("T4 komponen: sentuhan tepi bukan tumpang tindih", "[components][t4][overlap]") {
+    Board b;
+    b.w = 30;
+    b.h = 20;
+    addComponentToBoard(b, makeComponent(ComponentKind::Lcd, 2, 2, 0, "U1"));
+
+    Component touch = makeComponent(ComponentKind::Lcd, 10, 2, 0, "U2");
+    REQUIRE(!componentOverlaps(b, touch));
+    REQUIRE(!componentOverlaps(b, touch, 0));
+}
+
+TEST_CASE("T4 komponen: badan beririsan satu sel terdeteksi", "[components][t4][overlap]") {
+    Board b;
+    b.w = 30;
+    b.h = 20;
+    addComponentToBoard(b, makeComponent(ComponentKind::Lcd, 2, 2, 0, "U1"));
+
+    Component overlap = makeComponent(ComponentKind::Lcd, 9, 2, 0, "U2");
+    REQUIRE(componentOverlaps(b, overlap));
+    REQUIRE(componentOverlapRef(b, overlap) == "U1");
+}
+
+TEST_CASE("T4 komponen: perintah tambah/pindah menolak tumpang tindih",
+          "[components][t4][overlap]") {
+    Board b;
+    b.w = 30;
+    b.h = 20;
+    addComponentToBoard(b, makeComponent(ComponentKind::Lcd, 2, 2, 0, "U1"));
+
+    CommandStack stack;
+    auto add = std::make_unique<AddComponentCommand>(b, ComponentKind::Lcd, 5, 3, 0, "U2");
+    REQUIRE(!add->valid());
+    REQUIRE(!stack.execute(std::move(add)));
+
+    const int moved = addComponentToBoard(
+        b, makeComponent(ComponentKind::Lcd, 20, 10, 0, "U2"));
+    auto move = std::make_unique<MoveComponentCommand>(b, moved, 5, 3);
+    REQUIRE(!move->valid());
+    REQUIRE(!stack.execute(std::move(move)));
+}
+
+TEST_CASE("T4 template: tidak ada komponen yang bertumpuk", "[templates][t4][overlap]") {
+    for (const TemplateInfo& info : boardTemplates()) {
+        Board b = makeTemplateBoard(info.kind);
+        for (int i = 0; i < (int)b.components.size(); ++i) {
+            REQUIRE(!componentOverlaps(b, b.components[i], i));
+        }
+    }
+}
