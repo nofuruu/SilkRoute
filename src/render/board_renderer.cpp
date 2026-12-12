@@ -2,6 +2,7 @@
 
 #include <glad/gl.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <set>
@@ -179,6 +180,18 @@ void BoardRenderer::setBoard(const Board& b) {
     dirty_ = true;
 }
 
+void BoardRenderer::setSkin(BoardSkin skin) {
+    if (skin == skin_) return;
+    skin_ = skin;
+    dirty_ = true;
+}
+
+void BoardRenderer::setDarkTheme(bool dark) {
+    if (dark == darkTheme_) return;
+    darkTheme_ = dark;
+    dirty_ = true;
+}
+
 void BoardRenderer::setTrackWidth(float w) {
     w = (w < 0.05f) ? 0.05f : (w > 0.80f ? 0.80f : w);
     if (std::fabs(w - trackWidth_) < 1e-4f) return;
@@ -188,7 +201,10 @@ void BoardRenderer::setTrackWidth(float w) {
 
 void BoardRenderer::buildBuffers() {
     const int W = board_.w, H = board_.h, L = board_.layers;
+    const BoardPalette pal = boardPalette(skin_, darkTheme_);
+    const bool pcb = (skin_ == BoardSkin::Pcb);
     std::vector<float> vTop, vBot, vPads, vVias;
+    std::vector<float> topOut, botOut, topCol, botCol;
 
     if (W > 0 && H > 0 && L > 0) {
         auto id = [&](int x, int y, int l) { return l * W * H + y * W + x; };
@@ -200,30 +216,60 @@ void BoardRenderer::buildBuffers() {
         std::set<std::pair<int,int>> padSet;
         for (const auto& net : board_.nets) {
             for (const auto& p : net.pins) {
-                addQuad(vPads, p.x + 0.5f, p.y + 0.5f, 0.36f, 0.36f,
-                        0.83f, 0.69f, 0.22f, 2.0f);
+                const float cx = p.x + 0.5f, cy = p.y + 0.5f;
+                if (pcb)
+                    addQuad(vPads, cx, cy, 0.44f, 0.44f,
+                            pal.hole[0], pal.hole[1], pal.hole[2], 1.0f);
+                addQuad(vPads, cx, cy, 0.36f, 0.36f,
+                        pal.pad[0], pal.pad[1], pal.pad[2], 2.0f);
                 padSet.insert({p.x, p.y});
             }
         }
 
-        // Track per layer: lebar tipis (fraksi sel) supaya terlihat seperti PCB nyata.
+        // Track per layer: outline gelap di bawah, lalu tembaga di atasnya.
+        // Dua lintasan (outline dulu, warna kemudian) mencegah outline sel
+        // berikutnya menutup jalur yang sudah digambar.
         const float tw = trackWidth_;
         const float th = tw * 0.5f;
-        for (int n = 0; n < (int)board_.nets.size(); ++n) {
-            for (const auto& c : board_.nets[n].route) {
-                bool top = (c.l == 0);
-                std::vector<float>& v = top ? vTop : vBot;
-                float r = top ? 0.90f : 0.30f;
-                float g = top ? 0.28f : 0.55f;
-                float b = top ? 0.30f : 1.00f;
-                float cx = c.x + 0.5f, cy = c.y + 0.5f;
-                addQuad(v, cx, cy, th, th, r, g, b, 0.0f);
-                if (c.x + 1 < W && occ[id(c.x + 1, c.y, c.l)] == n)
-                    addSegment(v, cx, cy, c.x + 1.5f, cy, tw, r, g, b);
-                if (c.y + 1 < H && occ[id(c.x, c.y + 1, c.l)] == n)
-                    addSegment(v, cx, cy, cx, c.y + 1.5f, tw, r, g, b);
+        const float ow = std::max(0.030f, tw * 0.22f);
+        const float oth = th + ow * 0.5f;
+        auto emit = [&](bool top, int x, int y, int l, int n) {
+            std::vector<float>& out = top ? topOut : botOut;
+            std::vector<float>& col = top ? topCol : botCol;
+            const float cx = x + 0.5f, cy = y + 0.5f;
+            addQuad(out, cx, cy, oth, oth,
+                    pal.trackOutline[0], pal.trackOutline[1], pal.trackOutline[2], 1.0f);
+            addQuad(col, cx, cy, th, th,
+                    top ? pal.trackTop[0] : pal.trackBottom[0],
+                    top ? pal.trackTop[1] : pal.trackBottom[1],
+                    top ? pal.trackTop[2] : pal.trackBottom[2], 1.0f);
+            if (x + 1 < W && occ[id(x + 1, y, l)] == n) {
+                addSegment(out, cx, cy, x + 1.5f, cy, tw + ow,
+                           pal.trackOutline[0], pal.trackOutline[1], pal.trackOutline[2]);
+                addSegment(col, cx, cy, x + 1.5f, cy, tw,
+                           top ? pal.trackTop[0] : pal.trackBottom[0],
+                           top ? pal.trackTop[1] : pal.trackBottom[1],
+                           top ? pal.trackTop[2] : pal.trackBottom[2]);
             }
+            if (y + 1 < H && occ[id(x, y + 1, l)] == n) {
+                addSegment(out, cx, cy, cx, y + 1.5f, tw + ow,
+                           pal.trackOutline[0], pal.trackOutline[1], pal.trackOutline[2]);
+                addSegment(col, cx, cy, cx, y + 1.5f, tw,
+                           top ? pal.trackTop[0] : pal.trackBottom[0],
+                           top ? pal.trackTop[1] : pal.trackBottom[1],
+                           top ? pal.trackTop[2] : pal.trackBottom[2]);
+            }
+        };
+
+        for (int n = 0; n < (int)board_.nets.size(); ++n) {
+            for (const auto& c : board_.nets[n].route)
+                emit(c.l == 0, c.x, c.y, c.l, n);
         }
+
+        vTop = std::move(topOut);
+        vTop.insert(vTop.end(), topCol.begin(), topCol.end());
+        vBot = std::move(botOut);
+        vBot.insert(vBot.end(), botCol.begin(), botCol.end());
 
         // Via: annular ring kecil, bukan pad.
         for (int y = 0; y < H; ++y) {
@@ -232,8 +278,10 @@ void BoardRenderer::buildBuffers() {
                 for (int l = 0; l + 1 < L; ++l) {
                     int a = occ[id(x, y, l)], b2 = occ[id(x, y, l + 1)];
                     if (a >= 0 && a == b2) {
-                        addQuad(vVias, x + 0.5f, y + 0.5f, 0.24f, 0.24f,
-                                0.96f, 0.85f, 0.04f, 2.0f);
+                        addQuad(vVias, x + 0.5f, y + 0.5f, 0.27f, 0.27f,
+                                pal.hole[0], pal.hole[1], pal.hole[2], 1.0f);
+                        addQuad(vVias, x + 0.5f, y + 0.5f, 0.21f, 0.21f,
+                                pal.via[0], pal.via[1], pal.via[2], 2.0f);
                         break;
                     }
                 }

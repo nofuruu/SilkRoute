@@ -1,9 +1,20 @@
 #include "ui/theme.hpp"
 
+#include <filesystem>
 #include <fstream>
 #include <string>
+#include <vector>
 
 #include <imgui.h>
+
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
 
 #ifndef SILKROUTE_ASSET_DIR
 #define SILKROUTE_ASSET_DIR "assets"
@@ -17,8 +28,49 @@ bool fileExists(const std::string& path) {
     return f.good();
 }
 
+std::filesystem::path executableDir() {
+#if defined(_WIN32)
+    char buf[MAX_PATH] = {};
+    const DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
+    if (n > 0 && n < MAX_PATH)
+        return std::filesystem::path(buf).parent_path();
+#elif defined(__APPLE__)
+    uint32_t size = 0;
+    _NSGetExecutablePath(nullptr, &size);
+    std::string buf(size, '\0');
+    if (_NSGetExecutablePath(buf.data(), &size) == 0)
+        return std::filesystem::path(buf).parent_path();
+#else
+    std::error_code ec;
+    const auto self = std::filesystem::read_symlink("/proc/self/exe", ec);
+    if (!ec) return self.parent_path();
+#endif
+    return {};
+}
+
+const std::string& assetRoot() {
+    static const std::string root = [] {
+        std::vector<std::filesystem::path> candidates;
+        const auto exe = executableDir();
+        if (!exe.empty()) {
+            candidates.push_back(exe / "assets");
+            candidates.push_back(exe.parent_path() / "assets");
+        }
+        candidates.push_back(std::filesystem::path(SILKROUTE_ASSET_DIR));
+        std::error_code ec;
+        const auto cwd = std::filesystem::current_path(ec);
+        if (!ec) candidates.push_back(cwd / "assets");
+        for (const auto& c : candidates) {
+            if (fileExists((c / "fonts" / "DejaVuSans.ttf").string()))
+                return c.string();
+        }
+        return std::string(SILKROUTE_ASSET_DIR);
+    }();
+    return root;
+}
+
 std::string assetPath(const char* rel) {
-    return std::string(SILKROUTE_ASSET_DIR) + "/" + rel;
+    return assetRoot() + "/" + rel;
 }
 
 } // namespace

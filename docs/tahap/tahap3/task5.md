@@ -1,6 +1,6 @@
 # Tahap3 · Task5: Laporan perbandingan
 
-STATUS: TODO
+STATUS: DONE
 
 ## Tujuan
 Satu laporan jujur yang membandingkan: baseline awal, setelah perbaikan tahap 1, dan setelah tuning/ML tahap 3.

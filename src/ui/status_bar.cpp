@@ -95,6 +95,7 @@ void drawStatusBar(UiState& st, const char* selectedNetName) {
     item("Zoom", zoom);
     item("Net", selectedNetName ? selectedNetName : "-");
     item("Tool", toolShort(st.tool));
+    item("View", boardSkinName(st.skin));
     item("Routed", routed);
     item("Status", statusShort(st.status), false);
 

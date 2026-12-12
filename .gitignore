@@ -1,7 +1,10 @@
 # Build & artefak runtime
 build/
 build_gui/
+build_win64/
+dist/
 *.svg
+!assets/icon.svg
 *.ppm
 imgui.ini
 benchmark_results.csv
@@ -11,3 +14,6 @@ __pycache__/
 *.pyc
 .venv/
 ml_training/data/
+
+# Dokumentasi Markdown (diabaikan; file yang sudah ter-track tetap ter-track)
+*.md

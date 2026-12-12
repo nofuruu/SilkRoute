@@ -5,11 +5,11 @@
 
 namespace sr {
 
-Board makeRandomBoard(int w, int h, int nNets, unsigned seed) {
+Board makeRandomBoard(int w, int h, int nNets, unsigned seed, int layers) {
     Board b;
     b.w = w;
     b.h = h;
-    b.layers = 2;
+    b.layers = layers > 0 ? layers : 2;
     std::mt19937 rng(seed);
     std::set<std::pair<int,int>> used;
     auto pick = [&]() {

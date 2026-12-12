@@ -163,7 +163,37 @@ void drawBoardPanel(UiState& st, Board& board) {
         ImGui::TextWrapped("Klik komponen di kanvas atau pilih baris di tab Placed.");
     }
 
-    section("Layers");
+    section("Tampilan");
+    {
+        const ImVec4 accent = ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
+        const ImVec4 darkText(0.09f, 0.09f, 0.09f, 1.0f);
+        const float gap = ImGui::GetStyle().ItemSpacing.x;
+        const float bw = (ImGui::GetContentRegionAvail().x - gap) * 0.5f;
+        auto viewButton = [&](BoardSkin skin, const char* label, const char* tip) {
+            const bool active = (st.skin == skin);
+            if (active) {
+                ImGui::PushStyleColor(ImGuiCol_Button, accent);
+                ImGui::PushStyleColor(ImGuiCol_ButtonHovered, accent);
+                ImGui::PushStyleColor(ImGuiCol_ButtonActive, accent);
+                ImGui::PushStyleColor(ImGuiCol_Text, st.darkTheme ? darkText
+                                                                  : ImVec4(1, 1, 1, 1));
+            }
+            const bool clicked = ImGui::Button(label, ImVec2(bw, 24.0f));
+            if (active) ImGui::PopStyleColor(4);
+            ImGui::SetItemTooltip("%s", tip);
+            if (clicked) st.skin = skin;
+            return clicked;
+        };
+        viewButton(BoardSkin::Protoboard, "Protoboard",
+                   "Tampilan editor; warna mengikuti tema terang/gelap");
+        ImGui::SameLine();
+        viewButton(BoardSkin::Pcb, "PCB hijau",
+                   "Tampilan papan PCB: solder mask hijau + silkscreen putih");
+    }
+    ImGui::Checkbox("Grid", &st.showGrid);
+    ImGui::SetItemTooltip("Tampilkan grid koordinat di atas board.");
+    ImGui::Spacing();
+    ImGui::TextDisabled("Layers");
     layerRow("top", ImVec4(0.78f, 0.32f, 0.27f, 1.0f), "Top",
              &st.showTop, &st.topOpacity, "Tampilkan layer top (1)");
     layerRow("bottom", ImVec4(0.32f, 0.55f, 0.82f, 1.0f), "Bottom",

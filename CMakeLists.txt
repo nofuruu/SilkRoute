@@ -12,6 +12,8 @@ endif()
 
 # Opsi: bangun GUI (Dear ImGui + GLFW + OpenGL 3.3). Default ON.
 option(SILKROUTE_BUILD_GUI "Bangun target GUI (ImGui + GLFW + OpenGL)" ON)
+# Opsi: bangun unit test (Catch2). Dimatikan untuk cross-build installer.
+option(SILKROUTE_BUILD_TESTS "Bangun unit test Catch2" ON)
 
 # Library inti: TANPA dependensi GUI (bisa dipakai headless untuk benchmark / training ML)
 add_library(silkroute_core
@@ -68,21 +70,23 @@ target_link_libraries(silkroute_cli PRIVATE silkroute_core)
 
 # Unit tests (Catch2 via FetchContent) + ctest
 include(FetchContent)
-FetchContent_Declare(
-  Catch2
-  GIT_REPOSITORY https://github.com/catchorg/Catch2.git
-  GIT_TAG v3.5.3
-)
-FetchContent_MakeAvailable(Catch2)
+if(SILKROUTE_BUILD_TESTS)
+  FetchContent_Declare(
+    Catch2
+    GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+    GIT_TAG v3.5.3
+  )
+  FetchContent_MakeAvailable(Catch2)
 
-add_executable(silkroute_tests
-  tests/test_verify.cpp
-)
-target_link_libraries(silkroute_tests PRIVATE Catch2::Catch2WithMain silkroute_core silkroute_ml)
-target_include_directories(silkroute_tests PRIVATE src)
+  add_executable(silkroute_tests
+    tests/test_verify.cpp
+  )
+  target_link_libraries(silkroute_tests PRIVATE Catch2::Catch2WithMain silkroute_core silkroute_ml)
+  target_include_directories(silkroute_tests PRIVATE src)
 
-include(CTest)
-add_test(NAME silkroute_tests COMMAND silkroute_tests)
+  include(CTest)
+  add_test(NAME silkroute_tests COMMAND silkroute_tests)
+endif()
 
 # === Target GUI (hanya jika SILKROUTE_BUILD_GUI=ON) ===
 if(SILKROUTE_BUILD_GUI)
@@ -104,6 +108,7 @@ if(SILKROUTE_BUILD_GUI)
   set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
   set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
   set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+  set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
   FetchContent_MakeAvailable(glfw)
 
   # glad (OpenGL loader) — pakai subdir cmake yang menyediakan glad_add_library
@@ -128,6 +133,7 @@ if(SILKROUTE_BUILD_GUI)
     src/ui/theme.cpp
     src/render/renderer.cpp
     src/render/board_renderer.cpp
+    src/render/component_renderer.cpp
     src/render/overlay_renderer.cpp
     ${imgui_SOURCE_DIR}/imgui.cpp
     ${imgui_SOURCE_DIR}/imgui_demo.cpp
@@ -147,8 +153,19 @@ if(SILKROUTE_BUILD_GUI)
   target_compile_definitions(silkroute_gui PRIVATE SILKROUTE_ASSET_DIR="${CMAKE_SOURCE_DIR}/assets")
   target_compile_options(silkroute_gui PRIVATE -Wall -Wextra -O2)
 
-  # Tampilkan jendela di atas konsol (Windows)
+  # Windows GUI subsystem: tidak memunculkan jendela konsol + ikon/versi exe.
   if(WIN32)
-    target_compile_options(silkroute_gui PRIVATE -mwindows)
+    target_link_options(silkroute_gui PRIVATE -mwindows)
+    target_sources(silkroute_gui PRIVATE assets/win_resource.rc)
   endif()
+  # Installer Windows harus mandiri: tautkan runtime MinGW secara statis.
+  if(MINGW)
+    target_link_options(silkroute_gui PRIVATE
+      -static -static-libgcc -static-libstdc++)
+  endif()
+
+  install(TARGETS silkroute_gui RUNTIME DESTINATION .)
+  install(DIRECTORY assets/fonts DESTINATION assets)
+  install(FILES assets/icon.ico README.md DESTINATION .)
+  install(FILES docs/DEMO.md docs/ML.md DESTINATION docs)
 endif()

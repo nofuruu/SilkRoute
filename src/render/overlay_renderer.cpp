@@ -132,6 +132,43 @@ void OverlayRenderer::addRectFilled(float x0, float y0, float x1, float y1,
     }
 }
 
+void OverlayRenderer::addCircleFilled(float cx, float cy, float radius,
+                                      float r, float g, float b, float a,
+                                      int segments) {
+    if (segments < 3) segments = 3;
+    for (int i = 0; i < segments; ++i) {
+        const float a0 = 6.2831853f * (float)i / (float)segments;
+        const float a1 = 6.2831853f * (float)(i + 1) / (float)segments;
+        push(cx, cy, r, g, b, a);
+        push(cx + std::cos(a0) * radius, cy + std::sin(a0) * radius, r, g, b, a);
+        push(cx + std::cos(a1) * radius, cy + std::sin(a1) * radius, r, g, b, a);
+    }
+}
+
+void OverlayRenderer::addCircle(float cx, float cy, float radius, float width,
+                                float r, float g, float b, float a, int segments) {
+    if (segments < 3) segments = 3;
+    const float hw = width * 0.5f;
+    const float ro = radius + hw;
+    const float ri = radius - hw;
+    for (int i = 0; i < segments; ++i) {
+        const float a0 = 6.2831853f * (float)i / (float)segments;
+        const float a1 = 6.2831853f * (float)(i + 1) / (float)segments;
+        const float c0 = std::cos(a0), s0 = std::sin(a0);
+        const float c1 = std::cos(a1), s1 = std::sin(a1);
+        const float x0 = cx + c0 * ro, y0 = cy + s0 * ro;
+        const float x1 = cx + c1 * ro, y1 = cy + s1 * ro;
+        const float x2 = cx + c1 * ri, y2 = cy + s1 * ri;
+        const float x3 = cx + c0 * ri, y3 = cy + s0 * ri;
+        push(x0, y0, r, g, b, a);
+        push(x1, y1, r, g, b, a);
+        push(x2, y2, r, g, b, a);
+        push(x0, y0, r, g, b, a);
+        push(x2, y2, r, g, b, a);
+        push(x3, y3, r, g, b, a);
+    }
+}
+
 void OverlayRenderer::flush() {
     count_ = (int)(verts_.size() / kStride);
     if (count_ == 0) return;

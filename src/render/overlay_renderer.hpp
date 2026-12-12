@@ -19,6 +19,10 @@ public:
                  float r, float g, float b, float a);
     void addRectFilled(float x0, float y0, float x1, float y1,
                        float r, float g, float b, float a);
+    void addCircleFilled(float cx, float cy, float radius,
+                         float r, float g, float b, float a, int segments = 28);
+    void addCircle(float cx, float cy, float radius, float width,
+                   float r, float g, float b, float a, int segments = 28);
 
     // Kirim isi batch ke GPU lalu gambar.
     void flush();

@@ -2,7 +2,9 @@
 
 CAD PCB + auto-router desktop yang ringan. Jalur tembaga dirutekan di grid
 dengan **A\* + PathFinder** (negosiasi kongesti), lalu selalu diverifikasi
-ulang. ML (Python/Optuna) hanya membimbing tuning parameter router.
+ulang. ML (Python/Optuna/ONNX) hanya membimbing router — tuning parameter atau
+bias biaya — dan tidak pernah menggantikan `verify()`. Narasi lengkap:
+`docs/ML.md`.
 
 C++17 + CMake. GUI memakai Dear ImGui, GLFW, dan OpenGL 3.3.
 
@@ -31,6 +33,27 @@ compiler C++17, dan driver OpenGL.
 Build pertama memerlukan internet untuk mengunduh dependensi CMake. Setelah
 itu build bisa offline.
 
+### Installer Windows (tanpa build sendiri)
+
+Unduh `Silkroute-0.5.0-win64-setup.zip`, ekstrak, lalu jalankan
+`Silkroute-Setup-0.5.0-win64.exe`. Installer membutuhkan Windows 10/11 64-bit
+dan tidak memerlukan MinGW, CMake, atau runtime tambahan.
+
+Installer belum ditandatangani secara digital, jadi Windows SmartScreen bisa
+menampilkan peringatan; pilih "More info" lalu "Run anyway" bila kamu
+mempercayai sumber ZIP-nya.
+
+Untuk membangun installer dari Linux (cross-compile MinGW-w64 + NSIS):
+
+```sh
+MINGW_BIN=/path/mingw64/bin MAKENSIS=/path/makensis.exe \
+  ./packaging/windows/build_installer.sh
+```
+
+Hasilnya ada di `dist/Silkroute-Setup-0.5.0-win64.exe` dan
+`dist/Silkroute-0.5.0-win64-setup.zip`. ZIP juga memuat `SHA256SUMS.txt` untuk
+memeriksa integritas installer.
+
 Tidak butuh GUI? Build headless:
 
 ```sh
@@ -50,6 +73,9 @@ Tidak butuh GUI? Build headless:
 - Route otomatis (Cepat/Seimbang/Optimal), manual routing, undo/redo.
 - Tampilan PCB nyata: jalur tipis (slider lebar), pad/via annular ring, label
   net + pin, ratline koneksi belum dirutekan.
+- Dua mode tampilan: **Protoboard** (mengikuti tema terang/gelap) dan **PCB
+  hijau** (solder mask hijau, silkscreen putih, mounting hole). Grid bisa
+  dimatikan dari panel Tampilan atau menu View.
 - Klik jalur untuk memilih net; hapus jalur salah atau rute manual ulang dari
   tab Nets.
 - Manual route ke pin beda net menawarkan sambung net: pin tujuan dipindah ke
@@ -62,11 +88,12 @@ Tidak butuh GUI? Build headless:
 - Belum ada DRC; lebar jalur dan clearance hanya visual. `verify()` memeriksa
   tabrakan sel grid dan konektivitas, bukan aturan manufaktur.
 - Pad model through-hole (menempati semua layer); belum ada pad SMD.
-- Hanya dua layer.
+- Default 2 layer; CLI/generator bisa lebih lewat `--layers N` (benchmark
+  `large` memakai 4 layer). Template GUI masih 2 layer.
 - Enam jenis komponen: resistor, kapasitor, LED, LCD, header, test point.
 - Ekspor SVG saja, belum Gerber.
-- Board `large` (100×70, 150 net) melebihi kapasitas router saat ini (lihat
-  bagian hasil router).
+- Board `large` (100×70, 150 net) butuh 4 layer; pada 2 layer board ini
+  over-capacity (lihat bagian hasil router).
 
 ## Perintah
 
@@ -83,30 +110,33 @@ Tidak butuh GUI? Build headless:
 ```
 
 Pilihan GUI: `--template "Demo PCB"`, `--welcome`, `--autoroute`,
-`--frames N`, `--shot out.ppm`, `--selftest-ui`, `--selftest-nav`.
+`--frames N`, `--shot out.ppm`, `--selftest-ui`, `--selftest-nav`,
+`--skin protoboard|pcb`, `--grid`/`--no-grid`, `--light`/`--dark`.
 
 ## Hasil router (default)
 
-| Benchmark | Grid | Net | overuse | verify |
-|---|---|---|---|---|
-| small | 60x40 | 40 | 0 | LULUS |
-| mid-a | 60x40 | 60 | 0 | LULUS |
-| mid-b | 60x40 | 60 | 0 | LULUS |
-| mid-c | 60x40 | 60 | 0 | LULUS |
-| large | 100x70 | 150 | 414 | GAGAL (diketahui) |
+| Benchmark | Grid | Layer | Net | overuse | verify |
+|---|---|---|---|---|---|
+| small | 60x40 | 2 | 40 | 0 | LULUS |
+| mid-a | 60x40 | 2 | 60 | 0 | LULUS |
+| mid-b | 60x40 | 2 | 60 | 0 | LULUS |
+| mid-c | 60x40 | 2 | 60 | 0 | LULUS |
+| large | 100x70 | 4 | 150 | 0 | LULUS |
 
-Board `large` masih di atas kapasitas router saat ini; angka dilaporkan apa
-adanya. Tuning Optuna tidak diadopsi karena meregresi validasi benchmark —
-lihat `ml_training/TUNING_REPORT.md`.
+Board `large` pada 2 layer masih over-capacity (overuse 414, GAGAL) — itu
+keterbatasan desain board, bukan bug yang disembunyikan. Benchmark baku memakai
+4 layer agar layak (overuse 0, verify LULUS). Tuning Optuna dan prediktor
+kemacetan ML tetap tidak diadopsi karena meregresi validasi `mid-b` — lihat
+`docs/ML.md` dan `ml_training/TUNING_REPORT.md`.
 
 ### Batas kapasitas
 
 Router belum dijamin untuk board sangat besar. Panel Routing menampilkan
 peringatan kuning bila board memiliki lebih dari 80 net multi-pin atau
 `lebar × tinggi × jumlah net` melebihi 500.000. Jika routing berjalan lebih dari
-3 detik, panel menyarankan mode Cepat atau Batal. Benchmark `large`
-(100×70, 150 net) tetap GAGAL dengan overuse 414; ini batas yang diketahui,
-bukan bug yang disembunyikan.
+3 detik, panel menyarankan mode Cepat atau Batal. `large` (100×70, 150 net)
+over-capacity pada 2 layer (overuse 414); pada 4 layer LULUS. Ini batas desain
+yang diketahui, bukan bug yang disembunyikan.
 
 ## Struktur singkat
 

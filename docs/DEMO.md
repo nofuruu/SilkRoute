@@ -22,6 +22,7 @@ pra-demo, dan rencana cadangan bila proyektor/mesin bermasalah.
 |---|---|---|
 | 0:00 | `./run.sh demo` | Membuka template **Demo PCB** (catu daya 5V). |
 | 0:20 | Di panel Routing pilih **Seimbang**, klik **Route** | A*+PathFinder merutekan di grid; progress iterasi/overuse terlihat. Tunggu sampai status selesai dan `verify(): OK`. |
+| 0:35 | Klik **PCB hijau** di panel Tampilan, lalu **Protoboard** | Dua mode visual: solder mask + silkscreen vs papan tema terang/gelap. |
 | 1:20 | Drag komponen (mis. R1) ke posisi baru | Layout berubah; jalur net terkait ikut dilepas. |
 | 1:50 | Klik **Route** lagi | Router menyesuaikan diri dengan posisi baru. |
 | 2:40 | Tab **Nets** → pilih satu net → **Hapus jalur** | Menunjukkan kontrol per-net. |

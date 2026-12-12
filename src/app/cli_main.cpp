@@ -2,7 +2,7 @@
 // Pemakaian:
 //   silkroute_cli [width height nets seed out.svg]      (posisional, lama)
 //   silkroute_cli --w W --h H --nets N --seed S --svg P --json
-//   Tambahan: --params <file.json> --maxIter --viaCost --bendCost --histInc
+//   Tambahan: --params <file.json> --layers --maxIter --viaCost --bendCost --histInc
 //             --presInit --presMult --order <hpwl_desc|hpwl_asc|random>
 //             --mode <cepat|seimbang|optimal>
 #include <cstdio>
@@ -49,7 +49,7 @@ static NetOrder parseOrder(const std::string& v) {
 
 int main(int argc, char** argv) {
     // Default
-    int w = 60, h = 40, nets = 40;
+    int w = 60, h = 40, nets = 40, layers = 2;
     unsigned seed = 1;
     std::string out = "board.svg";
     bool jsonMode = false;
@@ -78,6 +78,7 @@ int main(int argc, char** argv) {
     if (getFlag(argc, argv, "--w", s)) w = std::atoi(s.c_str());
     if (getFlag(argc, argv, "--h", s)) h = std::atoi(s.c_str());
     if (getFlag(argc, argv, "--nets", s)) nets = std::atoi(s.c_str());
+    if (getFlag(argc, argv, "--layers", s)) layers = std::atoi(s.c_str());
     if (getFlag(argc, argv, "--seed", s)) seed = (unsigned)std::atoi(s.c_str());
     if (getFlag(argc, argv, "--maxIter", s)) p.maxIter = std::atoi(s.c_str());
     if (getFlag(argc, argv, "--viaCost", s)) p.viaCost = (float)std::atof(s.c_str());
@@ -95,7 +96,7 @@ int main(int argc, char** argv) {
     // Lewati nilai flag bernama agar tidak salah dibaca sebagai argumen posisional.
     auto takesValue = [](const char* a) {
         static const char* names[] = {
-            "--mode", "--w", "--h", "--nets", "--seed", "--maxIter", "--viaCost",
+            "--mode", "--w", "--h", "--nets", "--layers", "--seed", "--maxIter", "--viaCost",
             "--bendCost", "--histInc", "--presInit", "--presMult", "--order",
             "--orderSeed", "--svg", "--params"};
         for (const char* n : names)
@@ -118,7 +119,7 @@ int main(int argc, char** argv) {
         ++pos;
     }
 
-    Board b = makeRandomBoard(w, h, nets, seed);
+    Board b = makeRandomBoard(w, h, nets, seed, layers);
     Router r(p);
     RouteStats s_ = r.route(b);
     auto vr = verify(b);
@@ -129,13 +130,13 @@ int main(int argc, char** argv) {
         double completion = s_.totalNets > 0 ? (double)s_.routedNets / s_.totalNets * 100.0 : 0.0;
         std::printf("{\"ok\":%s,\"verify\":%s,\"completion\":%.2f,\"routed\":%d,\"total\":%d,"
                     "\"overused\":%d,\"vias\":%d,\"length\":%d,\"iterations\":%d,\"ms\":%.3f,"
-                    "\"w\":%d,\"h\":%d,\"nets\":%d,\"seed\":%u,"
+                    "\"w\":%d,\"h\":%d,\"layers\":%d,\"nets\":%d,\"seed\":%u,"
                     "\"maxIter\":%d,\"viaCost\":%.3f,\"bendCost\":%.3f,\"histInc\":%.3f,"
                     "\"presInit\":%.3f,\"presMult\":%.3f,\"order\":%d,\"orderSeed\":%u",
                     valid ? "true" : "false", vr.ok ? "true" : "false",
                     completion, s_.routedNets, s_.totalNets, s_.overused, s_.vias,
                     s_.length, s_.iterations, s_.ms,
-                    w, h, nets, seed,
+                    w, h, layers, nets, seed,
                     p.maxIter, p.viaCost, p.bendCost, p.histInc,
                     p.presInit, p.presMult, (int)p.order, p.orderSeed);
         std::printf(",\"failures\":[");
@@ -158,8 +159,8 @@ int main(int argc, char** argv) {
         }
         std::printf("}\n");
     } else {
-        std::printf("board %dx%d, %d net | iterasi %d | routed %d/%d | overuse %d | via %d | panjang %d | %.1f ms\n",
-                    w, h, s_.totalNets, s_.iterations, s_.routedNets, s_.totalNets, s_.overused, s_.vias, s_.length, s_.ms);
+        std::printf("board %dx%d %dL, %d net | iterasi %d | routed %d/%d | overuse %d | via %d | panjang %d | %.1f ms\n",
+                    w, h, layers, s_.totalNets, s_.iterations, s_.routedNets, s_.totalNets, s_.overused, s_.vias, s_.length, s_.ms);
         std::printf("verifikasi independen: %s\n", valid ? "LULUS (0 tabrakan, semua net terhubung)" : "GAGAL");
         writeSvg(b, out);
         std::printf("SVG: %s\n", out.c_str());

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect x="8" y="8" width="240" height="240" rx="42" fill="#0b5f38" stroke="#073d24" stroke-width="8"/>
+  <rect x="26" y="26" width="204" height="204" rx="26" fill="none" stroke="#eef3ea" stroke-width="5" opacity="0.9"/>
+  <path d="M62 176 H104 V104 H154 V176 H196" fill="none" stroke="#d9a441" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="62" cy="176" r="15" fill="#e6c05a" stroke="#5a3d0c" stroke-width="4"/>
+  <circle cx="104" cy="104" r="15" fill="#e6c05a" stroke="#5a3d0c" stroke-width="4"/>
+  <circle cx="154" cy="176" r="15" fill="#e6c05a" stroke="#5a3d0c" stroke-width="4"/>
+  <circle cx="196" cy="104" r="15" fill="#e6c05a" stroke="#5a3d0c" stroke-width="4"/>
+  <circle cx="62" cy="176" r="5" fill="#0b5f38"/>
+  <circle cx="104" cy="104" r="5" fill="#0b5f38"/>
+  <circle cx="154" cy="176" r="5" fill="#0b5f38"/>
+  <circle cx="196" cy="104" r="5" fill="#0b5f38"/>
+  <text x="128" y="76" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="38" font-weight="bold" fill="#eef3ea">SR</text>
+</svg>

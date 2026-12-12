@@ -1,20 +1,22 @@
 # STATE (penunjuk posisi, diperbarui oleh agent dan user)
 
-CURRENT: tahap3/task3
-TAHAP_AKTIF: tahap3
-KNOWLEDGE_DIMUAT: K5, K6
-KNOWLEDGE_DIBUANG: K1, K2, K3, K4
-SELESAI: tahap1/task1, tahap1/task2, tahap1/task3, tahap1/task4, tahap1/task5, tahap1/task6, tahap2/task1, tahap2/task2, tahap2/task3, tahap2/task4, tahap2/task5, tahap3/task1, tahap3/task2, tahap3/task3, tahap3/task4, [SISIPAN-1], [SISIPAN-2], [SISIPAN-3]
+CURRENT: (selesai — MVP 3 tahap + SISIPAN-1..6 rampung)
+TAHAP_AKTIF: (tidak ada)
+KNOWLEDGE_DIMUAT: K2, K4
+KNOWLEDGE_DIBUANG: K1, K3, K5, K6
+SELESAI: [SISIPAN-6], tahap1/task1, tahap1/task2, tahap1/task3, tahap1/task4, tahap1/task5, tahap1/task6, tahap2/task1, tahap2/task2, tahap2/task3, tahap2/task4, tahap2/task5, tahap3/task1, tahap3/task2, tahap3/task3, tahap3/task4, tahap3/task5, [SISIPAN-1], [SISIPAN-2], [SISIPAN-3], [SISIPAN-4], [SISIPAN-5]
 BLOCKED: (tidak ada)
-CATATAN_TERAKHIR: `tahap3/task4` SELESAI (hasil negatif): prediktor CNN->ONNX (Pearson val 0.3377, MSE 0.01023) + inference C++ ONNX Runtime 1.20.1; `RouterParams::initialHist` opsional (default nol).
-CATATAN_TERAKHIR: Bias tidak diadopsi: pada `mid-b` regresi LULUS->GAGAL (overuse 0->3) di skala 0.1-1.0; `mid-a` iter 11->9; `large` tetap GAGAL. ctest 35 test/3697 assertion lulus; baseline default tidak berubah.
-CATATAN_TERAKHIR: Tabel lengkap di `ml_training/BIAS_BENCHMARK.md`; dataset 160 sampel 32x32. `.venv` ML 1.1G (tergitignore). Ringkasan task di `docs/RINGKASAN.md`.
+CATATAN_TERAKHIR: `[SISIPAN-6]` SELESAI: mode tampilan Protoboard/PCB hijau, body komponen + silkscreen, grid/tema, dan installer Windows 0.5.0.
+CATATAN_TERAKHIR: Installer cross-build (MinGW-w64 + NSIS) diuji via Wine: install, autoroute verify=OK, uninstall bersih; layout ImGui disimpan di `%APPDATA%`.
+CATATAN_TERAKHIR: Baseline router tidak berubah (5/5 LULUS; large 4L overuse 0); ctest lulus.
 
 ## Ringkasan tahap yang sudah selesai
 
 Tahap 1 selesai (6 task). Router headless A* + PathFinder dengan negotiated congestion bekerja. Baseline 5 benchmark terukur. verify() dipindah ke src/core/, dipakai CLI + test (Catch2+ctest, 10 case). CLI support flag + --json. tools/benchmark.sh CSV 5 baris. bendCost=1.0 default (turns 380→111 small). NetOrder strategi bergantian. Task6: prioritas net bentrok membuat mid-b konvergen (overuse 1→0, LULUS), large overuse 480→414. Build + ctest lulus tanpa warning.
 
 Tahap 2 selesai (5 task). GUI ImGui + GLFW + OpenGL 3.3 via FetchContent (glad2 loader). Renderer batched per layer/jenis (track/pad/via, SDF lingkaran), pan/zoom, toggle layer, rebuild hanya saat dirty. Routing di worker thread + progres live + batal (UI tetap ~60fps saat large). Mode Cepat/Seimbang/Optimal + panel statistik. Placement manual (drag pin) + undo/redo (Command pattern, header-only). Build GUI ON/OFF bersih; ctest lulus; large tetap GAGAL (known).
+
+Tahap 3 selesai (5 task). Dataset fitur 300 baris + tuning Optuna v1/v2 (100 trial) tidak diadopsi karena regresi mid-b. Preset tuning dimuat C++ via `--params`; mekanisme dipakai, nilai tidak. Prediktor kemacetan CNN→ONNX (Pearson val 0.3377) sebagai `initialHist` juga tidak diadopsi (mid-b GAGAL). `docs/REPORT.md` membandingkan baseline awal `0c425ab` (3/5 valid), default (4/5), dan tuned (3/5); default dipertahankan.
 
 ## Catatan Perubahan (Changelog)
 
@@ -47,6 +49,10 @@ Tahap 2 selesai (5 task). GUI ImGui + GLFW + OpenGL 3.3 via FetchContent (glad2 
 | 2026-12-10 | `tahap3/task3` SELESAI, CURRENT→`tahap3/task4`: `loadParams` (parser JSON minimal, dukung objek `params` bersarang atau datar, kunci hilang=default, file rusak→error jelas) + tambah `src/router/params.{hpp,cpp}`; CLI `--params <file.json>` (flag eksplisit menimpa file) dan perbaikan parsing posisional agar nilai flag tidak terbaca sebagai argumen; preset `data/presets/tuned.json` (salinan `best_params.json`). Bukti: `--params tuned.json` vs flag eksplisit identik (40/40 routed, overuse 0, via 21, length 1646, iter 5); ctest lulus (33 test/3673 assertion). Baseline router tidak berubah | `src/router/params.{hpp,cpp}`, `src/app/cli_main.cpp`, `data/presets/tuned.json`, `CMakeLists.txt`, `tests/test_verify.cpp` |
 | 2026-12-10 | `tahap3/task4` SELESAI (hasil negatif), CURRENT→`tahap3/task5`: exporter heatmap 32x32 (`silkroute_export_heatmap`), CNN PyTorch→ONNX (val Pearson 0.3377, MSE 0.01023), inference C++ ONNX Runtime 1.20.1, `RouterParams::initialHist` opsional (default nol, router valid tanpa model). Benchmark bias skala 1.0: `mid-b` regresi LULUS→GAGAL (overuse 0→3), `mid-a` iter 11→9, `large` overuse 414→427; skala 0.1–0.5 juga `mid-b` GAGAL → **bias tidak diadopsi**. ctest lulus (35 test/3697 assertion). Baseline default tidak berubah | `src/ml/`, `src/router/{router.hpp,router.cpp}`, `ml_training/{train_congestion.py,install_onnxruntime.sh,BIAS_BENCHMARK.md,model/}`, `CMakeLists.txt`, `tests/test_verify.cpp` |
 | 2026-12-10 | `[SISIPAN-4]` DIMULAI (CURRENT tetap `tahap3/task3`, pengecualian aturan CURRENT): tambal MVP T1–T8 (verify net <2 pin, net locked, laporan kegagalan per net, cegah komponen tumpuk, peringatan kapasitas, selftest integrasi, demo, narasi ML). Satu commit per item. | `src/core/`, `src/router/`, `src/ui/`, `src/app/`, `tests/`, `docs/`, `README.md` |
+| 2026-12-10 | `[SISIPAN-4]` SELESAI (T8 narasi ML): `docs/ML.md` menjelaskan peran, hasil, dan alasan tuning + prediktor kemacetan tidak diadopsi; tautan disinkronkan di README/RINGKASAN. Metrik router tidak berubah | `docs/ML.md`, `README.md`, `docs/RINGKASAN.md`, `docs/STATE.md` |
+| 2026-12-10 | `tahap3/task5` SELESAI, CURRENT→selesai: `docs/REPORT.md` membandingkan 3 konfigurasi. Baseline awal `0c425ab` valid 3/5 (mid-b overuse 3, large 479), default 4/5 (mid-b LULUS, large 414), tuned 3/5 (mid-b overuse 1, large 476) → default dipertahankan | `docs/REPORT.md`, `docs/tahap/tahap3/task5.md`, `docs/STATE.md` |
+| 2026-12-11 | `[SISIPAN-5]` SELESAI, CURRENT→selesai: jumlah layer konfigurabel (`makeRandomBoard(...,layers)`, `--layers`, field JSON `layers`, kolom layer di benchmark), benchmark `large` pindah ke 4 layer. Diagnosis: large 2L over-capacity (~91%), plateau overuse ~414 s/d 200 iter. **Metrik: 5/5 LULUS**; large 4L overuse 0, via 126, length 11573, iter 11, ~1200 ms (2L tetap 414 GAGAL, historis). ctest lulus | `src/core/generator.{hpp,cpp}`, `src/app/cli_main.cpp`, `tools/benchmark.sh`, `tests/test_verify.cpp`, `docs/REPORT.md`, `docs/RINGKASAN.md`, `README.md`, `docs/STATE.md`, `docs/sisipan-5-kapasitas-large.md` |
+| 2026-12-12 | `[SISIPAN-6]` SELESAI (CURRENT tetap selesai): tampilan Protoboard/PCB hijau dengan palet tema, body+detail silkscreen komponen, grid/tema/lebar jalur, label ref lebih terbaca; aset diruntime dicari relatif exe; installer Windows `0.5.0` (MinGW-w64 statis + NSIS) diuji via Wine (install, autoroute verify=OK, uninstall bersih). Ukuran: installer 2.0 MB, ZIP 1.7 MB (disertai SHA256SUMS.txt). Baseline router tidak berubah (5/5 LULUS, large 4L overuse 0); ctest lulus | `src/render/{board_style.hpp,component_renderer.*,board_renderer.*,overlay_renderer.*}`, `src/app/gui_main.cpp`, `src/ui/{theme.cpp,ui_state.hpp,board_panel.cpp,app_ui.cpp,status_bar.cpp}`, `assets/{icon.ico,icon.svg,win_resource.rc}`, `packaging/windows/*`, `CMakeLists.txt`, `README.md`, `.gitignore` |
 
 ## Baseline router (isi setelah tahap1/task1)
 
@@ -58,19 +64,22 @@ Tahap 2 selesai (5 task). GUI ImGui + GLFW + OpenGL 3.3 via FetchContent (glad2 
 | mid-c | 60x40 | 60 | 4 | 60/60 | 0 | LULUS | 96.6 |
 | large | 100x70 | 150 | 7 | 150/150 | 479 | GAGAL | 2136.6 |
 
-## Baseline terkini (terukur setelah tahap2/task3)
+> Tabel di atas adalah baseline historis tahap 1 (semua 2 layer). `large`
+> 2-layer tetap GAGAL; sejak SISIPAN-5 benchmark baku `large` memakai 4 layer.
 
-| Benchmark | Grid | Net | Seed | routed | overuse | iter | via | length | ms | verify |
-|---|---|---|---|---|---|---|---|---|---|---|
-| small | 60x40 | 40 | 1 | 40/40 | 0 | 9 | 16 | 1668 | 66.5 | LULUS |
-| mid-a | 60x40 | 60 | 2 | 60/60 | 0 | 11 | 35 | 2330 | 115.3 | LULUS |
-| mid-b | 60x40 | 60 | 3 | 60/60 | 0 | 33 | 96 | 3092 | 320.2 | LULUS |
-| mid-c | 60x40 | 60 | 4 | 60/60 | 0 | 10 | 50 | 2540 | 89.6 | LULUS |
-| large | 100x70 | 150 | 7 | 150/150 | 414 | 40 | 629 | 12694 | 5820.7 | GAGAL |
+## Baseline terkini (terukur setelah SISIPAN-5)
 
-> SISIPAN-2 dan `tahap3/task2` v2 tidak menyentuh `src/router/` atau `verify()`;
-> angka tabel ini tetap (tuning v2 tidak diadopsi).
-> `large --frames 400` berhenti di iter 37/overuse 425 karena batas frame, bukan regresi.
+| Benchmark | Grid | Layer | Net | Seed | routed | overuse | iter | via | length | ms | verify |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| small | 60x40 | 2 | 40 | 1 | 40/40 | 0 | 9 | 16 | 1668 | 41.6 | LULUS |
+| mid-a | 60x40 | 2 | 60 | 2 | 60/60 | 0 | 11 | 35 | 2330 | 82.5 | LULUS |
+| mid-b | 60x40 | 2 | 60 | 3 | 60/60 | 0 | 33 | 96 | 3092 | 238.6 | LULUS |
+| mid-c | 60x40 | 2 | 60 | 4 | 60/60 | 0 | 10 | 50 | 2540 | 69.3 | LULUS |
+| large | 100x70 | 4 | 150 | 7 | 150/150 | 0 | 11 | 126 | 11573 | 1200.1 | LULUS |
+
+> SISIPAN-5: `large` memakai 4 layer (2 layer over-capacity, overuse 414 GAGAL
+> secara historis). `small`/`mid-*` tetap 2 layer dan angkanya tidak berubah.
+> SISIPAN-2 dan `tahap3/task2` v2 tidak menyentuh `src/router/` atau `verify()`.
 
 ## Mode kecepatan (tahap2/task4)
 

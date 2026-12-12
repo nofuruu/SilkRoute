@@ -2,6 +2,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cctype>
+#include <cfloat>
 #include <cmath>
 #include <algorithm>
 #include <filesystem>
@@ -46,6 +47,7 @@
 #include "render/renderer.hpp"
 #include "render/camera.hpp"
 #include "render/board_renderer.hpp"
+#include "render/component_renderer.hpp"
 #include "render/overlay_renderer.hpp"
 
 using namespace sr;
@@ -101,6 +103,30 @@ struct BoardIndex {
     }
 };
 
+// Layout ImGui disimpan per-user, bukan di folder instalasi (Program Files
+// biasanya read-only untuk user biasa).
+std::string uiLayoutPath() {
+    namespace fs = std::filesystem;
+    fs::path dir;
+#if defined(_WIN32)
+    if (const char* appdata = std::getenv("APPDATA")) dir = fs::path(appdata) / "Silkroute";
+#elif defined(__APPLE__)
+    if (const char* home = std::getenv("HOME"))
+        dir = fs::path(home) / "Library" / "Application Support" / "Silkroute";
+#else
+    const char* xdg = std::getenv("XDG_CONFIG_HOME");
+    const char* home = std::getenv("HOME");
+    if (xdg && *xdg) dir = fs::path(xdg) / "silkroute";
+    else if (home) dir = fs::path(home) / ".config" / "silkroute";
+#endif
+    if (!dir.empty()) {
+        std::error_code ec;
+        fs::create_directories(dir, ec);
+        if (!ec) return (dir / "imgui.ini").string();
+    }
+    return "imgui.ini";
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -112,6 +138,9 @@ int main(int argc, char** argv) {
     bool selftestNav = false;
     bool forceWelcome = false;
     bool demoAnnotations = false;
+    int skinArg = -1;       // 0 Protoboard, 1 PCB
+    int gridArg = -1;       // 0 off, 1 on
+    int themeArg = -1;      // 0 terang, 1 gelap
     std::string templateArg;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
@@ -124,6 +153,18 @@ int main(int argc, char** argv) {
             templateArg = argv[++i];
         } else if (std::strcmp(argv[i], "--select-net") == 0 && i + 1 < argc) {
             selectNet = std::atoi(argv[++i]);
+        } else if (std::strcmp(argv[i], "--skin") == 0 && i + 1 < argc) {
+            std::string s = argv[++i];
+            for (char& ch : s) ch = (char)std::tolower((unsigned char)ch);
+            skinArg = (s == "pcb" || s == "hijau") ? 1 : 0;
+        } else if (std::strcmp(argv[i], "--no-grid") == 0) {
+            gridArg = 0;
+        } else if (std::strcmp(argv[i], "--grid") == 0) {
+            gridArg = 1;
+        } else if (std::strcmp(argv[i], "--light") == 0) {
+            themeArg = 0;
+        } else if (std::strcmp(argv[i], "--dark") == 0) {
+            themeArg = 1;
         } else if (std::strcmp(argv[i], "--selftest-ui") == 0) {
             selftestUi = true;
         } else if (std::strcmp(argv[i], "--selftest-nav") == 0) {
@@ -166,6 +207,8 @@ int main(int argc, char** argv) {
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
+    static std::string layoutPath = uiLayoutPath();
+    ImGui::GetIO().IniFilename = layoutPath.c_str();
     ImGuiIO& io = ImGui::GetIO();
     (void)io;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
@@ -297,6 +340,9 @@ int main(int argc, char** argv) {
     };
 
     UiState st;
+    if (skinArg >= 0) st.skin = skinArg == 0 ? BoardSkin::Protoboard : BoardSkin::Pcb;
+    if (gridArg >= 0) st.showGrid = gridArg != 0;
+    if (themeArg >= 0) st.darkTheme = themeArg != 0;
     st.boardW = board.w;
     st.boardH = board.h;
     st.netCount = (int)board.nets.size();
@@ -848,35 +894,58 @@ int main(int argc, char** argv) {
                 sdl->AddRect(p0, q0, IM_COL32(255, 220, 120, 220), 0.0f, 0, 1.5f);
         }
 
-        // Label komponen terpilih/hover + nama pin.
+        // Label komponen: semua ref di mode PCB, selected/hover di protoboard.
         {
-            int labelComp = (st.selectedComponent >= 0) ? st.selectedComponent
-                                                        : st.hoverComponent;
-            if (labelComp >= 0 && labelComp < (int)board.components.size()) {
-                const Component& c = board.components[labelComp];
+            const BoardPalette lp = boardPalette(st.skin, st.darkTheme);
+            const bool pcb = (st.skin == BoardSkin::Pcb);
+            const bool showAll = pcb && cam.zoom >= 4.0f &&
+                                 board.components.size() <= 160;
+            ImDrawList* ldl = ImGui::GetForegroundDrawList();
+            ImFont* font = ImGui::GetFont();
+            for (int i = 0; i < (int)board.components.size(); ++i) {
+                const bool emphasize = (i == st.selectedComponent) ||
+                                       (i == st.hoverComponent);
+                if (!showAll && !emphasize) continue;
+                const Component& c = board.components[i];
                 int x0, y0, x1, y1;
                 componentBodyRect(c, x0, y0, x1, y1);
                 ImVec2 s0, s1;
                 cellToScreen(x0, y0, s0, s1);
                 char label[96];
-                std::snprintf(label, sizeof(label), "%s  %s", c.ref.c_str(),
-                              componentKindName(c.kind));
-                ImDrawList* ldl = ImGui::GetForegroundDrawList();
-                ldl->AddText(ImVec2(s0.x, s1.y + 2.0f),
-                             IM_COL32(255, 220, 90, 255), label);
+                if (emphasize)
+                    std::snprintf(label, sizeof(label), "%s  %s", c.ref.c_str(),
+                                  componentKindName(c.kind));
+                else
+                    std::snprintf(label, sizeof(label), "%s", c.ref.c_str());
+                const float fs = std::clamp(cam.zoom * (emphasize ? 0.95f : 0.85f),
+                                            12.0f, emphasize ? 28.0f : 24.0f);
+                ImVec2 tp(s0.x, s0.y - fs - 2.0f);
+                if (tp.y < st.canvasY + 2.0f) tp.y = s1.y + 2.0f;
+                const ImU32 col = emphasize
+                                      ? IM_COL32(255, 220, 90, 255)
+                                      : IM_COL32((int)std::lround(lp.silk[0] * 255.0f),
+                                                 (int)std::lround(lp.silk[1] * 255.0f),
+                                                 (int)std::lround(lp.silk[2] * 255.0f),
+                                                 235);
+                ldl->AddText(font, fs, ImVec2(tp.x + 1.0f, tp.y + 1.0f),
+                             IM_COL32(0, 0, 0, 190), label);
+                ldl->AddText(font, fs, tp, col, label);
                 if (cam.zoom >= 9.0f) {
                     const ComponentSpec& spec = componentSpec(c.kind);
-                    for (int i = 0; i < (int)spec.pins.size(); ++i) {
-                        const char* pn = spec.pins[i].name;
+                    const float pfs = std::clamp(cam.zoom * 0.55f, 10.0f, 18.0f);
+                    for (int k = 0; k < (int)spec.pins.size(); ++k) {
+                        const char* pn = spec.pins[k].name;
                         if (!pn || !pn[0]) continue;
-                        const GridPt p = componentPinWorld(c, i);
+                        const GridPt p = componentPinWorld(c, k);
                         ImVec2 q0, q1;
                         cellToScreen(p.x, p.y, q0, q1);
-                        const float tw = ImGui::CalcTextSize(pn).x;
-                        const ImVec2 tp((q0.x + q1.x) * 0.5f - tw * 0.5f, q0.y - 15.0f);
-                        ldl->AddText(ImVec2(tp.x + 1.0f, tp.y + 1.0f),
-                                     IM_COL32(0, 0, 0, 180), pn);
-                        ldl->AddText(tp, IM_COL32(255, 226, 120, 245), pn);
+                        const ImVec2 tsz = font->CalcTextSizeA(pfs, FLT_MAX, 0.0f, pn);
+                        const ImVec2 pp((q0.x + q1.x) * 0.5f - tsz.x * 0.5f,
+                                        q0.y - pfs - 2.0f);
+                        ldl->AddText(font, pfs, ImVec2(pp.x + 1.0f, pp.y + 1.0f),
+                                     IM_COL32(0, 0, 0, 190), pn);
+                        ldl->AddText(font, pfs, pp,
+                                     IM_COL32(255, 226, 120, 245), pn);
                     }
                 }
             }
@@ -1090,6 +1159,9 @@ int main(int argc, char** argv) {
                     st.requestRotateComponent = true;
             }
             if (ImGui::IsKeyPressed(ImGuiKey_F, false)) st.requestFit = true;
+            if (!io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_B, false))
+                st.skin = (st.skin == BoardSkin::Pcb) ? BoardSkin::Protoboard
+                                                      : BoardSkin::Pcb;
             if (!io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_T, false))
                 st.tool = ToolMode::Text;
             if (!io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_G, false))
@@ -1606,16 +1678,18 @@ int main(int argc, char** argv) {
         int vh = (int)std::lround(cFBh);
         int vy = fh - vTop - vh;
         if (vw > 0 && vh > 0) {
+            const BoardPalette pal = boardPalette(st.skin, st.darkTheme);
+            const bool pcb = (st.skin == BoardSkin::Pcb);
             glEnable(GL_SCISSOR_TEST);
             glViewport(vx, vy, vw, vh);
             glScissor(vx, vy, vw, vh);
-            glClearColor(0.094f, 0.102f, 0.114f, 1.0f); // #181A1D netral
+            glClearColor(pal.workspace[0], pal.workspace[1], pal.workspace[2], 1.0f);
             glClear(GL_COLOR_BUFFER_BIT);
 
             float viewProj[16];
             cam.buildViewProj(viewProj, vw, vh);
+            const float bw = (float)board.w, bh = (float)board.h;
 
-            // Grid dengan LOD + outline board + origin (di belakang board).
             const float wx0 = (0.0f - cam.panX) / cam.zoom;
             const float wx1 = ((float)vw - cam.panX) / cam.zoom;
             const float wy0 = (0.0f - cam.panY) / cam.zoom;
@@ -1627,73 +1701,100 @@ int main(int argc, char** argv) {
             const float lineW = std::max(1.0f / cam.zoom, 0.01f);
             const float fade = std::clamp((cam.zoom - 1.0f) / 4.0f, 0.0f, 1.0f);
 
+            // Substrate + grid, di belakang tembaga.
             overlay.begin(viewProj);
-            for (int i = (int)std::floor(wx0 / step); i <= (int)std::ceil(wx1 / step); ++i) {
-                const float x = (float)i * step;
-                const float a = ((i % 5 == 0) ? 0.10f : 0.040f) * fade;
-                if (a > 0.001f)
-                    overlay.addLine(x, wy0, x, wy1, lineW, 0.62f, 0.66f, 0.72f, a);
+            if (bw > 0.0f && bh > 0.0f) {
+                if (pcb) {
+                    // Border papan + solder mask hijau.
+                    overlay.addRectFilled(-0.42f, -0.42f, bw + 0.42f, bh + 0.42f,
+                                          pal.boardEdge[0], pal.boardEdge[1],
+                                          pal.boardEdge[2], 1.0f);
+                    overlay.addRectFilled(0.0f, 0.0f, bw, bh,
+                                          pal.boardFill[0], pal.boardFill[1],
+                                          pal.boardFill[2], 1.0f);
+                    overlay.addRect(0.10f, 0.10f, bw - 0.10f, bh - 0.10f,
+                                    1.0f / cam.zoom, pal.gridMinor[0],
+                                    pal.gridMinor[1], pal.gridMinor[2], 0.12f);
+                } else {
+                    overlay.addRectFilled(0.0f, 0.0f, bw, bh,
+                                          pal.boardFill[0], pal.boardFill[1],
+                                          pal.boardFill[2], 1.0f);
+                }
             }
-            for (int j = (int)std::floor(wy0 / step); j <= (int)std::ceil(wy1 / step); ++j) {
-                const float y = (float)j * step;
-                const float a = ((j % 5 == 0) ? 0.10f : 0.040f) * fade;
-                if (a > 0.001f)
-                    overlay.addLine(wx0, y, wx1, y, lineW, 0.62f, 0.66f, 0.72f, a);
+
+            if (st.showGrid && bw > 0.0f && bh > 0.0f) {
+                const float gx0 = std::max(wx0, 0.0f), gx1 = std::min(wx1, bw);
+                const float gy0 = std::max(wy0, 0.0f), gy1 = std::min(wy1, bh);
+                const float minorA = (pcb ? 0.030f : 0.040f) * fade;
+                const float majorA = (pcb ? 0.060f : 0.100f) * fade;
+                for (int i = (int)std::floor(gx0 / step);
+                     i <= (int)std::ceil(gx1 / step); ++i) {
+                    const float x = (float)i * step;
+                    if (x < 0.0f || x > bw) continue;
+                    const bool major = (i % 5 == 0);
+                    const float a = major ? majorA : minorA;
+                    if (a <= 0.001f) continue;
+                    const float* gc = major ? pal.gridMajor : pal.gridMinor;
+                    overlay.addLine(x, gy0, x, gy1, lineW, gc[0], gc[1], gc[2], a);
+                }
+                for (int j = (int)std::floor(gy0 / step);
+                     j <= (int)std::ceil(gy1 / step); ++j) {
+                    const float y = (float)j * step;
+                    if (y < 0.0f || y > bh) continue;
+                    const bool major = (j % 5 == 0);
+                    const float a = major ? majorA : minorA;
+                    if (a <= 0.001f) continue;
+                    const float* gc = major ? pal.gridMajor : pal.gridMinor;
+                    overlay.addLine(gx0, y, gx1, y, lineW, gc[0], gc[1], gc[2], a);
+                }
             }
-            overlay.addRect(0.0f, 0.0f, (float)board.w, (float)board.h,
-                            1.6f / cam.zoom, 0.42f, 0.61f, 0.93f, 0.55f);
-            overlay.addLine(-1.0f, 0.0f, 1.0f, 0.0f, lineW, 0.42f, 0.61f, 0.93f, 0.55f);
-            overlay.addLine(0.0f, -1.0f, 0.0f, 1.0f, lineW, 0.42f, 0.61f, 0.93f, 0.55f);
+
+            if (bw > 0.0f && bh > 0.0f) {
+                const float edgeW = (pcb ? 2.2f : 1.6f) / cam.zoom;
+                if (pcb) {
+                    overlay.addRect(0.0f, 0.0f, bw, bh, edgeW,
+                                    pal.silk[0], pal.silk[1], pal.silk[2], 0.85f);
+                    if (bw > 6.0f && bh > 6.0f) {
+                        const float mx[4] = {2.2f, bw - 2.2f, 2.2f, bw - 2.2f};
+                        const float my[4] = {2.2f, 2.2f, bh - 2.2f, bh - 2.2f};
+                        for (int k = 0; k < 4; ++k) {
+                            overlay.addCircleFilled(mx[k], my[k], 0.55f,
+                                                    pal.hole[0], pal.hole[1],
+                                                    pal.hole[2], 1.0f);
+                            overlay.addCircle(mx[k], my[k], 0.40f, 0.15f,
+                                              pal.pad[0], pal.pad[1], pal.pad[2], 0.95f);
+                            overlay.addCircleFilled(mx[k], my[k], 0.24f,
+                                                    pal.hole[0], pal.hole[1],
+                                                    pal.hole[2], 1.0f);
+                        }
+                    }
+                } else {
+                    overlay.addRect(0.0f, 0.0f, bw, bh, edgeW,
+                                    pal.boardEdge[0], pal.boardEdge[1],
+                                    pal.boardEdge[2], 0.85f);
+                }
+                overlay.addLine(-1.0f, 0.0f, 1.0f, 0.0f, lineW,
+                                pal.accent[0], pal.accent[1], pal.accent[2], 0.45f);
+                overlay.addLine(0.0f, -1.0f, 0.0f, 1.0f, lineW,
+                                pal.accent[0], pal.accent[1], pal.accent[2], 0.45f);
+            }
             overlay.flush();
 
+            boardRenderer.setSkin(st.skin);
+            boardRenderer.setDarkTheme(st.darkTheme);
             boardRenderer.setTrackWidth(st.trackWidth);
             boardRenderer.render(viewProj, st.showTop, st.showBottom,
                                  st.topOpacity, st.bottomOpacity);
 
-            // Body komponen: outline + detail sederhana per jenis.
+            // Body komponen + detail silkscreen.
+            ComponentRenderStyle cs;
+            cs.skin = st.skin;
+            cs.darkTheme = st.darkTheme;
+            cs.selected = st.selectedComponent;
+            cs.hovered = st.hoverComponent;
+            cs.zoom = cam.zoom;
             overlay.begin(viewProj);
-            for (int i = 0; i < (int)board.components.size(); ++i) {
-                const Component& c = board.components[i];
-                int x0, y0, x1, y1;
-                componentBodyRect(c, x0, y0, x1, y1);
-                const bool sel = (i == st.selectedComponent);
-                const bool hov = (i == st.hoverComponent);
-                const float r = sel ? 1.00f : 0.62f;
-                const float g = sel ? 0.82f : 0.78f;
-                const float b = sel ? 0.35f : 0.98f;
-                const float a = sel ? 0.95f : (hov ? 0.85f : 0.60f);
-                const float lw = (sel ? 2.4f : 1.5f) / cam.zoom;
-                overlay.addRect((float)x0, (float)y0, (float)x1, (float)y1, lw, r, g, b, a);
-
-                const float cx = (float)(x0 + x1) * 0.5f;
-                const float cy = (float)(y0 + y1) * 0.5f;
-                if (c.kind == ComponentKind::Resistor) {
-                    const float step = (float)(x1 - x0) / 6.0f;
-                    for (int k = 1; k < 6; ++k) {
-                        const float px = (float)x0 + step * (float)k;
-                        const float py = (k % 2 == 0) ? cy - 0.25f : cy + 0.25f;
-                        overlay.addLine(px - step, (k % 2 == 0) ? cy + 0.25f : cy - 0.25f,
-                                        px, py, lw, r, g, b, a);
-                    }
-                } else if (c.kind == ComponentKind::Capacitor) {
-                    overlay.addLine(cx - 0.35f, (float)y0 + 0.15f, cx - 0.35f, (float)y1 - 0.15f,
-                                    lw * 1.4f, r, g, b, a);
-                    overlay.addLine(cx + 0.35f, (float)y0 + 0.15f, cx + 0.35f, (float)y1 - 0.15f,
-                                    lw * 1.4f, r, g, b, a);
-                } else if (c.kind == ComponentKind::Led) {
-                    overlay.addLine((float)x0 + 0.8f, (float)y0 + 0.2f, cx, cy, lw, r, g, b, a);
-                    overlay.addLine(cx, cy, (float)x0 + 0.8f, (float)y1 - 0.2f, lw, r, g, b, a);
-                    overlay.addLine(cx, (float)y0 + 0.2f, cx, (float)y1 - 0.2f, lw, r, g, b, a);
-                } else if (c.kind == ComponentKind::Lcd) {
-                    overlay.addRect((float)x0 + 0.6f, (float)y0 + 0.6f,
-                                    (float)x1 - 0.6f, (float)y1 - 0.6f, lw, r, g, b, a * 0.7f);
-                } else if (c.kind == ComponentKind::Header) {
-                    for (int k = x0; k < x1; ++k)
-                        overlay.addLine((float)k + 0.5f, (float)y0 + 0.15f,
-                                        (float)k + 0.5f, (float)y1 - 0.15f,
-                                        lw * 0.8f, r, g, b, a * 0.6f);
-                }
-            }
+            renderComponentBodies(overlay, shownBoard, cs);
             if (st.tool == ToolMode::Place && overCanvas && st.hoverCellX > -1000000) {
                 Component ghost = makeComponent((ComponentKind)st.placeKind, st.hoverCellX,
                                                 st.hoverCellY, st.placeRotation, "?");
@@ -1755,7 +1856,14 @@ int main(int argc, char** argv) {
                 adl->PushClipRect(ImVec2(st.canvasX, st.canvasY),
                                   ImVec2(st.canvasX + st.canvasW, st.canvasY + st.canvasH),
                                   true);
-                const ImU32 shapeCol = IM_COL32(196, 214, 240, 220);
+                const ImU32 shapeCol =
+                    IM_COL32((int)std::lround(pal.silk[0] * 255.0f),
+                             (int)std::lround(pal.silk[1] * 255.0f),
+                             (int)std::lround(pal.silk[2] * 255.0f), 220);
+                const ImU32 shapeFill =
+                    IM_COL32((int)std::lround(pal.silk[0] * 255.0f),
+                             (int)std::lround(pal.silk[1] * 255.0f),
+                             (int)std::lround(pal.silk[2] * 255.0f), 70);
                 for (const BoardShape& s : board.shapes) {
                     const ImVec2 a = ImVec2((cFBx + cam.panX + s.x0 * cam.zoom) / sxScale,
                                             (cFBy + cam.panY + s.y0 * cam.zoom) / syScale);
@@ -1766,17 +1874,20 @@ int main(int argc, char** argv) {
                     } else if (s.kind == ShapeKind::Circle) {
                         const ImVec2 c((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
                         const float r = std::min(b.x - a.x, b.y - a.y) * 0.5f;
-                        if (s.filled) adl->AddCircleFilled(c, r, IM_COL32(196, 214, 240, 70));
+                        if (s.filled) adl->AddCircleFilled(c, r, shapeFill);
                         else adl->AddCircle(c, r, shapeCol, 0, 1.5f);
                     } else {
-                        if (s.filled) adl->AddRectFilled(a, b, IM_COL32(196, 214, 240, 70));
+                        if (s.filled) adl->AddRectFilled(a, b, shapeFill);
                         else adl->AddRect(a, b, shapeCol, 0.0f, 0, 1.5f);
                     }
                 }
                 for (const BoardText& t : board.texts) {
                     const ImVec2 p((cFBx + cam.panX + t.x * cam.zoom) / sxScale,
                                    (cFBy + cam.panY + t.y * cam.zoom) / syScale);
-                    adl->AddText(p, IM_COL32(230, 235, 245, 230), t.text.c_str());
+                    adl->AddText(p, IM_COL32((int)std::lround(pal.silk[0] * 255.0f),
+                                             (int)std::lround(pal.silk[1] * 255.0f),
+                                             (int)std::lround(pal.silk[2] * 255.0f), 230),
+                                 t.text.c_str());
                 }
                 adl->PopClipRect();
             }

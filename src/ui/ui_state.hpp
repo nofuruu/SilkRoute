@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "core/board.hpp"
+#include "render/board_style.hpp"
 #include "router/router.hpp"
 
 namespace sr {
@@ -126,7 +127,9 @@ struct UiState {
     int welcomeW = 100, welcomeH = 70;
 
     // Tampilan jalur & manajemen wiring
-    float trackWidth = 0.20f;    // lebar visual jalur (fraksi sel grid)
+    BoardSkin skin = BoardSkin::Protoboard; // Protoboard ikut tema; PCB hijau
+    bool showGrid = true;
+    float trackWidth = 0.22f;    // lebar visual jalur (fraksi sel grid)
     bool showNetLabels = true;   // label nama net di kanvas
     bool showRatlines = true;    // garis putus-putus koneksi belum dirutekan
     bool requestClearNetRoute = false;

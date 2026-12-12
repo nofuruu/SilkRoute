@@ -1248,6 +1248,24 @@ TEST_CASE("T5 kapasitas: ambang net multi-pin dan luas x net", "[t5][capacity]")
     REQUIRE(!capacityWarning(wide).empty());
 }
 
+TEST_CASE("generator: parameter layers dihormati, default 2", "[generator][capacity]") {
+    REQUIRE(makeRandomBoard(20, 15, 10, 5).layers == 2);
+    REQUIRE(makeRandomBoard(20, 15, 10, 5, 0).layers == 2);
+    Board four = makeRandomBoard(20, 15, 10, 5, 4);
+    REQUIRE(four.layers == 4);
+}
+
+TEST_CASE("large 4-layer: LULUS dengan overuse 0", "[capacity][large]") {
+    Board b = makeRandomBoard(100, 70, 150, 7, 4);
+    REQUIRE(b.layers == 4);
+    Router r;
+    RouteStats s = r.route(b);
+    REQUIRE(s.routedNets == s.totalNets);
+    REQUIRE(s.overused == 0);
+    REQUIRE(s.ok);
+    REQUIRE(verify(b).ok);
+}
+
 TEST_CASE("T6 integrasi: manual lock bertahan saat auto-route dan save/load",
           "[t6][integration][lock]") {
     Board flow;

@@ -140,6 +140,11 @@ void drawMainMenuBar(UiState& st) {
         ImGui::MenuItem("Panel Inspector", nullptr, &st.showBoard);
         ImGui::MenuItem("Status bar", nullptr, &st.showStatus);
         ImGui::Separator();
+        if (ImGui::MenuItem("PCB hijau", "B", st.skin == BoardSkin::Pcb))
+            st.skin = (st.skin == BoardSkin::Pcb) ? BoardSkin::Protoboard
+                                                  : BoardSkin::Pcb;
+        ImGui::MenuItem("Grid", nullptr, &st.showGrid);
+        ImGui::Separator();
         char label[96];
         std::snprintf(label, sizeof(label), "%s  Zoom to fit", icons::Fit);
         if (ImGui::MenuItem(label, "F")) st.requestFit = true;
