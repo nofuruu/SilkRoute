@@ -5,6 +5,7 @@
 #include <imgui.h>
 
 #include "core/components/component.hpp"
+#include "ui/i18n.hpp"
 #include "ui/icons.hpp"
 
 namespace sr {
@@ -37,12 +38,9 @@ bool toolRow(UiState& st, ToolMode mode, const char* icon, const char* name,
 
 void drawPlaceContext(UiState& st) {
     ImGui::Spacing();
-    ImGui::TextDisabled("Klik kanvas untuk menempatkan.");
-    ImGui::TextDisabled("Rotasi %d deg", st.placeRotation);
+    if (ImGui::Button(tr("Rotate 90°"))) st.placeRotation = (st.placeRotation + 90) % 360;
     ImGui::SameLine();
-    if (ImGui::SmallButton("Putar 90")) st.placeRotation = (st.placeRotation + 90) % 360;
-    ImGui::SameLine();
-    if (ImGui::SmallButton("Esc")) st.tool = ToolMode::Select;
+    if (ImGui::Button("Esc")) st.tool = ToolMode::Select;
 }
 
 void drawManualContext(UiState& st, const Board& board) {
@@ -51,16 +49,16 @@ void drawManualContext(UiState& st, const Board& board) {
         st.manualNet < (int)board.nets.size()) {
         const ImVec4 accent = ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
         ImGui::TextColored(accent, "%s", board.nets[st.manualNet].name.c_str());
-        ImGui::TextDisabled("Layer %s, %d titik",
+        ImGui::TextDisabled("%s · %d",
                             st.manualLayer == 0 ? "Top" : "Bottom",
                             (int)st.manualPoints.size());
-        if (ImGui::Button("Ganti layer (V)", ImVec2(0.0f, 22.0f)))
+        if (ImGui::Button("Layer (V)", ImVec2(0.0f, 22.0f)))
             st.manualLayer = 1 - st.manualLayer;
         ImGui::SameLine();
-        if (ImGui::Button("Batal", ImVec2(0.0f, 22.0f)))
+        if (ImGui::Button(tr("Cancel"), ImVec2(0.0f, 22.0f)))
             st.requestManualCancel = true;
     } else {
-        ImGui::TextDisabled("Klik pin awal, lalu waypoint, lalu pin akhir.");
+        ImGui::TextDisabled("%s", tr("Click a pin to start"));
     }
 }
 
@@ -69,10 +67,7 @@ void drawTextContext(UiState& st) {
     ImGui::SetNextItemWidth(-1.0f);
     ImGui::InputText("##textValue", st.textValue, sizeof(st.textValue));
     ImGui::SetNextItemWidth(-1.0f);
-    ImGui::SliderFloat("##textSize", &st.textSize, 0.5f, 6.0f, "Ukuran %.1f sel");
-    ImGui::SetItemTooltip("Tinggi huruf dalam satuan sel grid.");
-    ImGui::TextDisabled("Klik kanvas untuk menempel teks.");
-    ImGui::TextDisabled("Ctrl+klik kanvas untuk posisi bebas.");
+    ImGui::SliderFloat("##textSize", &st.textSize, 0.5f, 6.0f, "Size %.1f");
 }
 
 void drawShapeContext(UiState& st) {
@@ -81,12 +76,12 @@ void drawShapeContext(UiState& st) {
     ImGui::SetNextItemWidth(-1.0f);
     ImGui::Combo("##shapeKind", &st.shapeKind, kinds, 3);
     ImGui::Checkbox("Filled", &st.shapeFilled);
-    ImGui::TextDisabled("Drag di kanvas untuk menggambar.");
 }
 
 } // namespace
 
 void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
+    (void)version;
     if (!st.showNav) return;
     ImGui::SetNextWindowSizeConstraints(ImVec2(212.0f, 300.0f), ImVec2(520.0f, 2000.0f));
     ImGui::Begin("Project", &st.showNav);
@@ -100,19 +95,13 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
     } else {
         ImGui::TextDisabled("untitled%s", st.boardDirty ? " *" : "");
     }
-    ImGui::TextDisabled("Silkroute %s", version.c_str());
 
     section("Tools");
-    toolRow(st, ToolMode::Select, icons::Cursor, "Select", "Esc",
-            "Pilih dan geser komponen");
-    toolRow(st, ToolMode::Place, icons::Chip, "Place component", "P",
-            "Tempatkan komponen baru");
-    toolRow(st, ToolMode::ManualRoute, icons::Route, "Track", "M",
-            "Rute manual: klik pin awal, waypoint, lalu pin akhir");
-    toolRow(st, ToolMode::Text, icons::Text, "Text", "T",
-            "Tempatkan teks / label");
-    toolRow(st, ToolMode::Shape, icons::Shape, "Shape", "G",
-            "Gambar kotak, lingkaran, atau garis");
+    toolRow(st, ToolMode::Select, icons::Cursor, tr("Select"), "Esc", "Select");
+    toolRow(st, ToolMode::Place, icons::Chip, tr("Place"), "P", "Place component");
+    toolRow(st, ToolMode::ManualRoute, icons::Route, tr("Track"), "M", "Manual route");
+    toolRow(st, ToolMode::Text, icons::Text, tr("Text"), "T", "Text");
+    toolRow(st, ToolMode::Shape, icons::Shape, tr("Shape"), "G", "Shape");
 
     if (st.tool == ToolMode::Place) drawPlaceContext(st);
     if (st.tool == ToolMode::ManualRoute) drawManualContext(st, board);
@@ -126,28 +115,27 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
         section("Annotation");
         const int a = st.selectedAnnotation;
         if (a >= 0 && a < (int)board.texts.size()) {
-            ImGui::TextDisabled("Teks: %s", board.texts[a].text.c_str());
+            ImGui::TextDisabled("%s", board.texts[a].text.c_str());
             ImGui::TextDisabled("%d, %d", board.texts[a].x, board.texts[a].y);
         } else if (a <= -2) {
             const int si = -2 - a;
             if (si >= 0 && si < (int)board.shapes.size()) {
                 static const char* names[] = {"Rectangle", "Circle", "Line"};
                 const BoardShape& s = board.shapes[si];
-                ImGui::TextDisabled("Bentuk: %s", names[(int)s.kind]);
+                ImGui::TextDisabled("%s", names[(int)s.kind]);
                 ImGui::TextDisabled("%d,%d - %d,%d", s.x0, s.y0, s.x1, s.y1);
             }
         }
-        if (ImGui::SmallButton("Hapus anotasi")) st.requestDeleteAnnotation = true;
+        if (ImGui::Button(tr("Delete"))) st.requestDeleteAnnotation = true;
         ImGui::Separator();
     }
 
     if (ImGui::BeginTabBar("##objectTabs", ImGuiTabBarFlags_None)) {
         char tab[64];
-        std::snprintf(tab, sizeof(tab), "Placed (%d)", (int)board.components.size());
+        std::snprintf(tab, sizeof(tab), "%s (%d)", tr("Placed"), (int)board.components.size());
         if (ImGui::BeginTabItem(tab)) {
             if (board.components.empty()) {
-                ImGui::TextDisabled("Belum ada komponen.");
-                ImGui::TextWrapped("Pilih jenis di Library, lalu klik kanvas.");
+                ImGui::TextDisabled("%s", tr("No components."));
             } else {
                 const ImGuiTableFlags tf = ImGuiTableFlags_RowBg |
                                            ImGuiTableFlags_BordersInnerH |
@@ -183,10 +171,10 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
             ImGui::EndTabItem();
         }
 
-        std::snprintf(tab, sizeof(tab), "Nets (%d)", (int)board.nets.size());
+        std::snprintf(tab, sizeof(tab), "%s (%d)", tr("Nets"), (int)board.nets.size());
         if (ImGui::BeginTabItem(tab)) {
             if (board.nets.empty()) {
-                ImGui::TextDisabled("Belum ada net.");
+                ImGui::TextDisabled("%s", tr("No nets."));
             } else {
                 const ImGuiTableFlags tf = ImGuiTableFlags_RowBg |
                                            ImGuiTableFlags_BordersInnerH |
@@ -204,7 +192,6 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
                     ImGui::TableSetupColumn("Net", ImGuiTableColumnFlags_WidthStretch);
                     ImGui::TableSetupColumn("Pin", ImGuiTableColumnFlags_WidthFixed, 28.0f);
                     ImGui::TableSetupColumn("OK", ImGuiTableColumnFlags_WidthFixed, 24.0f);
-                    ImGui::TableSetupColumn("##aksi", ImGuiTableColumnFlags_WidthFixed, 26.0f);
                     ImGui::TableHeadersRow();
                     for (int i = 0; i < (int)board.nets.size(); ++i) {
                         const Net& net = board.nets[i];
@@ -223,21 +210,13 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
                         if (net.locked) {
                             ImGui::TextColored(ImVec4(0.95f, 0.72f, 0.30f, 1.0f), "%s",
                                                icons::Lock);
-                            ImGui::SetItemTooltip("Rute manual terkunci");
+                            ImGui::SetItemTooltip("Manual route locked");
                         } else if (net.routed) {
                             ImGui::TextColored(ImVec4(0.42f, 0.75f, 0.55f, 1.0f), "%s",
                                                icons::Check);
                         } else {
                             ImGui::TextDisabled("-");
                         }
-                        ImGui::TableNextColumn();
-                        ImGui::BeginDisabled(st.running || net.route.empty());
-                        if (ImGui::SmallButton(icons::Trash)) {
-                            st.selectedNet = i;
-                            st.requestClearNetRoute = true;
-                        }
-                        ImGui::EndDisabled();
-                        ImGui::SetItemTooltip("Hapus jalur %s", net.name.c_str());
                         ImGui::PopID();
                     }
                     ImGui::EndTable();
@@ -248,10 +227,10 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
                     ImGui::Spacing();
                     ImGui::Text("%s", net.name.c_str());
                     ImGui::SameLine();
-                    ImGui::TextDisabled("· %d pin · %d sel", (int)net.pins.size(),
+                    ImGui::TextDisabled("%d pin · %d cells", (int)net.pins.size(),
                                         (int)net.route.size());
                     ImGui::BeginDisabled(st.running || net.route.empty());
-                    if (ImGui::Button("Hapus jalur"))
+                    if (ImGui::Button(tr("Delete route"), ImVec2(-1.0f, 0.0f)))
                         st.requestClearNetRoute = true;
                     ImGui::EndDisabled();
                     if (net.locked) {
@@ -262,28 +241,27 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
                             st.requestUnlockNet = true;
                         }
                         ImGui::EndDisabled();
-                        if (ImGui::IsItemHovered())
-                            ImGui::SetTooltip("Buka kunci agar auto-route boleh menimpa");
+
                     }
                     ImGui::SameLine();
                     ImGui::BeginDisabled(st.running || net.pins.empty());
-                    if (ImGui::Button("Rute manual")) {
+                    if (ImGui::Button(tr("Manual route"))) {
                         st.tool = ToolMode::ManualRoute;
                         st.manualActive = true;
                         st.manualNet = si;
                         st.manualLayer = 0;
                         st.manualPoints.assign(1, GridPt{net.pins[0].x, net.pins[0].y, 0});
-                        st.toastMsg = "Manual " + net.name + ": klik pin tujuan";
+                        st.toastMsg = "Manual " + net.name + ": click target pin";
                         st.toastKind = 0;
                         st.toastUntil = st.now + 3.0;
                     }
                     ImGui::EndDisabled();
-                    ImGui::TextDisabled("Garis putus-putus = koneksi belum dirutekan.");
                 }
                 if (!st.failures.empty()) {
                     ImGui::Spacing();
                     ImGui::TextColored(ImVec4(0.94f, 0.50f, 0.42f, 1.0f),
-                                       "Net bermasalah (%d)", (int)st.failures.size());
+                                       "%s (%d)", tr("Failed nets"),
+                                       (int)st.failures.size());
                     ImGui::BeginChild("##netfails", ImVec2(0.0f, 48.0f), false,
                                       ImGuiWindowFlags_HorizontalScrollbar);
                     for (const NetFailure& f : st.failures) {
@@ -299,9 +277,6 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
                         ImGui::PopID();
                     }
                     ImGui::EndChild();
-                    ImGui::TextWrapped("Net gagal biasanya karena pin rapat/terkepung "
-                                       "pad net lain. Renggangkan komponen atau rute "
-                                       "manual lewat tab ini.");
                 }
             }
             ImGui::EndTabItem();

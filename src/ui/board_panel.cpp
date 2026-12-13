@@ -7,6 +7,9 @@
 #include <imgui.h>
 
 #include "core/components/component.hpp"
+#include "core/drc.hpp"
+#include "render/board_renderer.hpp"
+#include "ui/i18n.hpp"
 
 namespace sr {
 namespace {
@@ -35,17 +38,15 @@ void boardSummary(const UiState& st) {
 
     char buf[64];
     std::snprintf(buf, sizeof(buf), "%d x %d", st.boardW, st.boardH);
-    row("Ukuran", buf);
+    row("Size", buf);
     std::snprintf(buf, sizeof(buf), "%d", st.netCount);
     row("Net", buf);
     std::snprintf(buf, sizeof(buf), "%d", st.singlePinNets);
-    row("Net 1-pin", buf);
+    row("1-pin", buf);
     std::snprintf(buf, sizeof(buf), "%d", st.vias);
     row("Via", buf);
-    std::snprintf(buf, sizeof(buf), "%d sel", st.length);
-    row("Panjang", buf);
-    std::snprintf(buf, sizeof(buf), "%.2f px", st.zoom);
-    row("Zoom", buf);
+    std::snprintf(buf, sizeof(buf), "%d", st.length);
+    row("Length", buf);
 
     ImGui::TableNextRow();
     ImGui::TableNextColumn();
@@ -63,9 +64,9 @@ void boardSummary(const UiState& st) {
     if (st.verifyMsg.empty())
         ImGui::TextDisabled("-");
     else if (st.verifyOk)
-        ImGui::TextColored(ImVec4(0.42f, 0.75f, 0.55f, 1.0f), "LULUS");
+        ImGui::TextColored(ImVec4(0.42f, 0.75f, 0.55f, 1.0f), "PASS");
     else
-        ImGui::TextColored(ImVec4(0.86f, 0.47f, 0.40f, 1.0f), "GAGAL");
+        ImGui::TextColored(ImVec4(0.86f, 0.47f, 0.40f, 1.0f), "FAIL");
 
     ImGui::EndTable();
 }
@@ -82,7 +83,7 @@ void layerRow(const char* id, const ImVec4& color, const char* name,
     ImGui::SameLine(0.0f, 8.0f);
     ImGui::SetNextItemWidth(-1.0f);
     ImGui::SliderFloat("##opacity", opacity, 0.0f, 1.0f, "%.2f");
-    ImGui::SetItemTooltip("Opasitas layer");
+    ImGui::SetItemTooltip("Opacity");
     ImGui::PopID();
 }
 
@@ -96,7 +97,7 @@ void drawBoardPanel(UiState& st, Board& board) {
     section("Board");
     boardSummary(st);
 
-    section("Selection");
+    section(tr("Selection"));
     if (st.selectedComponent >= 0 &&
         st.selectedComponent < (int)board.components.size()) {
         Component& c = board.components[st.selectedComponent];
@@ -109,19 +110,23 @@ void drawBoardPanel(UiState& st, Board& board) {
             ImGui::TableSetupColumn("v", ImGuiTableColumnFlags_WidthStretch);
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            ImGui::TextDisabled("Posisi");
+            ImGui::TextDisabled("Pos");
             ImGui::TableNextColumn();
             ImGui::Text("%d, %d", c.x, c.y);
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            ImGui::TextDisabled("Rotasi");
+            ImGui::TextDisabled("Rot");
             ImGui::TableNextColumn();
-            ImGui::Text("%d deg", c.rotation);
+            ImGui::Text("%d°", c.rotation);
             ImGui::EndTable();
         }
-        if (ImGui::SmallButton("Putar 90")) st.requestRotateComponent = true;
+        const float bw = (ImGui::GetContentRegionAvail().x -
+                          ImGui::GetStyle().ItemSpacing.x) * 0.5f;
+        if (ImGui::Button(tr("Rotate 90°"), ImVec2(bw, 0.0f)))
+            st.requestRotateComponent = true;
         ImGui::SameLine();
-        if (ImGui::SmallButton("Hapus")) st.requestDeleteComponent = true;
+        if (ImGui::Button(tr("Delete component"), ImVec2(bw, 0.0f)))
+            st.requestDeleteComponent = true;
 
         ImGui::Spacing();
         static int lastComp = -1;
@@ -165,7 +170,7 @@ void drawBoardPanel(UiState& st, Board& board) {
         const int a = st.selectedAnnotation;
         if (a >= 0 && a < (int)board.texts.size()) {
             BoardText& t = board.texts[a];
-            ImGui::Text("Teks");
+            ImGui::TextDisabled("%s", tr("Text"));
             ImGui::SameLine();
             ImGui::TextDisabled("%d, %d", t.x, t.y);
             static int lastTextIdx = -1;
@@ -182,20 +187,19 @@ void drawBoardPanel(UiState& st, Board& board) {
                 t.text = textBuf;
                 st.requestBoardChanged = true;
             }
-            ImGui::TextDisabled("Ukuran huruf");
+
             ImGui::SetNextItemWidth(-1.0f);
-            if (ImGui::SliderFloat("##annSize", &t.size, 0.3f, 8.0f, "%.1f sel"))
+            if (ImGui::SliderFloat("##annSize", &t.size, 0.3f, 8.0f, "Size %.1f"))
                 st.requestBoardChanged = true;
             ImGui::Spacing();
-            if (ImGui::SmallButton("Hapus teks")) st.requestDeleteAnnotation = true;
+            if (ImGui::Button(tr("Delete"), ImVec2(-1.0f, 0.0f))) st.requestDeleteAnnotation = true;
         } else if (a <= -2) {
             const int si = -2 - a;
             if (si >= 0 && si < (int)board.shapes.size()) {
                 BoardShape& s = board.shapes[si];
                 static const char* names[] = {"Rectangle", "Circle", "Line"};
-                ImGui::Text("Bentuk: %s", names[std::clamp((int)s.kind, 0, 2)]);
-                ImGui::TextDisabled("%d,%d - %d,%d · drag kanvas untuk geser",
-                                    s.x0, s.y0, s.x1, s.y1);
+                ImGui::TextDisabled("%s", names[std::clamp((int)s.kind, 0, 2)]);
+                ImGui::TextDisabled("%d,%d - %d,%d", s.x0, s.y0, s.x1, s.y1);
                 if (ImGui::Checkbox("Filled", &s.filled)) st.requestBoardChanged = true;
                 int box[4] = {s.x0, s.y0, s.x1, s.y1};
                 ImGui::SetNextItemWidth(-1.0f);
@@ -207,17 +211,14 @@ void drawBoardPanel(UiState& st, Board& board) {
                     st.requestBoardChanged = true;
                 }
                 ImGui::Spacing();
-                if (ImGui::SmallButton("Hapus bentuk")) st.requestDeleteAnnotation = true;
+                if (ImGui::Button(tr("Delete"), ImVec2(-1.0f, 0.0f))) st.requestDeleteAnnotation = true;
             }
         }
-        ImGui::Spacing();
-        ImGui::TextDisabled("Del = hapus anotasi terpilih.");
     } else {
-        ImGui::TextDisabled("Belum ada yang dipilih.");
-        ImGui::TextWrapped("Klik komponen/anotasi di kanvas atau pilih baris di tab Placed.");
+        ImGui::TextDisabled("%s", tr("Nothing selected."));
     }
 
-    section("Tampilan");
+    section(tr("Display"));
     {
         const ImVec4 accent = ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
         const ImVec4 darkText(0.09f, 0.09f, 0.09f, 1.0f);
@@ -238,57 +239,71 @@ void drawBoardPanel(UiState& st, Board& board) {
             if (clicked) st.skin = skin;
             return clicked;
         };
-        viewButton(BoardSkin::Protoboard, "Protoboard",
-                   "Tampilan editor; warna mengikuti tema terang/gelap");
+        viewButton(BoardSkin::Protoboard, "Protoboard", "Protoboard view");
         ImGui::SameLine();
-        viewButton(BoardSkin::Pcb, "PCB Board",
-                   "Tampilan papan PCB: solder mask hijau + silkscreen putih");
+        viewButton(BoardSkin::Pcb, "PCB", "PCB view");
     }
     ImGui::Checkbox("Grid", &st.showGrid);
-    ImGui::SetItemTooltip("Tampilkan grid koordinat di atas board.");
-    ImGui::Spacing();
-    ImGui::TextDisabled("Layers");
-    layerRow("top", ImVec4(0.78f, 0.32f, 0.27f, 1.0f), "Top",
-             &st.showTop, &st.topOpacity, "Tampilkan layer top (1)");
-    layerRow("bottom", ImVec4(0.32f, 0.55f, 0.82f, 1.0f), "Bottom",
-             &st.showBottom, &st.bottomOpacity, "Tampilkan layer bottom (2)");
-    ImGui::Spacing();
-    ImGui::TextDisabled("Lebar jalur");
-    ImGui::SetNextItemWidth(-1.0f);
-    ImGui::SliderFloat("##trackWidth", &st.trackWidth, 0.08f, 0.50f, "%.2f sel");
-    ImGui::SetItemTooltip("Lebar visual jalur tembaga (fraksi satu sel grid).");
-    ImGui::Checkbox("Label net", &st.showNetLabels);
-    ImGui::SetItemTooltip("Tampilkan nama net di dekat pin.");
-    ImGui::Checkbox("Label komponen", &st.showComponentLabels);
-    ImGui::SetItemTooltip("Tampilkan nama referensi (R1, C2, ...) di atas komponen.");
-    ImGui::Checkbox("Ratline", &st.showRatlines);
-    ImGui::SetItemTooltip("Garis putus-putus antar pin yang belum tersambung.");
 
-    section("Routing");
-    const char* modes[] = {"Cepat", "Seimbang", "Optimal"};
-    ImGui::TextDisabled("Mode %s", modes[st.modeIndex]);
-
-    float frac = (st.maxIter > 0) ? (st.dispIter / (float)st.maxIter) : 0.0f;
-    if (frac < 0.0f) frac = 0.0f;
-    if (frac > 1.0f) frac = 1.0f;
-    char overlay[48];
-    std::snprintf(overlay, sizeof(overlay), "%d / %d",
-                  (int)(st.dispIter + 0.5f), st.maxIter);
-    ImGui::ProgressBar(frac, ImVec2(-1.0f, 0.0f), overlay);
-    ImGui::TextDisabled("Iter %d   Overuse %d   Routed %d/%d",
-                        st.iteration, st.progressOverused, st.progressRouted, st.netCount);
-    if (st.running)
-        ImGui::TextDisabled("Berjalan %.1f s", st.routeElapsed);
-    else
-        ImGui::TextDisabled("Waktu %.1f ms", st.routeMs);
-    if (!st.verifyMsg.empty()) {
-        if (st.verifyOk)
-            ImGui::TextColored(ImVec4(0.42f, 0.75f, 0.55f, 1.0f), "verify: %s",
-                               st.verifyMsg.c_str());
-        else
-            ImGui::TextColored(ImVec4(0.86f, 0.47f, 0.40f, 1.0f), "verify: %s",
-                               st.verifyMsg.c_str());
+    ImGui::Spacing();
+    ImGui::TextDisabled("%s", tr("Layers"));
+    const BoardPalette pal = boardPalette(st.skin, st.darkTheme);
+    const int shownLayers = std::min(board.layers, BoardRenderer::kMaxLayers);
+    for (int l = 0; l < shownLayers; ++l) {
+        char id[16], name[16], tip[32];
+        if (l == 0) std::snprintf(name, sizeof(name), "Top");
+        else if (l == board.layers - 1) std::snprintf(name, sizeof(name), "Bottom");
+        else std::snprintf(name, sizeof(name), "In%d", l);
+        float c[3];
+        layerCopperColor(pal, l, board.layers, c);
+        std::snprintf(id, sizeof(id), "layer%d", l);
+        std::snprintf(tip, sizeof(tip), "%s (%d)", name, l + 1);
+        layerRow(id, ImVec4(c[0], c[1], c[2], 1.0f), name, &st.showLayer[l],
+                 &st.layerOpacity[l], tip);
     }
+    ImGui::Spacing();
+    ImGui::TextDisabled("%s", tr("Visual width"));
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::SliderFloat("##trackWidth", &st.trackWidth, 0.08f, 0.50f, "%.2f");
+    ImGui::Spacing();
+    ImGui::TextDisabled("%s", tr("Design rules"));
+    int ruleW = board.rules.trackWidth;
+    int ruleC = board.rules.clearance;
+    st.ruleTrackWidth = ruleW;
+    st.ruleClearance = ruleC;
+    ImGui::SetNextItemWidth(-1.0f);
+    char widthFmt[64], clearFmt[64];
+    std::snprintf(widthFmt, sizeof(widthFmt), "%s %%d", tr("Copper width"));
+    std::snprintf(clearFmt, sizeof(clearFmt), "%s %%d", tr("Clearance"));
+    if (ImGui::SliderInt("##ruleWidth", &ruleW, 1, 3, widthFmt)) {
+        st.ruleTrackWidth = ruleW;
+        board.rules.trackWidth = ruleW;
+        st.boardDirty = true;
+        st.drcRan = false;
+    }
+    ImGui::SetNextItemWidth(-1.0f);
+    if (ImGui::SliderInt("##ruleClear", &ruleC, 0, 3, clearFmt)) {
+        st.ruleClearance = ruleC;
+        board.rules.clearance = ruleC;
+        st.boardDirty = true;
+        st.drcRan = false;
+    }
+    if (ImGui::Button(tr("Run DRC"), ImVec2(-1.0f, 0.0f))) {
+        const DrcResult r = runDrc(board);
+        st.drcRan = true;
+        st.drcOk = r.ok;
+        st.drcViolations = r.violationCount;
+        st.drcMsg = r.message;
+    }
+    if (st.drcRan) {
+        ImGui::TextColored(st.drcOk ? ImVec4(0.42f, 0.75f, 0.55f, 1.0f)
+                                    : ImVec4(0.86f, 0.47f, 0.40f, 1.0f),
+                           "%s", st.drcMsg.c_str());
+    }
+
+    ImGui::Checkbox(tr("Net labels"), &st.showNetLabels);
+    ImGui::Checkbox(tr("Ref labels"), &st.showComponentLabels);
+    ImGui::Checkbox(tr("Ratlines"), &st.showRatlines);
 
     ImGui::End();
 }

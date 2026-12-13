@@ -5,6 +5,7 @@
 
 #include <imgui.h>
 
+#include "ui/i18n.hpp"
 #include "ui/layout.hpp"
 
 namespace sr {
@@ -14,9 +15,9 @@ const char* statusShort(RouteStatus s) {
     switch (s) {
         case RouteStatus::Idle:      return "idle";
         case RouteStatus::Running:   return "routing";
-        case RouteStatus::Done:      return "selesai";
-        case RouteStatus::Cancelled: return "dibatalkan";
-        case RouteStatus::Failed:    return "gagal";
+        case RouteStatus::Done:      return "done";
+        case RouteStatus::Cancelled: return "cancelled";
+        case RouteStatus::Failed:    return "failed";
     }
     return "?";
 }
@@ -118,7 +119,7 @@ void drawStatusBar(UiState& st, const char* selectedNetName) {
         st.darkTheme = !st.darkTheme;
         st.themeDirty = true;
     }
-    ImGui::SetItemTooltip(st.darkTheme ? "Ganti ke tema terang" : "Ganti ke tema gelap");
+    ImGui::SetItemTooltip("%s", tr("Toggle theme"));
 
     ImGui::End();
 }

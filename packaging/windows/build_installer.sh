@@ -6,7 +6,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-VERSION="${VERSION:-0.5.0}"
+VERSION="${VERSION:-0.5.1}"
 BUILD_DIR="${BUILD_DIR:-$ROOT/build_win64}"
 DIST_DIR="$ROOT/dist"
 STAGE_DIR="$DIST_DIR/win64"

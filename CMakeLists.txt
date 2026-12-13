@@ -21,6 +21,7 @@ add_library(silkroute_core
   src/router/params.cpp
   src/router/ordering.cpp
   src/core/verify.cpp
+  src/core/drc.cpp
   src/core/generator.cpp
   src/core/io/board_io.cpp
 )

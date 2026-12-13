@@ -1,0 +1,125 @@
+#pragma once
+// Lokalisasi ringan: teks sumber berbahasa Inggris, tabel ID untuk Indonesia.
+#include <cstring>
+
+namespace sr {
+
+enum class Lang { ID = 0, EN = 1 };
+inline Lang gLang = Lang::EN;
+
+struct I18nEntry {
+    const char* en;
+    const char* id;
+};
+
+inline const char* tr(const char* en) {
+    if (gLang == Lang::EN) return en;
+    static const I18nEntry table[] = {
+        {"File", "Berkas"},
+        {"Edit", "Ubah"},
+        {"View", "Tampilan"},
+        {"Settings", "Pengaturan"},
+        {"Help", "Bantuan"},
+        {"Recent", "Terbaru"},
+        {"Clear recent", "Hapus daftar terbaru"},
+        {"Clear recent files", "Hapus daftar file terbaru"},
+        {"(empty)", "(kosong)"},
+        {"New board", "Board baru"},
+        {"Open...", "Buka..."},
+        {"Save", "Simpan"},
+        {"Save As...", "Simpan sebagai..."},
+        {"Export SVG...", "Ekspor SVG..."},
+        {"Undo", "Urungkan"},
+        {"Redo", "Ulangi"},
+        {"Delete selection", "Hapus pilihan"},
+        {"Panel Project", "Panel Proyek"},
+        {"Panel Inspector", "Panel Inspektur"},
+        {"Status bar", "Bilah status"},
+        {"Zoom to fit", "Zoom pas"},
+        {"Dark theme", "Tema gelap"},
+        {"Light theme", "Tema terang"},
+        {"Reset layout", "Atur ulang tata letak"},
+        {"Language", "Bahasa"},
+        {"English", "Inggris"},
+        {"Bahasa Indonesia", "Bahasa Indonesia"},
+        {"About Silkroute", "Tentang Silkroute"},
+        {"Close", "Tutup"},
+        {"Select", "Pilih"},
+        {"Place", "Tempatkan"},
+        {"Track", "Jalur"},
+        {"Text", "Teks"},
+        {"Shape", "Bentuk"},
+        {"Delete", "Hapus"},
+        {"Components", "Komponen"},
+        {"All", "Semua"},
+        {"Passive", "Pasif"},
+        {"Active", "Aktif"},
+        {"Board", "Board"},
+        {"Tools", "Alat"},
+        {"Placed", "Terpasang"},
+        {"Nets", "Net"},
+        {"Selection", "Pilihan"},
+        {"Annotation", "Anotasi"},
+        {"Layers", "Layer"},
+        {"Display", "Tampilan"},
+        {"Grid", "Grid"},
+        {"Track width", "Lebar jalur"},
+        {"Visual width", "Lebar visual"},
+        {"Copper width", "Lebar tembaga"},
+        {"Net labels", "Label net"},
+        {"Ref labels", "Label referensi"},
+        {"Ratlines", "Garis bantu"},
+        {"Delete component", "Hapus komponen"},
+        {"Delete route", "Hapus jalur"},
+        {"Unlock", "Buka kunci"},
+        {"Manual route", "Rute manual"},
+        {"Rotate 90°", "Putar 90°"},
+        {"Cancel", "Batal"},
+        {"Create", "Buat"},
+        {"Browse...", "Telusuri..."},
+        {"Open", "Buka"},
+        {"Export", "Ekspor"},
+        {"Width", "Lebar"},
+        {"Height", "Tinggi"},
+        {"Seed", "Seed"},
+        {"Path", "Lokasi"},
+        {"Open board", "Buka board"},
+        {"Save board as", "Simpan board sebagai"},
+        {"Export SVG", "Ekspor SVG"},
+        {"Templates", "Template"},
+        {"Create PCB", "Buat PCB"},
+        {"Open Board...", "Buka Board..."},
+        {"Quit", "Keluar"},
+        {"Idle", "Diam"},
+        {"Routing", "Routing"},
+        {"Done", "Selesai"},
+        {"Cancelled", "Dibatalkan"},
+        {"Failed", "Gagal"},
+        {"Fast", "Cepat"},
+        {"Balanced", "Seimbang"},
+        {"Optimal", "Optimal"},
+        {"Route", "Route"},
+        {"Stop", "Batal"},
+        {"Delete selected (Del)", "Hapus pilihan (Del)"},
+        {"Click canvas to place", "Klik kanvas untuk menempatkan"},
+        {"Click a pin to start", "Klik pin untuk mulai"},
+        {"Nothing selected.", "Belum ada yang dipilih."},
+        {"No components.", "Belum ada komponen."},
+        {"No nets.", "Belum ada net."},
+        {"Failed nets", "Net gagal"},
+        {"Routing mode", "Mode routing"},
+        {"Toggle theme", "Ganti tema"},
+        {"Size", "Ukuran"},
+        {"Length", "Panjang"},
+        {"Design rules", "Aturan desain"},
+        {"Clearance", "Jarak aman"},
+        {"Run DRC", "Jalankan DRC"},
+        {"DRC", "DRC"},
+        {"Violations", "Pelanggaran"},
+    };
+    for (const I18nEntry& e : table)
+        if (std::strcmp(e.en, en) == 0) return e.id;
+    return en;
+}
+
+} // namespace sr

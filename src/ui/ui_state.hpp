@@ -6,6 +6,7 @@
 #include "core/board.hpp"
 #include "render/board_style.hpp"
 #include "router/router.hpp"
+#include "ui/recent_files.hpp"
 
 namespace sr {
 
@@ -15,11 +16,9 @@ enum class RouteStatus { Idle, Running, Done, Cancelled, Failed };
 enum class ToolMode { Select, Place, ManualRoute, Text, Shape };
 
 struct UiState {
-    // Layer yang ditampilkan
-    bool showTop = true;
-    bool showBottom = true;
-    float topOpacity = 1.0f;
-    float bottomOpacity = 1.0f;
+    // Layer yang ditampilkan (maks. 4 di GUI)
+    bool showLayer[4] = {true, true, true, true};
+    float layerOpacity[4] = {1.0f, 1.0f, 1.0f, 1.0f};
 
     // Metrik frame
     float lastFrameMs = 0.0f;
@@ -101,6 +100,7 @@ struct UiState {
     int selectedComponent = -1;
     int hoverComponent = -1;
     bool requestDeleteComponent = false;
+    bool requestDeleteSelection = false;
     bool requestRotateComponent = false;
     bool requestSetPinNet = false;
     int setPinNetComp = -1;
@@ -134,6 +134,12 @@ struct UiState {
     BoardSkin skin = BoardSkin::Protoboard; // Protoboard ikut tema; PCB
     bool showGrid = true;
     float trackWidth = 0.22f;    // lebar visual jalur (fraksi sel grid)
+    int ruleTrackWidth = 1;      // lebar tembaga nyata (sel)
+    int ruleClearance = 0;       // jarak minimum antar-net (sel)
+    bool drcRan = false;
+    bool drcOk = true;
+    std::string drcMsg;
+    int drcViolations = 0;
     bool showNetLabels = true;   // label nama net di kanvas
     bool showComponentLabels = true; // label ref komponen di kanvas
     bool showRatlines = true;    // garis putus-putus koneksi belum dirutekan
@@ -146,9 +152,10 @@ struct UiState {
     int mergeFromNet = -1;
     std::string mergeTargetNet;
 
-    // Tema
+    // Tema & bahasa
     bool darkTheme = true;
     bool themeDirty = true;
+    int langIndex = 1; // 0 Bahasa Indonesia, 1 English
 
     // File I/O (dihubungkan pada Fase 5)
     bool requestNew = false;
@@ -162,10 +169,12 @@ struct UiState {
     bool showOpenBoard = false;
     bool showSaveAs = false;
     bool showExportSvg = false;
-    int newW = 100, newH = 70, newNets = 150, newSeed = 7;
+    int newW = 100, newH = 70, newNets = 150, newSeed = 7, newLayers = 2;
     char ioPath[512] = "";
     std::string ioError;
     std::string boardFile;
+    std::string recentOpenPath;
+    RecentFiles recent;
     bool boardDirty = false;
     bool requestBoardChanged = false; // board dimutasi panel; minta rebuild renderer
 };

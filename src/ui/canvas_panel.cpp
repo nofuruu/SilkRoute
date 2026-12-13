@@ -45,7 +45,7 @@ void drawCanvasPanel(UiState& st) {
     // Indikator routing: kecil, netral, di atas kanvas.
     if (st.running) {
         char buf[64];
-        std::snprintf(buf, sizeof(buf), "Routing... %.1f s", st.routeElapsed);
+        std::snprintf(buf, sizeof(buf), "Routing %.1fs", st.routeElapsed);
         const ImVec2 ts = ImGui::CalcTextSize(buf);
         const float w = ts.x + 62.0f;
         const float h = 26.0f;

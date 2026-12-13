@@ -11,6 +11,7 @@
 #include "core/commands/move_pin_command.hpp"
 #include "core/components/component.hpp"
 #include "core/components/manual_route.hpp"
+#include "core/drc.hpp"
 #include "core/features.hpp"
 #include "core/generator.hpp"
 #include "core/io/board_io.hpp"
@@ -1440,5 +1441,59 @@ TEST_CASE("board_io: round-trip komponen kind baru", "[components][io][kinds]") 
         REQUIRE(loaded.components[i].ref == b.components[i].ref);
         REQUIRE(loaded.components[i].netNames == b.components[i].netNames);
     }
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("DRC: clearance dan lebar jalur nyata", "[drc]") {
+    Board b;
+    b.w = 10;
+    b.h = 10;
+    b.layers = 2;
+    Net a;
+    a.name = "A";
+    a.pins = {{1, 1}};
+    a.route = {{1, 1, 0}, {2, 1, 0}};
+    a.routed = true;
+    Net c;
+    c.name = "B";
+    c.pins = {{1, 2}};
+    c.route = {{1, 2, 0}, {2, 2, 0}};
+    c.routed = true;
+    b.nets = {a, c};
+
+    b.rules = {1, 0};
+    DrcResult r = runDrc(b);
+    REQUIRE(r.ok);
+
+    b.rules = {1, 1};
+    r = runDrc(b);
+    REQUIRE(!r.ok);
+    REQUIRE(r.violationCount > 0);
+
+    b.rules = {2, 0};
+    r = runDrc(b);
+    REQUIRE(!r.ok);
+
+    b.rules = {1, 0};
+    b.nets[1].route.push_back({2, 1, 0});
+    r = runDrc(b);
+    REQUIRE(!r.ok);
+}
+
+TEST_CASE("board_io: design rules tersimpan", "[io][drc]") {
+    Board b;
+    b.w = 12;
+    b.h = 10;
+    b.layers = 4;
+    b.rules = {2, 1};
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "silkroute_rules.srboard";
+    std::string err;
+    REQUIRE(saveBoard(b, path.string(), &err));
+    Board loaded;
+    REQUIRE(loadBoard(path.string(), loaded, &err));
+    REQUIRE(loaded.rules.trackWidth == 2);
+    REQUIRE(loaded.rules.clearance == 1);
+    REQUIRE(loaded.layers == 4);
     std::filesystem::remove(path);
 }

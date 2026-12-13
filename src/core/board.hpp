@@ -57,9 +57,15 @@ struct BoardShape {
     bool filled = false;
 };
 
+struct DesignRules {
+    int trackWidth = 1;   // lebar tembaga dalam sel grid
+    int clearance = 0;    // jarak minimum antar-net dalam sel grid
+};
+
 struct Board {
     int w = 0, h = 0;
     int layers = 2;
+    DesignRules rules;
     std::vector<Net> nets;
     std::vector<Component> components;
     std::vector<BoardText> texts;

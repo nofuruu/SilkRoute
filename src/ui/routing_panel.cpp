@@ -13,9 +13,9 @@ const char* statusText(RouteStatus s) {
     switch (s) {
         case RouteStatus::Idle:      return "idle";
         case RouteStatus::Running:   return "berjalan";
-        case RouteStatus::Done:      return "selesai";
-        case RouteStatus::Cancelled: return "dibatalkan";
-        case RouteStatus::Failed:    return "gagal verify";
+        case RouteStatus::Done:      return "done";
+        case RouteStatus::Cancelled: return "cancelled";
+        case RouteStatus::Failed:    return "failed";
     }
     return "?";
 }
@@ -40,7 +40,7 @@ void drawRoutingPanel(UiState& st, const std::string& version) {
     char label[96];
     std::snprintf(label, sizeof(label), "%s  Route (R)", icons::Route);
     if (ImGui::Button(label, ImVec2(-1, 0))) st.requestRoute = true;
-    ImGui::SetItemTooltip("Route board dengan mode terpilih (R)");
+    ImGui::SetItemTooltip("Route (R)");
     if (st.running) ImGui::EndDisabled();
 
     std::snprintf(label, sizeof(label), "%s  Undo", icons::Undo);
@@ -55,7 +55,7 @@ void drawRoutingPanel(UiState& st, const std::string& version) {
     ImGui::EndDisabled();
     ImGui::SetItemTooltip("Redo pemindahan pin (Ctrl+Y)");
 
-    std::snprintf(label, sizeof(label), "%s  Batal (Esc)", icons::Stop);
+    std::snprintf(label, sizeof(label), "%s  Cancel (Esc)", icons::Stop);
     if (st.running) {
         if (ImGui::Button(label, ImVec2(-1, 0))) st.requestCancel = true;
         ImGui::SetItemTooltip("Hentikan routing yang berjalan (Esc)");
@@ -93,7 +93,7 @@ void drawRoutingPanel(UiState& st, const std::string& version) {
                       (!st.running && st.routeMs > 3000.0);
     if (slow) {
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.95f, 0.78f, 0.25f, 1.0f));
-        ImGui::TextWrapped("Board besar, gunakan mode Cepat atau Batal");
+        ImGui::TextWrapped("Large board: use Fast mode or Cancel");
         ImGui::PopStyleColor();
     }
     if (!st.verifyMsg.empty())

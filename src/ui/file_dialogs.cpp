@@ -1,10 +1,12 @@
 #include "ui/file_dialogs.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
 #include <imgui.h>
 
+#include "ui/i18n.hpp"
 #include "ui/native_dialog.hpp"
 
 namespace sr {
@@ -59,30 +61,32 @@ void drawFileDialogs(UiState& st, FileDialogAction& act) {
     if (st.showNewBoard) ImGui::OpenPopup("New board");
     if (ImGui::BeginPopupModal("New board", &st.showNewBoard,
                                ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::TextUnformatted("Buat board acak baru");
-        ImGui::Separator();
         ImGui::SetNextItemWidth(160);
-        ImGui::InputInt("Width", &st.newW);
+        ImGui::InputInt(tr("Width"), &st.newW);
         ImGui::SetNextItemWidth(160);
-        ImGui::InputInt("Height", &st.newH);
+        ImGui::InputInt(tr("Height"), &st.newH);
         ImGui::SetNextItemWidth(160);
         ImGui::InputInt("Nets", &st.newNets);
         ImGui::SetNextItemWidth(160);
-        ImGui::InputInt("Seed", &st.newSeed);
+        ImGui::InputInt(tr("Layers"), &st.newLayers);
+        st.newLayers = std::clamp(st.newLayers, 2, 4);
+        ImGui::SetNextItemWidth(160);
+        ImGui::InputInt(tr("Seed"), &st.newSeed);
         const bool valid = st.newW > 0 && st.newH > 0 && st.newNets > 0 && st.newSeed >= 0;
         if (!valid) ImGui::BeginDisabled();
-        if (ImGui::Button("Buat")) {
+        if (ImGui::Button(tr("Create"))) {
             act.doNew = true;
             act.w = st.newW;
             act.h = st.newH;
             act.nets = st.newNets;
+            act.layers = st.newLayers;
             act.seed = (unsigned)st.newSeed;
             st.showNewBoard = false;
             ImGui::CloseCurrentPopup();
         }
         if (!valid) ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Batal")) {
+        if (ImGui::Button(tr("Cancel"))) {
             st.showNewBoard = false;
             ImGui::CloseCurrentPopup();
         }
@@ -93,14 +97,13 @@ void drawFileDialogs(UiState& st, FileDialogAction& act) {
     if (st.showOpenBoard) ImGui::OpenPopup("Open board");
     if (ImGui::BeginPopupModal("Open board", &st.showOpenBoard,
                                ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::TextUnformatted("Muat file .srboard");
         ImGui::SetNextItemWidth(360);
         const bool enter = ImGui::InputText("Path##open", st.ioPath, sizeof(st.ioPath),
                                             ImGuiInputTextFlags_EnterReturnsTrue);
         ImGui::SameLine();
         if (ImGui::Button("Browse...##open")) {
             setIoPath(st, nativeOpenFileDialog(
-                              "Buka board",
+                              "Open board",
                               "Silkroute Board (*.srboard)|*.srboard|All files (*.*)|*.*",
                               "srboard", st.ioPath[0] ? st.ioPath : nullptr));
         }
@@ -108,7 +111,7 @@ void drawFileDialogs(UiState& st, FileDialogAction& act) {
                                                     st.ioError.c_str());
         const bool nonEmpty = st.ioPath[0] != '\0';
         if (!nonEmpty) ImGui::BeginDisabled();
-        if (ImGui::Button("Open") || (enter && nonEmpty)) {
+        if (ImGui::Button(tr("Open")) || (enter && nonEmpty)) {
             act.doOpen = true;
             act.openPath = st.ioPath;
             st.showOpenBoard = false;
@@ -116,7 +119,7 @@ void drawFileDialogs(UiState& st, FileDialogAction& act) {
         }
         if (!nonEmpty) ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Batal")) {
+        if (ImGui::Button(tr("Cancel"))) {
             st.showOpenBoard = false;
             ImGui::CloseCurrentPopup();
         }
@@ -127,14 +130,13 @@ void drawFileDialogs(UiState& st, FileDialogAction& act) {
     if (st.showSaveAs) ImGui::OpenPopup("Save board as");
     if (ImGui::BeginPopupModal("Save board as", &st.showSaveAs,
                                ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::TextUnformatted("Simpan file .srboard");
         ImGui::SetNextItemWidth(360);
         const bool enter = ImGui::InputText("Path##save", st.ioPath, sizeof(st.ioPath),
                                             ImGuiInputTextFlags_EnterReturnsTrue);
         ImGui::SameLine();
         if (ImGui::Button("Browse...##save")) {
             setIoPath(st, nativeSaveFileDialog(
-                              "Simpan board",
+                              "Save board",
                               "Silkroute Board (*.srboard)|*.srboard|All files (*.*)|*.*",
                               "srboard", st.ioPath));
         }
@@ -142,7 +144,7 @@ void drawFileDialogs(UiState& st, FileDialogAction& act) {
                                                     st.ioError.c_str());
         const bool nonEmpty = st.ioPath[0] != '\0';
         if (!nonEmpty) ImGui::BeginDisabled();
-        if (ImGui::Button("Save") || (enter && nonEmpty)) {
+        if (ImGui::Button(tr("Save")) || (enter && nonEmpty)) {
             act.doSaveAs = true;
             act.savePath = st.ioPath;
             st.showSaveAs = false;
@@ -150,7 +152,7 @@ void drawFileDialogs(UiState& st, FileDialogAction& act) {
         }
         if (!nonEmpty) ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Batal")) {
+        if (ImGui::Button(tr("Cancel"))) {
             st.showSaveAs = false;
             ImGui::CloseCurrentPopup();
         }
@@ -161,14 +163,13 @@ void drawFileDialogs(UiState& st, FileDialogAction& act) {
     if (st.showExportSvg) ImGui::OpenPopup("Export SVG");
     if (ImGui::BeginPopupModal("Export SVG", &st.showExportSvg,
                                ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::TextUnformatted("Ekspor board ke SVG");
         ImGui::SetNextItemWidth(360);
         const bool enter = ImGui::InputText("Path##svg", st.ioPath, sizeof(st.ioPath),
                                             ImGuiInputTextFlags_EnterReturnsTrue);
         ImGui::SameLine();
         if (ImGui::Button("Browse...##svg")) {
             setIoPath(st, nativeSaveFileDialog(
-                              "Ekspor SVG",
+                              "Export SVG",
                               "SVG (*.svg)|*.svg|All files (*.*)|*.*", "svg",
                               st.ioPath));
         }
@@ -176,7 +177,7 @@ void drawFileDialogs(UiState& st, FileDialogAction& act) {
                                                     st.ioError.c_str());
         const bool nonEmpty = st.ioPath[0] != '\0';
         if (!nonEmpty) ImGui::BeginDisabled();
-        if (ImGui::Button("Export") || (enter && nonEmpty)) {
+        if (ImGui::Button(tr("Export")) || (enter && nonEmpty)) {
             act.doExportSvg = true;
             act.exportPath = st.ioPath;
             st.showExportSvg = false;
@@ -184,7 +185,7 @@ void drawFileDialogs(UiState& st, FileDialogAction& act) {
         }
         if (!nonEmpty) ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button("Batal")) {
+        if (ImGui::Button(tr("Cancel"))) {
             st.showExportSvg = false;
             ImGui::CloseCurrentPopup();
         }

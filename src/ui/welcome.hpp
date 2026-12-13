@@ -7,6 +7,7 @@
 #include <imgui.h>
 
 #include "core/templates.hpp"
+#include "ui/i18n.hpp"
 #include "ui/ui_state.hpp"
 
 namespace sr {
@@ -85,7 +86,7 @@ inline void drawWelcomeScreen(UiState& st, WelcomeAction& out) {
 
     const float innerW = ImGui::GetContentRegionAvail().x;
     ImGui::Spacing();
-    ImGui::TextDisabled("Pilih template PCB");
+    ImGui::TextDisabled("%s", tr("Templates"));
     ImGui::Separator();
 
     const auto& infos = boardTemplates();
@@ -101,7 +102,6 @@ inline void drawWelcomeScreen(UiState& st, WelcomeAction& out) {
         std::snprintf(label, sizeof(label), "%s\n%d x %d", infos[i].name, infos[i].w, infos[i].h);
         if (ImGui::Button(label, ImVec2(btnW, 52.0f))) st.templateIndex = i;
         if (sel) ImGui::PopStyleColor();
-        ImGui::SetItemTooltip("%s", infos[i].desc);
         ImGui::PopID();
     }
 
@@ -109,14 +109,12 @@ inline void drawWelcomeScreen(UiState& st, WelcomeAction& out) {
     ImGui::Spacing();
     if (chosen.kind == BoardTemplate::Blank) {
         ImGui::SetNextItemWidth(110.0f);
-        ImGui::InputInt("Lebar", &st.welcomeW);
+        ImGui::InputInt(tr("Width"), &st.welcomeW);
         ImGui::SameLine();
         ImGui::SetNextItemWidth(110.0f);
-        ImGui::InputInt("Tinggi", &st.welcomeH);
+        ImGui::InputInt(tr("Height"), &st.welcomeH);
         st.welcomeW = std::clamp(st.welcomeW, 10, 400);
         st.welcomeH = std::clamp(st.welcomeH, 10, 400);
-    } else {
-        ImGui::TextDisabled("%s - %s", chosen.name, chosen.desc);
     }
 
     ImGui::Spacing();
@@ -129,7 +127,7 @@ inline void drawWelcomeScreen(UiState& st, WelcomeAction& out) {
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, accent);
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, accent);
     ImGui::PushStyleColor(ImGuiCol_Text, textDark);
-    if (ImGui::Button("Buat PCB", ImVec2(150.0f, 32.0f))) {
+    if (ImGui::Button(tr("Create PCB"), ImVec2(150.0f, 32.0f))) {
         out.type = WelcomeAction::Type::Create;
         out.tmpl = chosen.kind;
         out.w = (chosen.kind == BoardTemplate::Blank) ? st.welcomeW : chosen.w;
@@ -137,10 +135,10 @@ inline void drawWelcomeScreen(UiState& st, WelcomeAction& out) {
     }
     ImGui::PopStyleColor(4);
     ImGui::SameLine();
-    if (ImGui::Button("Buka Board...", ImVec2(140.0f, 32.0f)))
+    if (ImGui::Button(tr("Open Board..."), ImVec2(140.0f, 32.0f)))
         out.type = WelcomeAction::Type::Open;
     ImGui::SameLine();
-    if (ImGui::Button("Keluar", ImVec2(90.0f, 32.0f)))
+    if (ImGui::Button(tr("Quit"), ImVec2(90.0f, 32.0f)))
         out.type = WelcomeAction::Type::Quit;
 
     ImGui::EndChild();

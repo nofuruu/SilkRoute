@@ -43,6 +43,7 @@
 #include "ui/status_bar.hpp"
 #include "ui/ui_state.hpp"
 #include "ui/theme.hpp"
+#include "ui/i18n.hpp"
 #include "ui/welcome.hpp"
 #include "render/renderer.hpp"
 #include "render/camera.hpp"
@@ -141,6 +142,7 @@ int main(int argc, char** argv) {
     int skinArg = -1;       // 0 Protoboard, 1 PCB
     int gridArg = -1;       // 0 off, 1 on
     int themeArg = -1;      // 0 terang, 1 gelap
+    int layersArg = -1;     // uji GUI 4 layer (headless)
     std::string templateArg;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
@@ -173,11 +175,13 @@ int main(int argc, char** argv) {
             forceWelcome = true;
         } else if (std::strcmp(argv[i], "--demo-annotations") == 0) {
             demoAnnotations = true;
+        } else if (std::strcmp(argv[i], "--layers") == 0 && i + 1 < argc) {
+            layersArg = std::atoi(argv[++i]);
         }
     }
 
     if (!glfwInit()) {
-        std::fprintf(stderr, "Gagal inisialisasi GLFW\n");
+        std::fprintf(stderr, "Failed to init GLFW\n");
         return 1;
     }
 
@@ -191,13 +195,13 @@ int main(int argc, char** argv) {
 
     GLFWwindow* window = glfwCreateWindow(1280, 720, "Silkroute PCB", nullptr, nullptr);
     if (!window) {
-        std::fprintf(stderr, "Gagal membuat jendela GLFW (tidak ada display?)\n");
+        std::fprintf(stderr, "Failed to create GLFW window (no display?)\n");
         glfwTerminate();
         return 1;
     }
     glfwMakeContextCurrent(window);
     if (!gladLoadGL((GLADloadfunc)glfwGetProcAddress)) {
-        std::fprintf(stderr, "Gagal memuat OpenGL via glad\n");
+        std::fprintf(stderr, "Failed to load OpenGL via glad\n");
         glfwDestroyWindow(window);
         glfwTerminate();
         return 1;
@@ -219,7 +223,7 @@ int main(int argc, char** argv) {
     loadFonts();
 
     Renderer renderer;
-    const std::string version = "0.5.0 (EDA)";
+    const std::string version = "0.5.1 (EDA)";
 
     // Data uji headless (--frames/--autoroute) memakai board lama agar benchmark
     // tetap sama. Peluncuran interaktif dimulai dari layar template.
@@ -230,8 +234,10 @@ int main(int argc, char** argv) {
         board.h = 40;
         board.layers = 2;
     } else {
-        board = makeRandomBoard(100, 70, 150, 7);
+        board = makeRandomBoard(100, 70, 150, 7,
+                                layersArg > 0 ? std::clamp(layersArg, 1, 4) : 2);
     }
+    if (layersArg > 0 && interactive) board.layers = std::clamp(layersArg, 1, 4);
     if (!templateArg.empty()) {
         std::string key = templateArg;
         for (char& ch : key) ch = (char)std::tolower((unsigned char)ch);
@@ -340,9 +346,12 @@ int main(int argc, char** argv) {
     };
 
     UiState st;
+    st.recent.load();
     if (skinArg >= 0) st.skin = skinArg == 0 ? BoardSkin::Protoboard : BoardSkin::Pcb;
     if (gridArg >= 0) st.showGrid = gridArg != 0;
     if (themeArg >= 0) st.darkTheme = themeArg != 0;
+    st.ruleTrackWidth = board.rules.trackWidth;
+    st.ruleClearance = board.rules.clearance;
     st.boardW = board.w;
     st.boardH = board.h;
     st.netCount = (int)board.nets.size();
@@ -350,7 +359,7 @@ int main(int argc, char** argv) {
     st.showWelcome = forceWelcome || (interactive && templateArg.empty());
     st.booting = st.showWelcome;
     st.bootProgress = 0.0f;
-    st.bootMsg = "Menyiapkan font...";
+    st.bootMsg = "Loading fonts...";
     st.now = glfwGetTime();
     st.welcomeW = 100;
     st.welcomeH = 70;
@@ -370,8 +379,8 @@ int main(int argc, char** argv) {
         if (st.multiPinNets == 0) {
             st.toastMsg =
                 st.singlePinNets > 0
-                    ? "Belum ada net >=2 pin. Sambungkan pin (Track/Net pin) lalu Route."
-                    : "Board belum punya net untuk dirutekan.";
+                    ? "No nets with 2+ pins. Connect pins first."
+                    : "Board has no routable nets.";
             st.toastKind = 2;
             st.toastUntil = st.now + 4.5;
             return;
@@ -422,6 +431,9 @@ int main(int argc, char** argv) {
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
+        sr::gLang = (st.langIndex == 0) ? sr::Lang::ID : sr::Lang::EN;
+        const bool uiPopupOpen = ImGui::IsPopupOpen(
+            nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
         if (st.themeDirty) {
             applyTheme(st.darkTheme);
             st.themeDirty = false;
@@ -483,25 +495,25 @@ int main(int argc, char** argv) {
             st.boardDirty = true; // hasil routing mengubah board
             st.toastUntil = st.now + 3.5;
             if (cancelled) {
-                st.toastMsg = "Routing dibatalkan";
+                st.toastMsg = "Routing cancelled";
                 st.toastKind = 3;
             } else if (vr.ok) {
-                st.toastMsg = "Routing selesai";
+                st.toastMsg = "Routing done";
                 st.toastKind = 1;
             } else {
                 char buf[96];
-                std::snprintf(buf, sizeof(buf), "Routing gagal (overuse %d)",
+                std::snprintf(buf, sizeof(buf), "Routing failed (overuse %d)",
                               prog.overused);
                 st.toastMsg = buf;
                 st.toastKind = 2;
             }
             if (undoResetByRoute) {
-                st.toastMsg += " · Riwayat undo direset oleh Route";
+                st.toastMsg += " · Undo history reset by Route";
                 undoResetByRoute = false;
             }
             if (!st.failures.empty())
                 st.toastMsg += " · " + std::to_string(st.failures.size()) +
-                               " net bermasalah";
+                               " failed nets";
         }
         if (finished) {
             st.vias = stats.vias;
@@ -537,17 +549,17 @@ int main(int argc, char** argv) {
             const int warmupFrames = 12;
             if (!io.Fonts->IsBuilt()) {
                 st.bootProgress = 0.10f;
-                st.bootMsg = "Menyiapkan font...";
+                st.bootMsg = "Loading fonts...";
             } else if (boardRenderer.rebuildCount() == 0) {
                 st.bootProgress = 0.35f;
-                st.bootMsg = "Membangun buffer board...";
+                st.bootMsg = "Building board buffers...";
             } else if (frame < warmupFrames) {
                 st.bootProgress =
                     0.35f + 0.60f * ((float)frame / (float)warmupFrames);
-                st.bootMsg = "Menyelesaikan render awal...";
+                st.bootMsg = "Finishing initial render...";
             } else {
                 st.bootProgress = 1.0f;
-                st.bootMsg = "Siap.";
+                st.bootMsg = "Ready.";
                 st.booting = false;
             }
         } else if (!st.showWelcome) {
@@ -713,8 +725,16 @@ int main(int argc, char** argv) {
         } else {
             panning = false;
         }
-        if (overCanvas && io.MouseWheel != 0.0f)
-            cam.zoomAt(mx, my, io.MouseWheel, 0.5f, 200.0f);
+        if (overCanvas && io.MouseWheel != 0.0f) {
+            if (spaceDown)
+                cam.panPixels(0.0f, io.MouseWheel * 48.0f);
+            else if (io.KeyShift)
+                cam.panPixels(io.MouseWheel * 48.0f, 0.0f);
+            else
+                cam.zoomAt(mx, my, io.MouseWheel, 0.5f, 200.0f);
+        }
+        if (overCanvas && io.MouseWheelH != 0.0f)
+            cam.panPixels(io.MouseWheelH * 48.0f, 0.0f);
         if (runFrames >= 0) // simulasi pan untuk self-test
             cam.panPixels((frame % 120 < 60) ? 2.0f : -2.0f, 0.0f);
 
@@ -739,7 +759,7 @@ int main(int argc, char** argv) {
                     st.selectedComponent = (int)board.components.size() - 1;
                     applyBoard(board);
                     st.boardDirty = true;
-                    st.toastMsg = "Komponen ditambahkan: " + board.components.back().ref;
+                    st.toastMsg = "Added " + board.components.back().ref;
                     st.toastKind = 1;
                     st.toastUntil = st.now + 2.5;
                 } else {
@@ -747,8 +767,8 @@ int main(int argc, char** argv) {
                         (ComponentKind)st.placeKind, cx, cy, st.placeRotation, "?");
                     const std::string ref = componentOverlapRef(board, attempted);
                     st.toastMsg = ref.empty()
-                                      ? "Tidak bisa menempatkan komponen di sini"
-                                      : "Tumpang tindih dengan " + ref;
+                                      ? "Cannot place component here"
+                                      : "Overlaps " + ref;
                     st.toastKind = 2;
                     st.toastUntil = st.now + 2.5;
                 }
@@ -759,7 +779,7 @@ int main(int argc, char** argv) {
                         if (p.x == cx && p.y == cy) { pinNet = n; break; }
                 if (!st.manualActive) {
                     if (pinNet < 0) {
-                        st.toastMsg = "Klik pin awal untuk manual route";
+                        st.toastMsg = "Click a pin to start";
                         st.toastKind = 2;
                         st.toastUntil = st.now + 2.5;
                     } else {
@@ -768,7 +788,7 @@ int main(int argc, char** argv) {
                         st.manualLayer = 0;
                         st.manualPoints.clear();
                         st.manualPoints.push_back(GridPt{cx, cy, 0});
-                        st.toastMsg = "Mulai manual route: " +
+                        st.toastMsg = "Manual route: " +
                                       board.nets[pinNet].name;
                         st.toastKind = 0;
                         st.toastUntil = st.now + 2.5;
@@ -790,13 +810,13 @@ int main(int argc, char** argv) {
                             st.mergeFromNet = st.manualNet;
                             st.mergeTargetNet = board.nets[pinNet].name;
                         } else {
-                            st.toastMsg = "Pin tujuan beda net";
+                            st.toastMsg = "Target pin is on a different net";
                             st.toastKind = 2;
                             st.toastUntil = st.now + 2.5;
                         }
                     } else if (st.manualPoints.size() == 1 &&
                                cx == st.manualPoints[0].x && cy == st.manualPoints[0].y) {
-                        st.toastMsg = "Pilih pin tujuan lain";
+                        st.toastMsg = "Choose another target pin";
                         st.toastKind = 2;
                         st.toastUntil = st.now + 2.5;
                     } else {
@@ -805,7 +825,7 @@ int main(int argc, char** argv) {
                         const ManualRouteResult res =
                             buildManualRoute(board, st.manualNet, pts);
                         if (!res.ok) {
-                            st.toastMsg = "Manual route gagal: " + res.error;
+                            st.toastMsg = "Manual route failed: " + res.error;
                             st.toastKind = 2;
                             st.toastUntil = st.now + 3.0;
                         } else {
@@ -842,11 +862,11 @@ int main(int argc, char** argv) {
                     st.selectedComponent = -1;
                     applyBoard(board);
                     st.boardDirty = true;
-                    st.toastMsg = "Teks ditambahkan";
+                    st.toastMsg = "Text added";
                     st.toastKind = 1;
                     st.toastUntil = st.now + 2.0;
                 } else {
-                    st.toastMsg = "Isi teks dulu di panel Project";
+                    st.toastMsg = "Enter text in the panel first";
                     st.toastKind = 2;
                     st.toastUntil = st.now + 2.5;
                 }
@@ -937,8 +957,8 @@ int main(int argc, char** argv) {
                     moved.y = ny;
                     const std::string ref = componentOverlapRef(board, moved, dragComp);
                     st.toastMsg = ref.empty()
-                                      ? "Posisi komponen tidak valid"
-                                      : "Tumpang tindih dengan " + ref;
+                                      ? "Invalid component position"
+                                      : "Overlaps " + ref;
                     st.toastKind = 2;
                     st.toastUntil = st.now + 2.5;
                 }
@@ -1015,11 +1035,18 @@ int main(int argc, char** argv) {
             st.selectedAnnotation = -2 - ((int)board.shapes.size() - 1);
             applyBoard(board);
             st.boardDirty = true;
-            st.toastMsg = "Bentuk ditambahkan";
+            st.toastMsg = "Shape added";
             st.toastKind = 1;
             st.toastUntil = st.now + 2.0;
             shapeDragActive = false;
         }
+        // Semua overlay kanvas memakai foreground draw list; potong ke rect
+        // kanvas agar label tidak menembus sidebar, dialog, atau panel lain.
+        if (!uiPopupOpen) {
+        ImGui::GetForegroundDrawList()->PushClipRect(
+            ImVec2(st.canvasX, st.canvasY),
+            ImVec2(st.canvasX + st.canvasW, st.canvasY + st.canvasH), true);
+
         if (dragActive) { // sorot sel tujuan
             int cx, cy;
             toCell(mx, my, cx, cy);
@@ -1273,21 +1300,21 @@ int main(int argc, char** argv) {
             }
             const char* hint = "";
             if (st.tool == ToolMode::Select)
-                hint = "Select: klik pin/komponen/anotasi, drag untuk geser, "
-                       "drag area kosong / Space+drag untuk pan";
+                hint = "Select · drag to move · Space+drag pan";
             else if (st.tool == ToolMode::Place)
-                hint = "Place: klik untuk menempatkan komponen (Space+drag = pan)";
+                hint = "Place · click to drop · Space+drag pan";
             else if (st.tool == ToolMode::ManualRoute)
-                hint = st.manualActive
-                           ? "Manual: klik waypoint, klik pin tujuan, V layer, Esc batal"
-                           : "Manual: klik pin awal";
+                hint = st.manualActive ? "Manual · waypoints · V layer · Esc cancel"
+                                       : "Manual · click a pin";
             else if (st.tool == ToolMode::Text)
-                hint = "Text: klik untuk menempel teks (Space+drag = pan)";
+                hint = "Text · click to place";
             else if (st.tool == ToolMode::Shape)
-                hint = "Shape: drag untuk menggambar (Space+drag = pan)";
+                hint = "Shape · drag to draw";
             cdl->AddText(ImVec2(st.canvasX + 8.0f, st.canvasY + 8.0f),
                          IM_COL32(160, 190, 230, 190), hint);
             if (st.tool != ToolMode::Select) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        }
+        ImGui::GetForegroundDrawList()->PopClipRect();
         }
 
         // Undo/redo via keyboard (Ctrl+Z / Ctrl+Y).
@@ -1331,6 +1358,12 @@ int main(int argc, char** argv) {
                     st.requestDeleteComponent = true;
                 if (ImGui::IsKeyPressed(ImGuiKey_RightBracket, false))
                     st.requestRotateComponent = true;
+            } else if (!running && !st.manualActive &&
+                       st.selectedAnnotation == -1 && st.selectedNet >= 0 &&
+                       st.selectedNet < (int)board.nets.size()) {
+                if (ImGui::IsKeyPressed(ImGuiKey_Delete, false) ||
+                    ImGui::IsKeyPressed(ImGuiKey_Backspace, false))
+                    st.requestDeleteSelection = true;
             }
             if (ImGui::IsKeyPressed(ImGuiKey_F, false)) st.requestFit = true;
             if (!io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_B, false))
@@ -1346,8 +1379,10 @@ int main(int argc, char** argv) {
             if (ImGui::IsKeyPressed(ImGuiKey_Minus, false) ||
                 ImGui::IsKeyPressed(ImGuiKey_KeypadSubtract, false))
                 cam.zoomAt(cFBw * 0.5f, cFBh * 0.5f, -1.0f, 0.5f, 200.0f);
-            if (ImGui::IsKeyPressed(ImGuiKey_1, false)) st.showTop = !st.showTop;
-            if (ImGui::IsKeyPressed(ImGuiKey_2, false)) st.showBottom = !st.showBottom;
+            if (ImGui::IsKeyPressed(ImGuiKey_1, false)) st.showLayer[0] = !st.showLayer[0];
+            if (ImGui::IsKeyPressed(ImGuiKey_2, false)) st.showLayer[1] = !st.showLayer[1];
+            if (ImGui::IsKeyPressed(ImGuiKey_3, false)) st.showLayer[2] = !st.showLayer[2];
+            if (ImGui::IsKeyPressed(ImGuiKey_4, false)) st.showLayer[3] = !st.showLayer[3];
             if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S, false)) st.requestSave = true;
             if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_O, false)) st.requestOpen = true;
             if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_N, false)) st.requestNew = true;
@@ -1362,10 +1397,10 @@ int main(int argc, char** argv) {
         drawStatusBar(st, selectedName);
 
         if (st.showMergeConfirm) {
-            ImGui::OpenPopup("Sambungkan net?");
+            ImGui::OpenPopup("Merge nets?");
             st.showMergeConfirm = false;
         }
-        if (ImGui::BeginPopupModal("Sambungkan net?", nullptr,
+        if (ImGui::BeginPopupModal("Merge nets?", nullptr,
                                    ImGuiWindowFlags_AlwaysAutoResize)) {
             const bool fieldsOk =
                 st.mergeFromNet >= 0 && st.mergeFromNet < (int)board.nets.size() &&
@@ -1383,27 +1418,27 @@ int main(int argc, char** argv) {
                 const int targetPins = (targetNet >= 0)
                                            ? (int)board.nets[targetNet].pins.size()
                                            : 0;
-                ImGui::TextWrapped("Pin %s.%s (net %s) akan dipindahkan ke net %s.",
-                                   tc.ref.c_str(), pinName, st.mergeTargetNet.c_str(),
+                ImGui::TextWrapped("Move pin %s.%s from %s to %s?", tc.ref.c_str(),
+                                   pinName, st.mergeTargetNet.c_str(),
                                    srcName.c_str());
                 if (targetPins > 1)
                     ImGui::TextColored(ImVec4(1.0f, 0.78f, 0.35f, 1.0f),
-                                       "Net tujuan punya %d pin; hanya pin ini yang dipindah.",
+                                       "Target net has %d pins; only this pin moves.",
                                        targetPins);
                 ImGui::Spacing();
-                if (ImGui::Button("Sambungkan & Rute", ImVec2(180.0f, 0.0f))) {
+                if (ImGui::Button("Connect & Route", ImVec2(180.0f, 0.0f))) {
                     Board merged = board;
-                    std::string err = "gagal memindahkan pin";
+                    std::string err = "pin move failed";
                     bool ok = false;
                     SetComponentPinNetCommand mergeCmd(merged, st.mergeComp, st.mergePin,
                                                        srcName);
                     if (!mergeCmd.valid()) {
-                        err = "pin tujuan tidak valid";
+                        err = "invalid target pin";
                     } else {
                         mergeCmd.apply();
                         const int srcNet = findNetIndex(merged, srcName);
                         if (srcNet < 0) {
-                            err = "net sumber hilang";
+                            err = "source net missing";
                         } else {
                             std::vector<GridPt> pts = st.manualPoints;
                             const GridPt target =
@@ -1418,7 +1453,7 @@ int main(int argc, char** argv) {
                                 ManualRouteCommand routeCmd(merged, srcNet,
                                                             res.cells, false);
                                 if (!routeCmd.valid()) {
-                                    err = "jalur hasil merge tidak valid";
+                                    err = "merged route invalid";
                                 } else {
                                     routeCmd.apply();
                                     ok = true;
@@ -1434,7 +1469,7 @@ int main(int argc, char** argv) {
                             st.boardDirty = true;
                             const int newNet = findNetIndex(board, srcName);
                             st.selectedNet = newNet;
-                            st.toastMsg = "Tersambung ke " + srcName;
+                            st.toastMsg = "Connected to " + srcName;
                             st.toastKind = 1;
                             st.toastUntil = st.now + 2.5;
                             st.manualActive = false;
@@ -1443,11 +1478,11 @@ int main(int argc, char** argv) {
                             st.manualPoints.clear();
                         } else {
                             ok = false;
-                            err = "command sambung gagal";
+                            err = "connect command failed";
                         }
                     }
                     if (!ok) {
-                        st.toastMsg = "Gagal menyambung: " + err;
+                        st.toastMsg = "Connect failed: " + err;
                         st.toastKind = 2;
                         st.toastUntil = st.now + 3.5;
                     }
@@ -1458,7 +1493,7 @@ int main(int argc, char** argv) {
                     ImGui::CloseCurrentPopup();
                 }
                 ImGui::SameLine();
-                if (ImGui::Button("Batal", ImVec2(80.0f, 0.0f))) {
+                if (ImGui::Button("Cancel", ImVec2(80.0f, 0.0f))) {
                     st.mergeComp = -1;
                     st.mergePin = -1;
                     st.mergeFromNet = -1;
@@ -1472,8 +1507,20 @@ int main(int argc, char** argv) {
         // === File I/O (modal + aksi) ===
         FileDialogAction fileAct;
         drawFileDialogs(st, fileAct);
+        if (!st.recentOpenPath.empty()) {
+            if (running) {
+                st.toastMsg = "Stop routing first";
+                st.toastKind = 2;
+                st.toastUntil = st.now + 2.0;
+            } else {
+                fileAct.doOpen = true;
+                fileAct.openPath = st.recentOpenPath;
+            }
+            st.recentOpenPath.clear();
+        }
         if (fileAct.doNew && !running) {
-            board = makeRandomBoard(fileAct.w, fileAct.h, fileAct.nets, fileAct.seed);
+            board = makeRandomBoard(fileAct.w, fileAct.h, fileAct.nets, fileAct.seed,
+                                    fileAct.layers);
             commandStack.clear();
             st.selectedNet = -1;
             st.selectedComponent = -1;
@@ -1486,7 +1533,7 @@ int main(int argc, char** argv) {
         }
         if (fileAct.doOpen) {
             if (running) {
-                st.ioError = "Hentikan routing sebelum membuka file";
+                st.ioError = "Stop routing before opening a file";
                 st.showOpenBoard = true;
             } else {
                 Board tmp;
@@ -1500,6 +1547,7 @@ int main(int argc, char** argv) {
                     applyBoard(board);
                     st.requestFit = true;
                     st.boardFile = fileAct.openPath;
+                    st.recent.add(fileAct.openPath);
                     st.boardDirty = false;
                     st.ioError.clear();
                 } else {
@@ -1512,6 +1560,7 @@ int main(int argc, char** argv) {
             std::string err;
             if (saveBoard(board, fileAct.savePath, &err)) {
                 st.boardFile = fileAct.savePath;
+                st.recent.add(fileAct.savePath);
                 st.boardDirty = false;
                 st.ioError.clear();
             } else {
@@ -1523,7 +1572,7 @@ int main(int argc, char** argv) {
             writeSvg(board, fileAct.exportPath);
             std::ifstream chk(fileAct.exportPath);
             if (!chk) {
-                st.ioError = "gagal menulis SVG: " + fileAct.exportPath;
+                st.ioError = "SVG write failed: " + fileAct.exportPath;
                 st.showExportSvg = true;
             }
         }
@@ -1536,6 +1585,7 @@ int main(int argc, char** argv) {
             } else {
                 std::string err;
                 if (saveBoard(board, st.boardFile, &err)) {
+                    st.recent.add(st.boardFile);
                     st.boardDirty = false;
                     st.ioError.clear();
                 } else {
@@ -1693,7 +1743,7 @@ int main(int argc, char** argv) {
                     st.requestFit = true;
                     st.showWelcome = false;
                     st.booting = false;
-                    st.toastMsg = "Board baru siap";
+                    st.toastMsg = "New board ready";
                     st.toastKind = 1;
                     st.toastUntil = st.now + 2.5;
                     break;
@@ -1738,7 +1788,7 @@ int main(int argc, char** argv) {
                 if (commandStack.execute(std::move(cmd))) {
                     applyBoard(board);
                     st.boardDirty = true;
-                    st.toastMsg = "Komponen diputar";
+                    st.toastMsg = "Component rotated";
                     st.toastKind = 1;
                     st.toastUntil = st.now + 1.8;
                 } else {
@@ -1747,10 +1797,24 @@ int main(int argc, char** argv) {
                     const std::string ref =
                         componentOverlapRef(board, rotated, st.selectedComponent);
                     st.toastMsg = ref.empty()
-                                      ? "Rotasi tidak valid (keluar board/tabrakan)"
-                                      : "Tumpang tindih dengan " + ref;
+                                      ? "Invalid rotation (out of board or collision)"
+                                      : "Overlaps " + ref;
                     st.toastKind = 2;
                     st.toastUntil = st.now + 2.5;
+                }
+            }
+        }
+        if (st.requestDeleteSelection) {
+            st.requestDeleteSelection = false;
+            if (!running) {
+                if (st.selectedAnnotation != -1) {
+                    st.requestDeleteAnnotation = true;
+                } else if (st.selectedComponent >= 0) {
+                    st.requestDeleteComponent = true;
+                } else if (st.selectedNet >= 0 &&
+                           st.selectedNet < (int)board.nets.size() &&
+                           !board.nets[st.selectedNet].route.empty()) {
+                    st.requestClearNetRoute = true;
                 }
             }
         }
@@ -1763,7 +1827,7 @@ int main(int argc, char** argv) {
                     st.selectedComponent = -1;
                     applyBoard(board);
                     st.boardDirty = true;
-                    st.toastMsg = "Komponen dihapus";
+                    st.toastMsg = "Component deleted";
                     st.toastKind = 1;
                     st.toastUntil = st.now + 1.8;
                 }
@@ -1787,7 +1851,7 @@ int main(int argc, char** argv) {
                 st.selectedAnnotation = -1;
                 applyBoard(board);
                 st.boardDirty = true;
-                st.toastMsg = "Anotasi dihapus";
+                st.toastMsg = "Annotation deleted";
                 st.toastKind = 1;
                 st.toastUntil = st.now + 1.8;
             }
@@ -1801,7 +1865,7 @@ int main(int argc, char** argv) {
                 if (commandStack.execute(std::move(cmd))) {
                     applyBoard(board);
                     st.boardDirty = true;
-                    st.toastMsg = "Jalur " + board.nets[n].name + " dihapus";
+                    st.toastMsg = "Route " + board.nets[n].name + " deleted";
                     st.toastKind = 1;
                     st.toastUntil = st.now + 2.5;
                 }
@@ -1815,7 +1879,7 @@ int main(int argc, char** argv) {
                 if (commandStack.execute(std::move(cmd))) {
                     applyBoard(board);
                     st.boardDirty = true;
-                    st.toastMsg = "Kunci " + board.nets[n].name + " dibuka";
+                    st.toastMsg = "Unlocked " + board.nets[n].name;
                     st.toastKind = 1;
                     st.toastUntil = st.now + 2.5;
                 }
@@ -1832,11 +1896,11 @@ int main(int argc, char** argv) {
             if (commandStack.execute(std::move(cmd))) {
                 applyBoard(board);
                 st.boardDirty = true;
-                st.toastMsg = "Net pin diubah";
+                st.toastMsg = "Pin net changed";
                 st.toastKind = 1;
                 st.toastUntil = st.now + 1.8;
             } else {
-                st.toastMsg = "Nama net tidak valid/sama";
+                st.toastMsg = "Invalid or duplicate net name";
                 st.toastKind = 2;
                 st.toastUntil = st.now + 2.5;
             }
@@ -1955,8 +2019,8 @@ int main(int argc, char** argv) {
             boardRenderer.setSkin(st.skin);
             boardRenderer.setDarkTheme(st.darkTheme);
             boardRenderer.setTrackWidth(st.trackWidth);
-            boardRenderer.render(viewProj, st.showTop, st.showBottom,
-                                 st.topOpacity, st.bottomOpacity);
+            boardRenderer.render(viewProj, st.showLayer, st.layerOpacity,
+                                 std::min(board.layers, BoardRenderer::kMaxLayers));
 
             // Body komponen + detail silkscreen.
             ComponentRenderStyle cs;
@@ -2023,7 +2087,7 @@ int main(int argc, char** argv) {
             }
 
             // Anotasi teks & geometri (silkscreen) di atas board.
-            {
+            if (!uiPopupOpen) {
                 ImDrawList* adl = ImGui::GetForegroundDrawList();
                 adl->PushClipRect(ImVec2(st.canvasX, st.canvasY),
                                   ImVec2(st.canvasX + st.canvasW, st.canvasY + st.canvasH),

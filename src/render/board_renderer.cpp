@@ -152,8 +152,7 @@ BoardRenderer::BoardRenderer() {
     program_ = linkProgram();
     uViewProj_ = glGetUniformLocation(program_, "uViewProj");
     uAlpha_ = glGetUniformLocation(program_, "uAlpha");
-    setupVAO(vaoTop_, vboTop_);
-    setupVAO(vaoBot_, vboBot_);
+    for (int i = 0; i < kMaxLayers; ++i) setupVAO(vaoLayer_[i], vboLayer_[i]);
     setupVAO(vaoPads_, vboPads_);
     setupVAO(vaoVias_, vboVias_);
 }
@@ -164,13 +163,15 @@ BoardRenderer::~BoardRenderer() {
 }
 
 void BoardRenderer::destroyBuffers() {
-    unsigned vaos[4] = {vaoTop_, vaoBot_, vaoPads_, vaoVias_};
-    unsigned vbos[4] = {vboTop_, vboBot_, vboPads_, vboVias_};
-    for (int i = 0; i < 4; ++i) {
-        if (vbos[i]) glDeleteBuffers(1, &vbos[i]);
-        if (vaos[i]) glDeleteVertexArrays(1, &vaos[i]);
+    for (int i = 0; i < kMaxLayers; ++i) {
+        if (vboLayer_[i]) glDeleteBuffers(1, &vboLayer_[i]);
+        if (vaoLayer_[i]) glDeleteVertexArrays(1, &vaoLayer_[i]);
+        vboLayer_[i] = vaoLayer_[i] = 0;
     }
-    vaoTop_ = vboTop_ = vaoBot_ = vboBot_ = 0;
+    if (vboPads_) glDeleteBuffers(1, &vboPads_);
+    if (vaoPads_) glDeleteVertexArrays(1, &vaoPads_);
+    if (vboVias_) glDeleteBuffers(1, &vboVias_);
+    if (vaoVias_) glDeleteVertexArrays(1, &vaoVias_);
     vaoPads_ = vboPads_ = vaoVias_ = vboVias_ = 0;
 }
 
@@ -203,8 +204,8 @@ void BoardRenderer::buildBuffers() {
     const int W = board_.w, H = board_.h, L = board_.layers;
     const BoardPalette pal = boardPalette(skin_, darkTheme_);
     const bool pcb = (skin_ == BoardSkin::Pcb);
-    std::vector<float> vTop, vBot, vPads, vVias;
-    std::vector<float> topOut, botOut, topCol, botCol;
+    std::vector<float> layerOut[kMaxLayers], layerCol[kMaxLayers];
+    std::vector<float> vPads, vVias;
 
     if (W > 0 && H > 0 && L > 0) {
         auto id = [&](int x, int y, int l) { return l * W * H + y * W + x; };
@@ -212,7 +213,6 @@ void BoardRenderer::buildBuffers() {
         for (int n = 0; n < (int)board_.nets.size(); ++n)
             for (const auto& c : board_.nets[n].route) occ[id(c.x, c.y, c.l)] = n;
 
-        // Pad through-hole: annular ring emas dengan lubang bor transparan.
         std::set<std::pair<int,int>> padSet;
         for (const auto& net : board_.nets) {
             for (const auto& p : net.pins) {
@@ -226,52 +226,35 @@ void BoardRenderer::buildBuffers() {
             }
         }
 
-        // Track per layer: outline gelap di bawah, lalu tembaga di atasnya.
-        // Dua lintasan (outline dulu, warna kemudian) mencegah outline sel
-        // berikutnya menutup jalur yang sudah digambar.
         const float tw = trackWidth_;
         const float th = tw * 0.5f;
         const float ow = std::max(0.030f, tw * 0.22f);
         const float oth = th + ow * 0.5f;
-        auto emit = [&](bool top, int x, int y, int l, int n) {
-            std::vector<float>& out = top ? topOut : botOut;
-            std::vector<float>& col = top ? topCol : botCol;
+        auto emit = [&](int x, int y, int l, int n) {
+            if (l < 0 || l >= kMaxLayers) return;
+            float col[3];
+            layerCopperColor(pal, l, L, col);
+            std::vector<float>& out = layerOut[l];
+            std::vector<float>& fill = layerCol[l];
             const float cx = x + 0.5f, cy = y + 0.5f;
             addQuad(out, cx, cy, oth, oth,
                     pal.trackOutline[0], pal.trackOutline[1], pal.trackOutline[2], 1.0f);
-            addQuad(col, cx, cy, th, th,
-                    top ? pal.trackTop[0] : pal.trackBottom[0],
-                    top ? pal.trackTop[1] : pal.trackBottom[1],
-                    top ? pal.trackTop[2] : pal.trackBottom[2], 1.0f);
+            addQuad(fill, cx, cy, th, th, col[0], col[1], col[2], 1.0f);
             if (x + 1 < W && occ[id(x + 1, y, l)] == n) {
                 addSegment(out, cx, cy, x + 1.5f, cy, tw + ow,
                            pal.trackOutline[0], pal.trackOutline[1], pal.trackOutline[2]);
-                addSegment(col, cx, cy, x + 1.5f, cy, tw,
-                           top ? pal.trackTop[0] : pal.trackBottom[0],
-                           top ? pal.trackTop[1] : pal.trackBottom[1],
-                           top ? pal.trackTop[2] : pal.trackBottom[2]);
+                addSegment(fill, cx, cy, x + 1.5f, cy, tw, col[0], col[1], col[2]);
             }
             if (y + 1 < H && occ[id(x, y + 1, l)] == n) {
                 addSegment(out, cx, cy, cx, y + 1.5f, tw + ow,
                            pal.trackOutline[0], pal.trackOutline[1], pal.trackOutline[2]);
-                addSegment(col, cx, cy, cx, y + 1.5f, tw,
-                           top ? pal.trackTop[0] : pal.trackBottom[0],
-                           top ? pal.trackTop[1] : pal.trackBottom[1],
-                           top ? pal.trackTop[2] : pal.trackBottom[2]);
+                addSegment(fill, cx, cy, cx, y + 1.5f, tw, col[0], col[1], col[2]);
             }
         };
 
-        for (int n = 0; n < (int)board_.nets.size(); ++n) {
-            for (const auto& c : board_.nets[n].route)
-                emit(c.l == 0, c.x, c.y, c.l, n);
-        }
+        for (int n = 0; n < (int)board_.nets.size(); ++n)
+            for (const auto& c : board_.nets[n].route) emit(c.x, c.y, c.l, n);
 
-        vTop = std::move(topOut);
-        vTop.insert(vTop.end(), topCol.begin(), topCol.end());
-        vBot = std::move(botOut);
-        vBot.insert(vBot.end(), botCol.begin(), botCol.end());
-
-        // Via: annular ring kecil, bukan pad.
         for (int y = 0; y < H; ++y) {
             for (int x = 0; x < W; ++x) {
                 if (padSet.count({x, y})) continue;
@@ -289,8 +272,11 @@ void BoardRenderer::buildBuffers() {
         }
     }
 
-    uploadVBO(vboTop_, vTop, countTop_);
-    uploadVBO(vboBot_, vBot, countBot_);
+    for (int i = 0; i < kMaxLayers; ++i) {
+        std::vector<float> v = std::move(layerOut[i]);
+        v.insert(v.end(), layerCol[i].begin(), layerCol[i].end());
+        uploadVBO(vboLayer_[i], v, countLayer_[i]);
+    }
     uploadVBO(vboPads_, vPads, countPads_);
     uploadVBO(vboVias_, vVias, countVias_);
 
@@ -298,26 +284,22 @@ void BoardRenderer::buildBuffers() {
     ++rebuildCount_;
 }
 
-void BoardRenderer::render(const float* viewProj, bool showTop, bool showBottom,
-                           float topAlpha, float bottomAlpha) {
+void BoardRenderer::render(const float* viewProj, const bool* visible,
+                           const float* alpha, int layers) {
     if (!hasBoard_) return;
     if (dirty_) buildBuffers();
 
     glUseProgram(program_);
     glUniformMatrix4fv(uViewProj_, 1, GL_FALSE, viewProj);
-
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    if (showBottom && countBot_ > 0) {
-        glUniform1f(uAlpha_, bottomAlpha);
-        glBindVertexArray(vaoBot_);
-        glDrawArrays(GL_TRIANGLES, 0, countBot_);
-    }
-    if (showTop && countTop_ > 0) {
-        glUniform1f(uAlpha_, topAlpha);
-        glBindVertexArray(vaoTop_);
-        glDrawArrays(GL_TRIANGLES, 0, countTop_);
+    const int n = std::min(layers, kMaxLayers);
+    for (int l = n - 1; l >= 0; --l) {
+        if (!visible[l] || countLayer_[l] == 0) continue;
+        glUniform1f(uAlpha_, alpha[l]);
+        glBindVertexArray(vaoLayer_[l]);
+        glDrawArrays(GL_TRIANGLES, 0, countLayer_[l]);
     }
     glUniform1f(uAlpha_, 1.0f);
     if (countPads_ > 0) {
@@ -331,4 +313,10 @@ void BoardRenderer::render(const float* viewProj, bool showTop, bool showBottom,
     glBindVertexArray(0);
 }
 
+void BoardRenderer::render(const float* viewProj, bool showTop, bool showBottom,
+                           float topAlpha, float bottomAlpha) {
+    bool visible[kMaxLayers] = {showTop, showBottom, false, false};
+    float alpha[kMaxLayers] = {topAlpha, bottomAlpha, 1.0f, 1.0f};
+    render(viewProj, visible, alpha, 2);
+}
 } // namespace sr

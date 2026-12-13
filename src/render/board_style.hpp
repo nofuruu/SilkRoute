@@ -27,6 +27,24 @@ inline const char* boardSkinName(BoardSkin skin) {
     return skin == BoardSkin::Pcb ? "PCB" : "Protoboard";
 }
 
+inline void layerCopperColor(const BoardPalette& p, int layer, int layers,
+                             float out[3]) {
+    if (layers <= 2) {
+        const float* c = (layer == 0) ? p.trackTop : p.trackBottom;
+        out[0] = c[0]; out[1] = c[1]; out[2] = c[2];
+        return;
+    }
+    if (layer == 0) {
+        out[0] = p.trackTop[0]; out[1] = p.trackTop[1]; out[2] = p.trackTop[2];
+    } else if (layer == layers - 1) {
+        out[0] = p.trackBottom[0]; out[1] = p.trackBottom[1]; out[2] = p.trackBottom[2];
+    } else if (layer == 1) {
+        out[0] = 0.36f; out[1] = 0.74f; out[2] = 0.44f;
+    } else {
+        out[0] = 0.78f; out[1] = 0.55f; out[2] = 0.86f;
+    }
+}
+
 inline BoardPalette boardPalette(BoardSkin skin, bool dark) {
     if (skin == BoardSkin::Pcb) {
         return BoardPalette{

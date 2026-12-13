@@ -35,8 +35,8 @@ itu build bisa offline.
 
 ### Installer Windows (tanpa build sendiri)
 
-Unduh `Silkroute-0.5.0-win64-setup.zip`, ekstrak, lalu jalankan
-`Silkroute-Setup-0.5.0-win64.exe`. Installer membutuhkan Windows 10/11 64-bit
+Unduh `Silkroute-0.5.1-win64-setup.zip`, ekstrak, lalu jalankan
+`Silkroute-Setup-0.5.1-win64.exe`. Installer membutuhkan Windows 10/11 64-bit
 dan tidak memerlukan MinGW, CMake, atau runtime tambahan.
 
 Installer belum ditandatangani secara digital, jadi Windows SmartScreen bisa
@@ -50,8 +50,8 @@ MINGW_BIN=/path/mingw64/bin MAKENSIS=/path/makensis.exe \
   ./packaging/windows/build_installer.sh
 ```
 
-Hasilnya ada di `dist/Silkroute-Setup-0.5.0-win64.exe` dan
-`dist/Silkroute-0.5.0-win64-setup.zip`. ZIP juga memuat `SHA256SUMS.txt` untuk
+Hasilnya ada di `dist/Silkroute-Setup-0.5.1-win64.exe` dan
+`dist/Silkroute-0.5.1-win64-setup.zip`. ZIP juga memuat `SHA256SUMS.txt` untuk
 memeriksa integritas installer.
 
 Tidak butuh GUI? Build headless:
@@ -66,11 +66,18 @@ Tidak butuh GUI? Build headless:
 - Halaman awal: splash loading nyata (menunggu renderer siap) lalu pilih
   template PCB (Demo PCB, LED Matrix, Sensor Node) atau board kosong.
   Klik di luar kartu tidak bisa menembus ke workspace.
-- Tambah komponen (resistor, kapasitor, LED, LCD, header, test point),
-  geser/putar, atur net per pin.
+- Tambah 13 jenis komponen (pasif/aktif: resistor, kapasitor, induktor,
+  kristal, saklar, LED, LCD, dioda, transistor, DIP-8, regulator, header,
+  test point), geser/putar, atur net per pin.
 - Insert **teks** dan **geometri** (kotak, lingkaran, garis) sebagai label
   silkscreen / penanda posisi komponen.
 - Route otomatis (Cepat/Seimbang/Optimal), manual routing, undo/redo.
+- DRC: atur **clearance** dan **copper width** lalu **Run DRC**; pelanggaran
+  dilaporkan jujur. `verify()` tetap memeriksa tabrakan dan konektivitas.
+- Board 2–4 layer di GUI (New board), warna dan toggle per layer. CLI tetap
+  mendukung layer lebih banyak lewat `--layers`.
+- Menu **Settings > Language** (English/Bahasa Indonesia), tema, grid; menu
+  **File > Recent** untuk file terakhir. Space+scroll = pan saat menempatkan.
 - Tampilan PCB nyata: jalur tipis (slider lebar), pad/via annular ring, label
   net + pin, ratline koneksi belum dirutekan.
 - Dua mode tampilan: **Protoboard** (mengikuti tema terang/gelap) dan **PCB
@@ -80,17 +87,17 @@ Tidak butuh GUI? Build headless:
   tab Nets.
 - Manual route ke pin beda net menawarkan sambung net: pin tujuan dipindah ke
   net sumber lalu rute dibuat, dalam satu langkah undo.
-- Simpan/muat `.srboard`, ekspor SVG.
+- Simpan/muat `.srboard` (format v3 menyimpan aturan desain), ekspor SVG.
 - CLI + JSON untuk benchmark dan dataset ML.
 
 ## Batasan yang diketahui
 
-- Belum ada DRC; lebar jalur dan clearance hanya visual. `verify()` memeriksa
-  tabrakan sel grid dan konektivitas, bukan aturan manufaktur.
+- DRC memakai clearance/lebar dalam satuan sel grid; router masih berupa
+  centerline 1 sel (belum melebarkan geometri jalur).
 - Pad model through-hole (menempati semua layer); belum ada pad SMD.
-- Default 2 layer; CLI/generator bisa lebih lewat `--layers N` (benchmark
-  `large` memakai 4 layer). Template GUI masih 2 layer.
-- Enam jenis komponen: resistor, kapasitor, LED, LCD, header, test point.
+- GUI menampilkan maksimal 4 layer; CLI/generator bisa lebih lewat
+  `--layers N` (benchmark `large` memakai 4 layer). Template GUI masih 2 layer.
+- 13 jenis komponen; belum ada editor footprint khusus.
 - Ekspor SVG saja, belum Gerber.
 - Board `large` (100×70, 150 net) butuh 4 layer; pada 2 layer board ini
   over-capacity (lihat bagian hasil router).
@@ -110,8 +117,9 @@ Tidak butuh GUI? Build headless:
 ```
 
 Pilihan GUI: `--template "Demo PCB"`, `--welcome`, `--autoroute`,
-`--frames N`, `--shot out.ppm`, `--selftest-ui`, `--selftest-nav`,
-`--skin protoboard|pcb`, `--grid`/`--no-grid`, `--light`/`--dark`.
+`--frames N`, `--shot out.ppm`, `--layers N` (uji 1–4 layer),
+`--selftest-ui`, `--selftest-nav`, `--skin protoboard|pcb`,
+`--grid`/`--no-grid`, `--light`/`--dark`.
 
 ## Hasil router (default)
 

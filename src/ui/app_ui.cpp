@@ -2,11 +2,13 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <filesystem>
 #include <string>
 
 #include <imgui.h>
 #include <imgui_internal.h>
 
+#include "ui/i18n.hpp"
 #include "ui/icons.hpp"
 #include "ui/layout.hpp"
 
@@ -78,31 +80,31 @@ bool toolButton(UiState& st, ToolMode mode, const char* icon, const char* label,
 }
 
 void drawRouteControls(UiState& st) {
-    const char* modes[] = {"Cepat", "Seimbang", "Optimal"};
+    const char* modes[] = {tr("Fast"), tr("Balanced"), tr("Optimal")};
     ImGui::BeginDisabled(st.running);
     ImGui::SetNextItemWidth(104.0f);
     ImGui::Combo("##RouteMode", &st.modeIndex, modes, 3);
     ImGui::EndDisabled();
-    ImGui::SetItemTooltip("Mode routing");
+    ImGui::SetItemTooltip("%s", tr("Routing mode"));
 
     ImGui::SameLine(0.0f, 8.0f);
     const ImVec4 accent = ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
     const ImVec4 textDark(0.09f, 0.09f, 0.09f, 1.0f);
     char label[64];
     if (st.running) {
-        std::snprintf(label, sizeof(label), "%s  Batal", icons::Stop);
+        std::snprintf(label, sizeof(label), "%s  %s", icons::Stop, tr("Cancel"));
         if (ImGui::Button(label, ImVec2(96.0f, 24.0f))) st.requestCancel = true;
-        ImGui::SetItemTooltip("Hentikan routing (Esc)");
+        ImGui::SetItemTooltip("Stop (Esc)");
         return;
     }
     ImGui::PushStyleColor(ImGuiCol_Button, accent);
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, accent);
     ImGui::PushStyleColor(ImGuiCol_ButtonActive, accent);
     ImGui::PushStyleColor(ImGuiCol_Text, st.darkTheme ? textDark : ImVec4(1, 1, 1, 1));
-    std::snprintf(label, sizeof(label), "%s  Route", icons::Play);
+    std::snprintf(label, sizeof(label), "%s  %s", icons::Play, tr("Route"));
     const bool go = ImGui::Button(label, ImVec2(96.0f, 24.0f));
     ImGui::PopStyleColor(4);
-    ImGui::SetItemTooltip("Route board dengan mode terpilih (R)");
+    ImGui::SetItemTooltip("Route (R)");
     if (go) st.requestRoute = true;
 }
 
@@ -219,73 +221,115 @@ void drawComponentGlyph(ImDrawList* dl, ImVec2 c, float s, ComponentKind kind,
 void drawMainMenuBar(UiState& st) {
     if (!ImGui::BeginMainMenuBar()) return;
 
-    if (ImGui::BeginMenu("File")) {
-        char label[96];
-        std::snprintf(label, sizeof(label), "%s  New board", icons::NewFile);
+    char label[96];
+    if (ImGui::BeginMenu(tr("File"))) {
+        std::snprintf(label, sizeof(label), "%s  %s", icons::NewFile,
+                      tr("New board"));
         if (ImGui::MenuItem(label, "Ctrl+N")) st.requestNew = true;
-        std::snprintf(label, sizeof(label), "%s  Open...", icons::Open);
+        std::snprintf(label, sizeof(label), "%s  %s", icons::Open, tr("Open..."));
         if (ImGui::MenuItem(label, "Ctrl+O")) st.requestOpen = true;
-        std::snprintf(label, sizeof(label), "%s  Save", icons::Save);
+        if (ImGui::BeginMenu(tr("Recent"))) {
+            const auto& rec = st.recent.items();
+            if (rec.empty()) {
+                ImGui::MenuItem(tr("(empty)"), nullptr, false, false);
+            } else {
+                for (const std::string& p : rec) {
+                    const std::string name =
+                        std::filesystem::path(p).filename().string();
+                    if (ImGui::MenuItem(name.c_str())) st.recentOpenPath = p;
+                    ImGui::SetItemTooltip("%s", p.c_str());
+                }
+                ImGui::Separator();
+                if (ImGui::MenuItem(tr("Clear recent"))) st.recent.clear();
+            }
+            ImGui::EndMenu();
+        }
+        std::snprintf(label, sizeof(label), "%s  %s", icons::Save, tr("Save"));
         if (ImGui::MenuItem(label, "Ctrl+S")) st.requestSave = true;
-        std::snprintf(label, sizeof(label), "%s  Save As...", icons::Save);
+        std::snprintf(label, sizeof(label), "%s  %s", icons::Save,
+                      tr("Save As..."));
         if (ImGui::MenuItem(label, nullptr)) st.requestSaveAs = true;
         ImGui::Separator();
-        std::snprintf(label, sizeof(label), "%s  Export SVG...", icons::Export);
+        std::snprintf(label, sizeof(label), "%s  %s", icons::Export,
+                      tr("Export SVG..."));
         if (ImGui::MenuItem(label, nullptr)) st.requestExportSvg = true;
         ImGui::EndMenu();
     }
 
-    if (ImGui::BeginMenu("Edit")) {
-        char label[96];
-        std::snprintf(label, sizeof(label), "%s  Undo", icons::Undo);
+    if (ImGui::BeginMenu(tr("Edit"))) {
+        std::snprintf(label, sizeof(label), "%s  %s", icons::Undo, tr("Undo"));
         if (ImGui::MenuItem(label, "Ctrl+Z", false, st.canUndo && !st.running))
             st.requestUndo = true;
-        std::snprintf(label, sizeof(label), "%s  Redo", icons::Redo);
+        std::snprintf(label, sizeof(label), "%s  %s", icons::Redo, tr("Redo"));
         if (ImGui::MenuItem(label, "Ctrl+Y", false, st.canRedo && !st.running))
             st.requestRedo = true;
+        ImGui::Separator();
+        const bool hasSel = st.selectedComponent >= 0 ||
+                            st.selectedAnnotation != -1 || st.selectedNet >= 0;
+        std::snprintf(label, sizeof(label), "%s  %s", icons::Trash,
+                      tr("Delete selection"));
+        if (ImGui::MenuItem(label, "Del", false, hasSel && !st.running))
+            st.requestDeleteSelection = true;
         ImGui::EndMenu();
     }
 
-    if (ImGui::BeginMenu("View")) {
-        ImGui::MenuItem("Panel Project", nullptr, &st.showNav);
-        ImGui::MenuItem("Panel Inspector", nullptr, &st.showBoard);
-        ImGui::MenuItem("Status bar", nullptr, &st.showStatus);
+    if (ImGui::BeginMenu(tr("View"))) {
+        ImGui::MenuItem(tr("Panel Project"), nullptr, &st.showNav);
+        ImGui::MenuItem(tr("Panel Inspector"), nullptr, &st.showBoard);
+        ImGui::MenuItem(tr("Status bar"), nullptr, &st.showStatus);
         ImGui::Separator();
-        if (ImGui::MenuItem("PCB Board", "B", st.skin == BoardSkin::Pcb))
+        if (ImGui::MenuItem("PCB", "B", st.skin == BoardSkin::Pcb))
             st.skin = (st.skin == BoardSkin::Pcb) ? BoardSkin::Protoboard
                                                   : BoardSkin::Pcb;
-        ImGui::MenuItem("Grid", nullptr, &st.showGrid);
+        ImGui::MenuItem(tr("Grid"), nullptr, &st.showGrid);
         ImGui::Separator();
-        char label[96];
-        std::snprintf(label, sizeof(label), "%s  Zoom to fit", icons::Fit);
+        std::snprintf(label, sizeof(label), "%s  %s", icons::Fit,
+                      tr("Zoom to fit"));
         if (ImGui::MenuItem(label, "F")) st.requestFit = true;
-        std::snprintf(label, sizeof(label), "%s  Tema terang",
-                      st.darkTheme ? icons::Moon : icons::Sun);
-        if (ImGui::MenuItem(label, nullptr, false)) {
+        if (ImGui::MenuItem(tr(st.darkTheme ? "Light theme" : "Dark theme"))) {
             st.darkTheme = !st.darkTheme;
             st.themeDirty = true;
         }
-        ImGui::Separator();
-        if (ImGui::MenuItem("Reset layout")) {
+        if (ImGui::MenuItem(tr("Reset layout"))) {
             st.requestResetLayout = true;
             st.requestFit = true;
         }
         ImGui::EndMenu();
     }
 
-    if (ImGui::BeginMenu("Help")) {
+    if (ImGui::BeginMenu(tr("Settings"))) {
+        if (ImGui::BeginMenu(tr("Language"))) {
+            if (ImGui::MenuItem(tr("English"), nullptr, st.langIndex == 1))
+                st.langIndex = 1;
+            if (ImGui::MenuItem("Bahasa Indonesia", nullptr, st.langIndex == 0))
+                st.langIndex = 0;
+            ImGui::EndMenu();
+        }
+        if (ImGui::MenuItem(tr("Dark theme"), nullptr, st.darkTheme)) {
+            st.darkTheme = !st.darkTheme;
+            st.themeDirty = true;
+        }
+        if (ImGui::MenuItem(tr("Grid"), nullptr, st.showGrid))
+            st.showGrid = !st.showGrid;
+        ImGui::Separator();
+        if (!st.recent.items().empty() &&
+            ImGui::MenuItem(tr("Clear recent files")))
+            st.recent.clear();
+        ImGui::EndMenu();
+    }
+
+    if (ImGui::BeginMenu(tr("Help"))) {
         static bool openAbout = false;
-        if (ImGui::MenuItem("Tentang Silkroute")) openAbout = true;
+        if (ImGui::MenuItem(tr("About Silkroute"))) openAbout = true;
         if (openAbout) {
-            ImGui::OpenPopup("Tentang Silkroute");
+            ImGui::OpenPopup("About##Silkroute");
             openAbout = false;
         }
-        if (ImGui::BeginPopupModal("Tentang Silkroute", nullptr,
+        if (ImGui::BeginPopupModal("About##Silkroute", nullptr,
                                    ImGuiWindowFlags_AlwaysAutoResize)) {
-            ImGui::Text("Silkroute - CAD PCB auto-router");
-            ImGui::Separator();
-            ImGui::TextUnformatted("Router A* + PathFinder (headless) dengan GUI ImGui.");
-            if (ImGui::Button("Tutup")) ImGui::CloseCurrentPopup();
+            ImGui::TextUnformatted("Silkroute");
+            ImGui::TextDisabled("PCB CAD + auto-router");
+            if (ImGui::Button(tr("Close"))) ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
         }
         ImGui::EndMenu();
@@ -336,15 +380,20 @@ void drawCommandBar(UiState& st) {
     ImGui::SameLine();
     if (iconButton(icons::Redo, "Redo (Ctrl+Y)", st.canRedo && !st.running))
         st.requestRedo = true;
+    ImGui::SameLine();
+    const bool hasSel = st.selectedComponent >= 0 ||
+                        st.selectedAnnotation != -1 || st.selectedNet >= 0;
+    if (iconButton(icons::Trash, "Delete selected (Del)", hasSel && !st.running))
+        st.requestDeleteSelection = true;
     verticalRule();
-    toolButton(st, ToolMode::Select, icons::Cursor, "Select",
-               "Pilih dan geser komponen (Esc)");
+    toolButton(st, ToolMode::Select, icons::Cursor, tr("Select"),
+               "Select / move (Esc)");
     ImGui::SameLine();
-    toolButton(st, ToolMode::Place, icons::Chip, "Place",
-               "Tempatkan komponen lalu klik kanvas");
+    toolButton(st, ToolMode::Place, icons::Chip, tr("Place"),
+               "Place component");
     ImGui::SameLine();
-    toolButton(st, ToolMode::ManualRoute, icons::Route, "Track",
-               "Rute manual: klik pin awal, waypoint, lalu pin akhir");
+    toolButton(st, ToolMode::ManualRoute, icons::Route, tr("Track"),
+               "Manual route");
 
     const float rightBlock = 330.0f;
     const float targetX = std::max(ImGui::GetCursorPosX() + 12.0f,
@@ -359,7 +408,7 @@ void drawCommandBar(UiState& st) {
         ImGui::SameLine();
     } else if (!st.verifyMsg.empty()) {
         ImGui::AlignTextToFramePadding();
-        ImGui::TextDisabled("verify %s", st.verifyOk ? "OK" : "GAGAL");
+        ImGui::TextDisabled("verify %s", st.verifyOk ? "OK" : "FAIL");
         ImGui::SameLine();
     }
     drawRouteControls(st);
@@ -381,13 +430,13 @@ void drawPaletteBar(UiState& st) {
         {ComponentKind::Transistor, 2},{ComponentKind::Dip8, 2},
         {ComponentKind::Regulator, 2},
     };
-    static const char* cats[] = {"Semua", "Pasif", "Aktif"};
+    static const char* cats[] = {tr("All"), tr("Passive"), tr("Active")};
 
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     const ImGuiStyle& style = ImGui::GetStyle();
     const float padX = 10.0f, padY = 9.0f;
     const float tileW = 104.0f, tileH = 44.0f, gap = 6.0f;
-    const float labelW = ImGui::CalcTextSize("KOMPONEN").x;
+    const float labelW = ImGui::CalcTextSize(tr("Components")).x;
     const float comboW = 122.0f;
     const float sp = 12.0f;
     const int cat = (st.paletteCategory >= 0 && st.paletteCategory <= 2)
@@ -439,7 +488,7 @@ void drawPaletteBar(UiState& st) {
     const float frameY = padY + (tileH - ImGui::GetFrameHeight()) * 0.5f;
     ImGui::SetCursorPosY(labelY);
     ImGui::AlignTextToFramePadding();
-    ImGui::TextDisabled("KOMPONEN");
+    ImGui::TextDisabled("%s", tr("Components"));
     ImGui::SameLine(0.0f, sp);
 
     ImGui::SetCursorPosY(frameY);
@@ -452,7 +501,7 @@ void drawPaletteBar(UiState& st) {
         }
         ImGui::EndCombo();
     }
-    ImGui::SetItemTooltip("Kategori komponen");
+    ImGui::SetItemTooltip("Category");
 
     const ImVec4 accent = ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
     const ImVec4 darkText(0.09f, 0.09f, 0.09f, 1.0f);
@@ -500,13 +549,12 @@ void drawPaletteBar(UiState& st) {
         if (clicked) {
             st.tool = ToolMode::Place;
             st.placeKind = kindIndex;
-            st.toastMsg = std::string("Tempatkan ") + name +
-                          ": klik kanvas (Esc batal)";
+            st.toastMsg = std::string("Place ") + name + " (Esc)";
             st.toastKind = 0;
             st.toastUntil = st.now + 2.5;
         }
-        ImGui::SetItemTooltip("Pilih %s (%s) lalu klik kanvas untuk menempatkan",
-                              name, e.cat == 1 ? "pasif" : "aktif");
+        ImGui::SetItemTooltip("%s (%s)", name,
+                              e.cat == 1 ? tr("Passive") : tr("Active"));
         ImGui::PopID();
     }
     ImGui::EndChild();

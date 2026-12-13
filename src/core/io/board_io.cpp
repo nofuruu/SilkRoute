@@ -20,8 +20,9 @@ bool saveBoard(const Board& b, const std::string& path, std::string* err) {
         setErr(err, "tidak bisa membuka file untuk ditulis: " + path);
         return false;
     }
-    f << "srboard 2\n";
+    f << "srboard 3\n";
     f << "size " << b.w << ' ' << b.h << ' ' << b.layers << '\n';
+    f << "rules " << b.rules.trackWidth << ' ' << b.rules.clearance << '\n';
     f << "nets " << b.nets.size() << '\n';
     for (const Net& n : b.nets) {
         f << "net " << n.name << '\n';
@@ -91,6 +92,15 @@ bool loadBoard(const std::string& path, Board& out, std::string* err) {
                 return false;
             }
             haveSize = true;
+        } else if (tag == "rules") {
+            int tw = 1, cl = 0;
+            ss >> tw >> cl;
+            if (!ss || tw < 1 || tw > 8 || cl < 0 || cl > 16) {
+                setErr(err, "aturan desain tidak valid");
+                return false;
+            }
+            b.rules.trackWidth = tw;
+            b.rules.clearance = cl;
         } else if (tag == "nets") {
             ss >> declaredNets;
             if (!ss) {

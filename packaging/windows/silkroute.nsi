@@ -2,7 +2,7 @@
 ; Dibangun oleh packaging/windows/build_installer.sh dengan define:
 ;   STAGE      = folder hasil install (berisi silkroute_gui.exe + assets)
 ;   OUTFILE    = path .exe installer yang dihasilkan
-;   APPVERSION = versi aplikasi, mis. 0.5.0
+;   APPVERSION = versi aplikasi, mis. 0.5.1
 ;   ICON       = path assets/icon.ico
 
 Unicode true
@@ -15,7 +15,7 @@ SetCompressor /SOLID lzma
   !error "OUTFILE belum didefinisikan"
 !endif
 !ifndef APPVERSION
-  !define APPVERSION "0.5.0"
+  !define APPVERSION "0.5.1"
 !endif
 !ifndef ICON
   !define ICON "${STAGE}\icon.ico"

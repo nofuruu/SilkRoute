@@ -9,7 +9,7 @@ namespace sr {
 
 struct FileDialogAction {
     bool doNew = false;
-    int w = 100, h = 70, nets = 150;
+    int w = 100, h = 70, nets = 150, layers = 2;
     unsigned seed = 7;
 
     bool doOpen = false;
