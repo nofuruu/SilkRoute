@@ -1145,7 +1145,7 @@ TEST_CASE("T3 router: laporan per-net untuk board terkurung", "[router][t3][fail
     for (const NetFailure& f : s.failures) {
         if (f.net == 0) {
             found = true;
-            REQUIRE(f.reason == "tidak ada jalur (terblokir)");
+            REQUIRE(f.reason == "no path (blocked)");
         }
     }
     REQUIRE(found);

@@ -17,11 +17,11 @@ inline ManualRouteResult buildManualRoute(const Board& b, int netIndex,
                                           const std::vector<GridPt>& waypoints) {
     ManualRouteResult res;
     if (netIndex < 0 || netIndex >= (int)b.nets.size()) {
-        res.error = "net tidak valid";
+        res.error = "invalid net";
         return res;
     }
     if (waypoints.size() < 2) {
-        res.error = "butuh minimal dua titik";
+        res.error = "needs at least two points";
         return res;
     }
 
@@ -42,18 +42,18 @@ inline ManualRouteResult buildManualRoute(const Board& b, int netIndex,
     std::vector<char> used((size_t)W * H * L, 0);
     auto add = [&](int x, int y, int l) -> bool {
         if (x < 0 || y < 0 || x >= W || y >= H || l < 0 || l >= L) {
-            res.error = "di luar board";
+            res.error = "outside board";
             return false;
         }
         const size_t idx = ((size_t)l * H + y) * W + x;
         const int owner = occ[idx];
         if (owner >= 0 && owner != netIndex) {
-            res.error = "tabrakan dengan net lain";
+            res.error = "collision with another net";
             return false;
         }
         const int po = pinOwner[(size_t)y * W + x];
         if (po >= 0 && po != netIndex) {
-            res.error = "menabrak pin net lain";
+            res.error = "hits another net's pin";
             return false;
         }
         if (!used[idx]) {

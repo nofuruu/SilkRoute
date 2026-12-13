@@ -75,7 +75,7 @@ Lihat `docs/ML.md` untuk narasi ML lengkap (apa yang dicoba dan kenapa gagal).
   diuji via Wine: install, autoroute `verify=OK`, uninstall bersih.
 - SISIPAN-9 (2026-12-13): DRC clearance/copper width + Run DRC, GUI 2–4 layer,
   bahasa EN/ID, file terbaru, kontrol delete jelas, clipping overlay,
-  Space+scroll pan. Installer Windows diperbarui ke `0.5.1` di `dist/`
+  Space+scroll pan. Installer Windows diperbarui ke `0.5.2` di `dist/`
   (diuji via Wine: install, autoroute 4-layer `verify=OK`, uninstall bersih).
 
 ## Baseline router terakhir

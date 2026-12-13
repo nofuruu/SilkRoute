@@ -14,7 +14,7 @@ VerifyResult verify(const Board& b) {
         for (const auto& c : b.nets[n].route) {
             int& o = occ[id(c.x, c.y, c.l)];
             if (o >= 0 && o != (int)n) {
-                return {false, "tabrakan di (" + std::to_string(c.x) + "," +
+                return {false, "collision at (" + std::to_string(c.x) + "," +
                             std::to_string(c.y) + ",L" + std::to_string(c.l) + ")",
                         o};
             }
@@ -31,7 +31,7 @@ VerifyResult verify(const Board& b) {
         std::set<int> cells;
         for (const auto& c : net.route) cells.insert(id(c.x, c.y, c.l));
         if (cells.empty()) {
-            return {false, "net " + net.name + " tidak memiliki sel", (int)ni};
+            return {false, "net " + net.name + " has no cells", (int)ni};
         }
 
         std::set<int> vis;
@@ -58,12 +58,12 @@ VerifyResult verify(const Board& b) {
             }
         }
         if (vis.size() != cells.size()) {
-            return {false, "net " + net.name + " tidak terhubung", (int)ni};
+            return {false, "net " + net.name + " is not connected", (int)ni};
         }
         // Pad diasumsikan through-hole: cukup cek keberadaan di layer 0.
         for (const auto& p : net.pins) {
             if (!cells.count(id(p.x, p.y, 0))) {
-                return {false, "pin net " + net.name + " tidak terjangkau", (int)ni};
+                return {false, "pin of net " + net.name + " is unreachable", (int)ni};
             }
         }
     }

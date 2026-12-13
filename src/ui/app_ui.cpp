@@ -433,7 +433,6 @@ void drawPaletteBar(UiState& st) {
     static const char* cats[] = {tr("All"), tr("Passive"), tr("Active")};
 
     const ImGuiViewport* vp = ImGui::GetMainViewport();
-    const ImGuiStyle& style = ImGui::GetStyle();
     const float padX = 10.0f, padY = 9.0f;
     const float tileW = 104.0f, tileH = 44.0f, gap = 6.0f;
     const float labelW = ImGui::CalcTextSize(tr("Components")).x;
@@ -446,13 +445,14 @@ void drawPaletteBar(UiState& st) {
     int visible = 0;
     for (const PalEntry& e : entries)
         if (cat == 0 || e.cat == cat) ++visible;
-    const float cardsW =
-        visible > 0 ? visible * tileW + (visible - 1) * gap : 0.0f;
     const float childW =
         vp->WorkSize.x - padX * 2.0f - labelW - sp - comboW - sp;
-    const bool overflow = cardsW > childW - 1.0f;
-    const float childH =
-        tileH + 1.0f + (overflow ? style.ScrollbarSize : 0.0f);
+    const float rowGap = 6.0f;
+    const int perRow =
+        std::max(1, (int)((childW + gap) / (tileW + gap)));
+    const int rows =
+        visible > 0 ? (visible + perRow - 1) / perRow : 1;
+    const float childH = rows * tileH + (rows - 1) * rowGap + 1.0f;
     st.paletteBarH = childH + padY * 2.0f;
 
     ImGui::SetNextWindowPos(
@@ -484,8 +484,8 @@ void drawPaletteBar(UiState& st) {
                     ImGui::GetColorU32(ImGuiCol_Border), 1.0f);
     }
 
-    const float labelY = padY + (tileH - ImGui::GetTextLineHeight()) * 0.5f;
-    const float frameY = padY + (tileH - ImGui::GetFrameHeight()) * 0.5f;
+    const float labelY = padY + (childH - ImGui::GetTextLineHeight()) * 0.5f;
+    const float frameY = padY + (childH - ImGui::GetFrameHeight()) * 0.5f;
     ImGui::SetCursorPosY(labelY);
     ImGui::AlignTextToFramePadding();
     ImGui::TextDisabled("%s", tr("Components"));
@@ -512,14 +512,18 @@ void drawPaletteBar(UiState& st) {
     ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 0.0f);
     ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     ImGui::BeginChild("##palcards", ImVec2(0.0f, childH), false,
-                      ImGuiWindowFlags_HorizontalScrollbar |
-                          ImGuiWindowFlags_NoSavedSettings |
+                      ImGuiWindowFlags_NoSavedSettings |
                           ImGuiWindowFlags_NoNavFocus);
 
     int drawn = 0;
     for (const PalEntry& e : entries) {
         if (cat != 0 && e.cat != cat) continue;
-        if (drawn > 0) ImGui::SameLine(0.0f, gap);
+        if (drawn > 0) {
+            if (drawn % perRow == 0)
+                ImGui::NewLine();
+            else
+                ImGui::SameLine(0.0f, gap);
+        }
         ++drawn;
         const int kindIndex = (int)e.kind;
         const bool active =

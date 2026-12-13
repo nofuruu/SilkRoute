@@ -161,7 +161,7 @@ int main(int argc, char** argv) {
     } else {
         std::printf("board %dx%d %dL, %d net | iterasi %d | routed %d/%d | overuse %d | via %d | panjang %d | %.1f ms\n",
                     w, h, layers, s_.totalNets, s_.iterations, s_.routedNets, s_.totalNets, s_.overused, s_.vias, s_.length, s_.ms);
-        std::printf("verifikasi independen: %s\n", valid ? "LULUS (0 tabrakan, semua net terhubung)" : "GAGAL");
+        std::printf("verifikasi independen: %s\n", valid ? "OK (0 collisions, all nets connected)" : "FAIL");
         writeSvg(b, out);
         std::printf("SVG: %s\n", out.c_str());
     }

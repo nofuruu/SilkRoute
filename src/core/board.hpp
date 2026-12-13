@@ -87,9 +87,9 @@ inline std::string capacityWarning(const Board& b) {
         if (n.pins.size() >= 2) ++multi;
     const long long work = (long long)b.w * b.h * (long long)b.nets.size();
     if (multi <= kCapacityMultiPinNets && work <= kCapacityWorkLimit) return {};
-    return "Board besar: " + std::to_string(multi) + " net multi-pin, " +
-           std::to_string(work) + " sel-net. Routing bisa lambat atau gagal; " +
-           "pakai mode Cepat.";
+    return "Large board: " + std::to_string(multi) + " multi-pin nets, " +
+           std::to_string(work) + " cell-nets. Routing may be slow or fail; " +
+           "use Fast mode.";
 }
 
 } // namespace sr

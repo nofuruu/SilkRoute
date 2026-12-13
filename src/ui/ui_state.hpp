@@ -139,6 +139,7 @@ struct UiState {
     bool drcRan = false;
     bool drcOk = true;
     std::string drcMsg;
+    std::string drcDetail;
     int drcViolations = 0;
     bool showNetLabels = true;   // label nama net di kanvas
     bool showComponentLabels = true; // label ref komponen di kanvas

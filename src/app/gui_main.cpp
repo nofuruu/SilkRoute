@@ -223,7 +223,7 @@ int main(int argc, char** argv) {
     loadFonts();
 
     Renderer renderer;
-    const std::string version = "0.5.1 (EDA)";
+    const std::string version = "0.5.2 (EDA)";
 
     // Data uji headless (--frames/--autoroute) memakai board lama agar benchmark
     // tetap sama. Peluncuran interaktif dimulai dari layar template.
@@ -275,6 +275,48 @@ int main(int argc, char** argv) {
         boardRenderer.setBoard(b);
         netIndex.build(b);
         st.drcRan = false;
+        // Statistik diturunkan dari board agar tidak basi setelah edit manual.
+        int len = 0;
+        for (const Net& n : b.nets) len += (int)n.route.size();
+        st.length = len;
+        st.vias = 0;
+        st.overused = 0;
+        if (b.w > 0 && b.h > 0 && b.layers > 0) {
+            const int W = b.w, H = b.h, L = b.layers;
+            const size_t N = (size_t)W * H * L;
+            auto cid = [&](int x, int y, int l) { return (size_t)((l * H + y) * W + x); };
+            std::vector<int> occ(N, -1);
+            std::vector<char> overHit(N, 0);
+            for (size_t ni = 0; ni < b.nets.size(); ++ni) {
+                for (const GridPt& c : b.nets[ni].route) {
+                    if (c.x < 0 || c.y < 0 || c.x >= W || c.y >= H || c.l < 0 || c.l >= L)
+                        continue;
+                    const size_t k = cid(c.x, c.y, c.l);
+                    if (occ[k] >= 0 && occ[k] != (int)ni && !overHit[k]) {
+                        overHit[k] = 1;
+                        ++st.overused;
+                    }
+                    occ[k] = (int)ni;
+                }
+            }
+            std::vector<char> has(N, 0);
+            std::vector<char> isPin((size_t)W * H, 0);
+            for (const Net& n : b.nets) {
+                std::fill(has.begin(), has.end(), 0);
+                for (const GridPt& c : n.route)
+                    if (c.x >= 0 && c.y >= 0 && c.x < W && c.y < H && c.l >= 0 && c.l < L)
+                        has[cid(c.x, c.y, c.l)] = 1;
+                std::fill(isPin.begin(), isPin.end(), 0);
+                for (const Pin& p : n.pins)
+                    if (p.x >= 0 && p.y >= 0 && p.x < W && p.y < H) isPin[p.y * W + p.x] = 1;
+                for (int y = 0; y < H; ++y)
+                    for (int x = 0; x < W; ++x) {
+                        if (isPin[y * W + x]) continue;
+                        for (int l = 0; l + 1 < L; ++l)
+                            if (has[cid(x, y, l)] && has[cid(x, y, l + 1)]) ++st.vias;
+                    }
+            }
+        }
     };
     applyBoard(board);
 
@@ -395,6 +437,7 @@ int main(int argc, char** argv) {
         st.routeElapsed = 0.0;
         st.drcRan = false;
         st.drcMsg.clear();
+        st.drcDetail.clear();
         st.drcViolations = 0;
     };
 
@@ -512,7 +555,14 @@ int main(int argc, char** argv) {
         }
         st.iteration = prog.iteration;
         st.progressOverused = prog.overused;
-        st.progressRouted = prog.routedNets;
+        if (running) {
+            st.progressRouted = prog.routedNets;
+        } else {
+            int rc = 0;
+            for (const Net& n : board.nets)
+                if (n.routed || (n.locked && !n.route.empty())) ++rc;
+            st.progressRouted = rc;
+        }
         st.verifyOk = vr.ok;
         st.verifyMsg = vr.message;
         st.maxIter = presetFor((Mode)st.modeIndex).maxIter;

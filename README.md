@@ -35,8 +35,8 @@ itu build bisa offline.
 
 ### Installer Windows (tanpa build sendiri)
 
-Unduh `Silkroute-0.5.1-win64-setup.zip`, ekstrak, lalu jalankan
-`Silkroute-Setup-0.5.1-win64.exe`. Installer membutuhkan Windows 10/11 64-bit
+Unduh `Silkroute-0.5.2-win64-setup.zip`, ekstrak, lalu jalankan
+`Silkroute-Setup-0.5.2-win64.exe`. Installer membutuhkan Windows 10/11 64-bit
 dan tidak memerlukan MinGW, CMake, atau runtime tambahan.
 
 Installer belum ditandatangani secara digital, jadi Windows SmartScreen bisa
@@ -50,8 +50,8 @@ MINGW_BIN=/path/mingw64/bin MAKENSIS=/path/makensis.exe \
   ./packaging/windows/build_installer.sh
 ```
 
-Hasilnya ada di `dist/Silkroute-Setup-0.5.1-win64.exe` dan
-`dist/Silkroute-0.5.1-win64-setup.zip`. ZIP juga memuat `SHA256SUMS.txt` untuk
+Hasilnya ada di `dist/Silkroute-Setup-0.5.2-win64.exe` dan
+`dist/Silkroute-0.5.2-win64-setup.zip`. ZIP juga memuat `SHA256SUMS.txt` untuk
 memeriksa integritas installer.
 
 Tidak butuh GUI? Build headless:

@@ -294,11 +294,31 @@ void drawBoardPanel(UiState& st, Board& board) {
         st.drcOk = r.ok;
         st.drcViolations = r.violationCount;
         st.drcMsg = r.message;
+        st.drcDetail.clear();
+        const size_t shown = std::min<size_t>(r.violations.size(), 5);
+        for (size_t i = 0; i < shown; ++i) {
+            const DrcViolation& v = r.violations[i];
+            auto nameOf = [&](int idx) -> const char* {
+                return (idx >= 0 && idx < (int)board.nets.size())
+                           ? board.nets[idx].name.c_str()
+                           : "?";
+            };
+            char line[160];
+            if (v.reason == "overlap")
+                std::snprintf(line, sizeof(line), "%s / %s @ (%d,%d) L%d overlap",
+                              nameOf(v.netA), nameOf(v.netB), v.x, v.y, v.l);
+            else
+                std::snprintf(line, sizeof(line), "%s / %s @ (%d,%d) L%d clearance",
+                              nameOf(v.netA), nameOf(v.netB), v.x, v.y, v.l);
+            if (!st.drcDetail.empty()) st.drcDetail += "\n";
+            st.drcDetail += line;
+        }
     }
     if (st.drcRan) {
         ImGui::TextColored(st.drcOk ? ImVec4(0.42f, 0.75f, 0.55f, 1.0f)
                                     : ImVec4(0.86f, 0.47f, 0.40f, 1.0f),
                            "%s", st.drcMsg.c_str());
+        if (!st.drcDetail.empty()) ImGui::TextDisabled("%s", st.drcDetail.c_str());
     }
 
     ImGui::Checkbox(tr("Net labels"), &st.showNetLabels);

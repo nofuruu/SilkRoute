@@ -287,8 +287,8 @@ RouteStats Router::route(Board& b) {
                     if (!anyFree) { trapped = true; break; }
                 }
                 st.failures.push_back(
-                    {n, trapped ? "pin terkepung pad net lain (rapat)"
-                                : "tidak ada jalur (terblokir)"});
+                    {n, trapped ? "pin trapped by other nets' pads"
+                                : "no path (blocked)"});
             }
             continue;
         }
@@ -296,7 +296,7 @@ RouteStats Router::route(Board& b) {
         for (const GridPt& c : net.route)
             if (lastUsage_[id(c.x, c.y, c.l)] > 1) ++bad;
         if (bad > 0)
-            st.failures.push_back({n, "masih bentrok di " + std::to_string(bad) + " sel"});
+            st.failures.push_back({n, "still colliding in " + std::to_string(bad) + " cells"});
     }
     return st;
 }
