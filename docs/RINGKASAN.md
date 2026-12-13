@@ -73,6 +73,10 @@ Lihat `docs/ML.md` untuk narasi ML lengkap (apa yang dicoba dan kenapa gagal).
   body/detail komponen, label ref lebih terbaca, toggle grid, lebar jalur.
   Installer Windows `0.5.0` (MinGW-w64 statis + NSIS) tersedia di `dist/` dan
   diuji via Wine: install, autoroute `verify=OK`, uninstall bersih.
+- SISIPAN-9 (2026-12-13): DRC clearance/copper width + Run DRC, GUI 2–4 layer,
+  bahasa EN/ID, file terbaru, kontrol delete jelas, clipping overlay,
+  Space+scroll pan. Installer Windows diperbarui ke `0.5.1` di `dist/`
+  (diuji via Wine: install, autoroute 4-layer `verify=OK`, uninstall bersih).
 
 ## Baseline router terakhir
 
