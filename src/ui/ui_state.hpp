@@ -31,6 +31,7 @@ struct UiState {
     int boardW = 0, boardH = 0, netCount = 0;
     int pinCount = 0;
     int multiPinNets = 0;
+    int singlePinNets = 0;   // net dengan <2 pin: tidak dirutekan router
     std::string capacityWarn;
     int vias = 0;
     int length = 0;
@@ -95,6 +96,8 @@ struct UiState {
     ToolMode tool = ToolMode::Select;
     int placeKind = 0;       // indeks ComponentKind
     int placeRotation = 0;   // 0/90/180/270
+    int paletteCategory = 0; // 0 semua, 1 pasif, 2 aktif
+    float paletteBarH = 62.0f;
     int selectedComponent = -1;
     int hoverComponent = -1;
     bool requestDeleteComponent = false;
@@ -113,6 +116,7 @@ struct UiState {
 
     // Anotasi: teks & geometri
     char textValue[128] = "TEXT";
+    float textSize = 1.0f;      // tinggi huruf teks baru (sel grid)
     int shapeKind = 0;          // 0 Rect, 1 Circle, 2 Line
     bool shapeFilled = false;
     int selectedAnnotation = -1; // >=0: indeks teks, <0: indeks shape = -2 - value
@@ -127,10 +131,11 @@ struct UiState {
     int welcomeW = 100, welcomeH = 70;
 
     // Tampilan jalur & manajemen wiring
-    BoardSkin skin = BoardSkin::Protoboard; // Protoboard ikut tema; PCB hijau
+    BoardSkin skin = BoardSkin::Protoboard; // Protoboard ikut tema; PCB
     bool showGrid = true;
     float trackWidth = 0.22f;    // lebar visual jalur (fraksi sel grid)
     bool showNetLabels = true;   // label nama net di kanvas
+    bool showComponentLabels = true; // label ref komponen di kanvas
     bool showRatlines = true;    // garis putus-putus koneksi belum dirutekan
     bool requestClearNetRoute = false;
     bool requestUnlockNet = false;
@@ -162,6 +167,7 @@ struct UiState {
     std::string ioError;
     std::string boardFile;
     bool boardDirty = false;
+    bool requestBoardChanged = false; // board dimutasi panel; minta rebuild renderer
 };
 
 } // namespace sr

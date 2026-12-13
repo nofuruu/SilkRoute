@@ -130,6 +130,7 @@ if(SILKROUTE_BUILD_GUI)
     src/ui/canvas_panel.cpp
     src/ui/status_bar.cpp
     src/ui/file_dialogs.cpp
+    src/ui/native_dialog.cpp
     src/ui/theme.cpp
     src/render/renderer.cpp
     src/render/board_renderer.cpp
@@ -157,6 +158,7 @@ if(SILKROUTE_BUILD_GUI)
   if(WIN32)
     target_link_options(silkroute_gui PRIVATE -mwindows)
     target_sources(silkroute_gui PRIVATE assets/win_resource.rc)
+    target_link_libraries(silkroute_gui PRIVATE comdlg32)
   endif()
   # Installer Windows harus mandiri: tautkan runtime MinGW secara statis.
   if(MINGW)

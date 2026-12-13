@@ -269,7 +269,27 @@ RouteStats Router::route(Board& b) {
         if (net.pins.size() < 2) continue;
         const bool hasRoute = net.routed || (net.locked && !net.route.empty());
         if (!hasRoute) {
-            if (!net.locked) st.failures.push_back({n, "tidak ada jalur (terblokir)"});
+            if (!net.locked) {
+                // Deteksi pin yang terkepung pad net lain (4 arah ortho pada
+                // layer 0; pad through-hole memblokir semua layer). Ini
+                // menjelaskan kegagalan pada komponen yang sangat rapat.
+                static const int ddx[4] = {1, -1, 0, 0};
+                static const int ddy[4] = {0, 0, 1, -1};
+                bool trapped = false;
+                for (const Pin& p : net.pins) {
+                    bool anyFree = false;
+                    for (int d = 0; d < 4; ++d) {
+                        const int nx = p.x + ddx[d], ny = p.y + ddy[d];
+                        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+                        const int owner = padOwner[id(nx, ny, 0)];
+                        if (owner < 0 || owner == n) { anyFree = true; break; }
+                    }
+                    if (!anyFree) { trapped = true; break; }
+                }
+                st.failures.push_back(
+                    {n, trapped ? "pin terkepung pad net lain (rapat)"
+                                : "tidak ada jalur (terblokir)"});
+            }
             continue;
         }
         int bad = 0;

@@ -14,7 +14,7 @@ public:
     // Simpan salinan board dan tandai buffer perlu dibangun ulang.
     void setBoard(const Board& b);
 
-    // Skin tampilan: protoboard (ikut tema) atau PCB hijau.
+    // Skin tampilan: protoboard (ikut tema) atau PCB .
     void setSkin(BoardSkin skin);
     BoardSkin skin() const { return skin_; }
 

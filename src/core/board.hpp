@@ -16,7 +16,22 @@ struct Net {
     bool locked = false;          // rute manual: jangan ditimpa auto-route
 };
 
-enum class ComponentKind { Resistor, Capacitor, Led, Lcd, Header, TestPoint };
+enum class ComponentKind {
+    Resistor,
+    Capacitor,
+    Led,
+    Lcd,
+    Header,
+    TestPoint,
+    Inductor,
+    Crystal,
+    Switch,
+    Diode,
+    Transistor,
+    Dip8,
+    Regulator,
+    Count // sentinel, bukan komponen
+};
 
 struct Component {
     int id = 0;
@@ -33,6 +48,7 @@ enum class ShapeKind { Rect, Circle, Line };
 struct BoardText {
     int x = 0, y = 0;                // posisi kiri-atas dalam grid
     std::string text;
+    float size = 1.0f;               // tinggi huruf dalam sel grid
 };
 
 struct BoardShape {

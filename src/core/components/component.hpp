@@ -20,27 +20,59 @@ struct ComponentSpec {
     const char* prefix = "";
     int bodyW = 1, bodyH = 1;
     std::vector<ComponentPinSpec> pins;
+    const char* display = nullptr; // nama UI; label tetap dipakai di file
 };
 
+inline constexpr int kComponentKindCount = (int)ComponentKind::Count;
+
 inline const ComponentSpec& componentSpec(ComponentKind kind) {
-    static const ComponentSpec specs[6] = {
+    static const ComponentSpec specs[kComponentKindCount] = {
         {"Resistor", "R", 3, 1, {{0, 0, "1"}, {2, 0, "2"}}},
         {"Kapasitor", "C", 3, 1, {{0, 0, "1"}, {2, 0, "2"}}},
         {"LED", "D", 3, 1, {{0, 0, "A"}, {2, 0, "K"}}},
         {"LCD", "U", 8, 3, {{1, 0, "VCC"}, {3, 0, "GND"}, {5, 0, "SDA"}, {7, 0, "SCL"}}},
         {"Header", "J", 4, 1, {{0, 0, "1"}, {1, 0, "2"}, {2, 0, "3"}, {3, 0, "4"}}},
         {"TestPoint", "TP", 1, 1, {{0, 0, "1"}}},
+        {"Induktor", "L", 3, 1, {{0, 0, "1"}, {2, 0, "2"}}},
+        {"Kristal", "Y", 3, 1, {{0, 0, "1"}, {2, 0, "2"}}},
+        {"Saklar", "SW", 3, 2, {{0, 2, "1"}, {2, 2, "2"}}},
+        {"Dioda", "D", 3, 1, {{0, 0, "A"}, {2, 0, "K"}}},
+        {"Transistor", "Q", 3, 2,
+         {{0, 2, "E"}, {1, 2, "B"}, {2, 2, "C"}}},
+        {"DIP8",
+         "U",
+         4,
+         4,
+         {{0, 0, "1"},
+          {0, 1, "2"},
+          {0, 2, "3"},
+          {0, 3, "4"},
+          {3, 3, "5"},
+          {3, 2, "6"},
+          {3, 1, "7"},
+          {3, 0, "8"}},
+         "IC DIP-8"},
+        {"Regulator",
+         "VR",
+         3,
+         2,
+         {{0, 2, "IN"}, {1, 2, "GND"}, {2, 2, "OUT"}}},
     };
     const int i = (int)kind;
-    return specs[(i >= 0 && i < 6) ? i : 0];
+    return specs[(i >= 0 && i < kComponentKindCount) ? i : 0];
 }
 
 inline const char* componentKindName(ComponentKind kind) {
     return componentSpec(kind).label;
 }
 
+inline const char* componentKindDisplayName(ComponentKind kind) {
+    const ComponentSpec& s = componentSpec(kind);
+    return s.display ? s.display : s.label;
+}
+
 inline bool componentKindFromName(const std::string& name, ComponentKind& out) {
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < kComponentKindCount; ++i) {
         if (name == componentSpec((ComponentKind)i).label) {
             out = (ComponentKind)i;
             return true;
@@ -110,14 +142,14 @@ inline std::string nextComponentRef(const Board& b, ComponentKind kind) {
     const ComponentSpec& spec = componentSpec(kind);
     const std::string prefix = spec.prefix;
     int maxN = 0;
+    // Scan semua komponen, bukan hanya kind yang sama: beberapa kind berbagi
+    // prefix (LED/Dioda = "D", LCD/DIP8 = "U") sehingga ref harus unik global.
     for (const Component& c : b.components) {
-        if (c.kind != kind) continue;
-        size_t i = c.ref.size();
-        while (i > 0 && std::isdigit((unsigned char)c.ref[i - 1])) --i;
-        if (i == prefix.size() && c.ref.compare(0, i, prefix) == 0) {
-            const int n = std::atoi(c.ref.c_str() + i);
-            if (n > maxN) maxN = n;
-        }
+        if (c.ref.size() <= prefix.size()) continue;
+        if (c.ref.compare(0, prefix.size(), prefix) != 0) continue;
+        if (!std::isdigit((unsigned char)c.ref[prefix.size()])) continue;
+        const int n = std::atoi(c.ref.c_str() + prefix.size());
+        if (n > maxN) maxN = n;
     }
     return prefix + std::to_string(maxN + 1);
 }

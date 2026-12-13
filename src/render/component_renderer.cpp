@@ -191,6 +191,54 @@ void renderComponentBodies(OverlayRenderer& overlay, const Board& board,
                 pen.line(cx, cy - 0.34f, cx, cy + 0.34f, 1.0f);
                 break;
             }
+            case ComponentKind::Inductor: {
+                const float cy = (float)spec.bodyH * 0.5f;
+                for (int k = 0; k < 3; ++k)
+                    pen.ring(0.75f + (float)k * 0.75f, cy, 0.22f, 1.1f);
+                break;
+            }
+            case ComponentKind::Crystal: {
+                const float cy = (float)spec.bodyH * 0.5f;
+                pen.line(1.10f, cy - 0.34f, 1.10f, cy + 0.34f, 1.5f);
+                pen.line(1.90f, cy - 0.34f, 1.90f, cy + 0.34f, 1.5f);
+                pen.rectOutline(0.70f, cy - 0.22f, 2.30f, cy + 0.22f, 0.9f);
+                break;
+            }
+            case ComponentKind::Switch: {
+                pen.ring(0.70f, 1.40f, 0.16f, 1.1f);
+                pen.ring(2.30f, 1.40f, 0.16f, 1.1f);
+                pen.line(0.80f, 1.30f, 2.15f, 0.55f, 1.3f);
+                break;
+            }
+            case ComponentKind::Diode: {
+                const float cy = (float)spec.bodyH * 0.5f;
+                const float xa = 1.05f, xb = 1.65f;
+                pen.line(xa, cy - 0.28f, xa, cy + 0.28f, 1.2f);
+                pen.line(xa, cy - 0.28f, xb, cy, 1.2f);
+                pen.line(xa, cy + 0.28f, xb, cy, 1.2f);
+                pen.line(xb, cy - 0.28f, xb, cy + 0.28f, 1.5f);
+                break;
+            }
+            case ComponentKind::Transistor: {
+                pen.ring(1.0f, 1.0f, 0.55f, 1.0f);
+                pen.line(1.0f, 0.45f, 1.0f, 1.55f, 1.6f);
+                pen.line(1.0f, 1.0f, 0.45f, 1.50f, 1.3f);
+                pen.line(1.0f, 1.0f, 1.55f, 0.50f, 1.3f);
+                pen.line(0.58f, 1.40f, 0.45f, 1.50f, 1.2f);
+                break;
+            }
+            case ComponentKind::Dip8: {
+                // Notch orientasi di tengah sisi atas + pin 1 ditandai terpisah.
+                pen.ring((float)spec.bodyW * 0.5f, 0.22f, 0.22f, 1.2f);
+                break;
+            }
+            case ComponentKind::Regulator: {
+                pen.rectOutline(0.80f, 0.15f, 2.20f, 0.45f, 1.0f);
+                pen.line(1.50f, 0.45f, 1.50f, 0.90f, 0.9f);
+                break;
+            }
+            case ComponentKind::Count:
+                break;
         }
 
         // Pin 1 / polaritas.

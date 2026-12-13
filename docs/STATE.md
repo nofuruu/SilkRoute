@@ -1,14 +1,14 @@
 # STATE (penunjuk posisi, diperbarui oleh agent dan user)
 
-CURRENT: (selesai — MVP 3 tahap + SISIPAN-1..6 rampung)
+CURRENT: (selesai — MVP 3 tahap + SISIPAN-1..8 rampung)
 TAHAP_AKTIF: (tidak ada)
 KNOWLEDGE_DIMUAT: K2, K4
 KNOWLEDGE_DIBUANG: K1, K3, K5, K6
-SELESAI: [SISIPAN-6], tahap1/task1, tahap1/task2, tahap1/task3, tahap1/task4, tahap1/task5, tahap1/task6, tahap2/task1, tahap2/task2, tahap2/task3, tahap2/task4, tahap2/task5, tahap3/task1, tahap3/task2, tahap3/task3, tahap3/task4, tahap3/task5, [SISIPAN-1], [SISIPAN-2], [SISIPAN-3], [SISIPAN-4], [SISIPAN-5]
+SELESAI: [SISIPAN-8], [SISIPAN-7], [SISIPAN-6], tahap1/task1, tahap1/task2, tahap1/task3, tahap1/task4, tahap1/task5, tahap1/task6, tahap2/task1, tahap2/task2, tahap2/task3, tahap2/task4, tahap2/task5, tahap3/task1, tahap3/task2, tahap3/task3, tahap3/task4, tahap3/task5, [SISIPAN-1], [SISIPAN-2], [SISIPAN-3], [SISIPAN-4], [SISIPAN-5]
 BLOCKED: (tidak ada)
-CATATAN_TERAKHIR: `[SISIPAN-6]` SELESAI: mode tampilan Protoboard/PCB hijau, body komponen + silkscreen, grid/tema, dan installer Windows 0.5.0.
-CATATAN_TERAKHIR: Installer cross-build (MinGW-w64 + NSIS) diuji via Wine: install, autoroute verify=OK, uninstall bersih; layout ImGui disimpan di `%APPDATA%`.
-CATATAN_TERAKHIR: Baseline router tidak berubah (5/5 LULUS; large 4L overuse 0); ctest lulus.
+CATATAN_TERAKHIR: `[SISIPAN-8]` SELESAI: 7 komponen baru (13 total) + kategori Semua/Pasif/Aktif, scroll horizontal palet, glyph TestPoint dinormalkan, Inspector 32 pin, ref global unik.
+CATATAN_TERAKHIR: Baseline router tidak berubah (5/5 LULUS; small 1668, mid-b 3092, large 4L 11573); ctest 58 test/4008 assertion lulus; selftest UI/nav/t6 lulus.
+CATATAN_TERAKHIR: Sisa P0 UI belum dikerjakan: reset state New/Open, rollback route gagal/batal, undo autoroute, hint Ctrl+klik.
 
 ## Ringkasan tahap yang sudah selesai
 
@@ -53,6 +53,8 @@ Tahap 3 selesai (5 task). Dataset fitur 300 baris + tuning Optuna v1/v2 (100 tri
 | 2026-12-10 | `tahap3/task5` SELESAI, CURRENT→selesai: `docs/REPORT.md` membandingkan 3 konfigurasi. Baseline awal `0c425ab` valid 3/5 (mid-b overuse 3, large 479), default 4/5 (mid-b LULUS, large 414), tuned 3/5 (mid-b overuse 1, large 476) → default dipertahankan | `docs/REPORT.md`, `docs/tahap/tahap3/task5.md`, `docs/STATE.md` |
 | 2026-12-11 | `[SISIPAN-5]` SELESAI, CURRENT→selesai: jumlah layer konfigurabel (`makeRandomBoard(...,layers)`, `--layers`, field JSON `layers`, kolom layer di benchmark), benchmark `large` pindah ke 4 layer. Diagnosis: large 2L over-capacity (~91%), plateau overuse ~414 s/d 200 iter. **Metrik: 5/5 LULUS**; large 4L overuse 0, via 126, length 11573, iter 11, ~1200 ms (2L tetap 414 GAGAL, historis). ctest lulus | `src/core/generator.{hpp,cpp}`, `src/app/cli_main.cpp`, `tools/benchmark.sh`, `tests/test_verify.cpp`, `docs/REPORT.md`, `docs/RINGKASAN.md`, `README.md`, `docs/STATE.md`, `docs/sisipan-5-kapasitas-large.md` |
 | 2026-12-12 | `[SISIPAN-6]` SELESAI (CURRENT tetap selesai): tampilan Protoboard/PCB hijau dengan palet tema, body+detail silkscreen komponen, grid/tema/lebar jalur, label ref lebih terbaca; aset diruntime dicari relatif exe; installer Windows `0.5.0` (MinGW-w64 statis + NSIS) diuji via Wine (install, autoroute verify=OK, uninstall bersih). Ukuran: installer 2.0 MB, ZIP 1.7 MB (disertai SHA256SUMS.txt). Baseline router tidak berubah (5/5 LULUS, large 4L overuse 0); ctest lulus | `src/render/{board_style.hpp,component_renderer.*,board_renderer.*,overlay_renderer.*}`, `src/app/gui_main.cpp`, `src/ui/{theme.cpp,ui_state.hpp,board_panel.cpp,app_ui.cpp,status_bar.cpp}`, `assets/{icon.ico,icon.svg,win_resource.rc}`, `packaging/windows/*`, `CMakeLists.txt`, `README.md`, `.gitignore` |
+| 2026-12-12 | `[SISIPAN-7]` SELESAI (CURRENT tetap selesai) — bugfix UI ad-hoc: label ref komponen selalu tampil, ribbon komponen berikon bentuk fisik di header, pan drag-kiri/Space, dialog file native (Win/Linux/mac), ukuran teks + drag teks/anotasi + edit di Inspector, peringatan net <2 pin dan pin terkepung pad. Ctest lulus; baseline router tidak berubah | `src/core/{board.hpp,io/board_io.cpp}`, `src/router/router.cpp`, `src/app/gui_main.cpp`, `src/ui/{app_ui.*,layout.hpp,nav_panel.cpp,board_panel.cpp,file_dialogs.cpp,native_dialog.*,ui_state.hpp}`, `CMakeLists.txt`, `tests/test_verify.cpp` |
+| 2026-12-13 | `[SISIPAN-8]` SELESAI (CURRENT tetap selesai): 7 komponen baru — Induktor, Kristal, Saklar, Dioda, Transistor, DIP-8, Regulator (13 total; 7 pasif/6 aktif); palet kategori Semua/Pasif/Aktif + scroll horizontal + tinggi dinamis; glyph TestPoint seimbang; Inspector 32 pin; ref unik global (LED/Dioda, LCD/DIP-8/Regulator). Ctest 58 test/4008 assertion; benchmark 5/5 LULUS dan angka identik (large 4L via126 len11573) | `src/core/board.hpp`, `src/core/components/component.hpp`, `src/render/component_renderer.cpp`, `src/ui/{app_ui.cpp,ui_state.hpp,board_panel.cpp}`, `tests/test_verify.cpp`, `docs/sisipan-8-komponen-pcb.md`, `docs/STATE.md` |
 
 ## Baseline router (isi setelah tahap1/task1)
 

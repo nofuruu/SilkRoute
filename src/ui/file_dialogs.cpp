@@ -5,6 +5,8 @@
 
 #include <imgui.h>
 
+#include "ui/native_dialog.hpp"
+
 namespace sr {
 namespace {
 
@@ -12,6 +14,11 @@ void defaultPathIfEmpty(UiState& st, const char* fallback) {
     if (st.ioPath[0] == '\0') {
         std::snprintf(st.ioPath, sizeof(st.ioPath), "%s", fallback);
     }
+}
+
+void setIoPath(UiState& st, const std::string& path) {
+    if (path.empty()) return;
+    std::snprintf(st.ioPath, sizeof(st.ioPath), "%s", path.c_str());
 }
 
 } // namespace
@@ -87,9 +94,16 @@ void drawFileDialogs(UiState& st, FileDialogAction& act) {
     if (ImGui::BeginPopupModal("Open board", &st.showOpenBoard,
                                ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::TextUnformatted("Muat file .srboard");
-        ImGui::SetNextItemWidth(420);
+        ImGui::SetNextItemWidth(360);
         const bool enter = ImGui::InputText("Path##open", st.ioPath, sizeof(st.ioPath),
                                             ImGuiInputTextFlags_EnterReturnsTrue);
+        ImGui::SameLine();
+        if (ImGui::Button("Browse...##open")) {
+            setIoPath(st, nativeOpenFileDialog(
+                              "Buka board",
+                              "Silkroute Board (*.srboard)|*.srboard|All files (*.*)|*.*",
+                              "srboard", st.ioPath[0] ? st.ioPath : nullptr));
+        }
         if (!st.ioError.empty()) ImGui::TextColored(ImVec4(0.95f, 0.35f, 0.3f, 1.0f), "%s",
                                                     st.ioError.c_str());
         const bool nonEmpty = st.ioPath[0] != '\0';
@@ -114,9 +128,16 @@ void drawFileDialogs(UiState& st, FileDialogAction& act) {
     if (ImGui::BeginPopupModal("Save board as", &st.showSaveAs,
                                ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::TextUnformatted("Simpan file .srboard");
-        ImGui::SetNextItemWidth(420);
+        ImGui::SetNextItemWidth(360);
         const bool enter = ImGui::InputText("Path##save", st.ioPath, sizeof(st.ioPath),
                                             ImGuiInputTextFlags_EnterReturnsTrue);
+        ImGui::SameLine();
+        if (ImGui::Button("Browse...##save")) {
+            setIoPath(st, nativeSaveFileDialog(
+                              "Simpan board",
+                              "Silkroute Board (*.srboard)|*.srboard|All files (*.*)|*.*",
+                              "srboard", st.ioPath));
+        }
         if (!st.ioError.empty()) ImGui::TextColored(ImVec4(0.95f, 0.35f, 0.3f, 1.0f), "%s",
                                                     st.ioError.c_str());
         const bool nonEmpty = st.ioPath[0] != '\0';
@@ -141,9 +162,16 @@ void drawFileDialogs(UiState& st, FileDialogAction& act) {
     if (ImGui::BeginPopupModal("Export SVG", &st.showExportSvg,
                                ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::TextUnformatted("Ekspor board ke SVG");
-        ImGui::SetNextItemWidth(420);
+        ImGui::SetNextItemWidth(360);
         const bool enter = ImGui::InputText("Path##svg", st.ioPath, sizeof(st.ioPath),
                                             ImGuiInputTextFlags_EnterReturnsTrue);
+        ImGui::SameLine();
+        if (ImGui::Button("Browse...##svg")) {
+            setIoPath(st, nativeSaveFileDialog(
+                              "Ekspor SVG",
+                              "SVG (*.svg)|*.svg|All files (*.*)|*.*", "svg",
+                              st.ioPath));
+        }
         if (!st.ioError.empty()) ImGui::TextColored(ImVec4(0.95f, 0.35f, 0.3f, 1.0f), "%s",
                                                     st.ioError.c_str());
         const bool nonEmpty = st.ioPath[0] != '\0';

@@ -35,20 +35,6 @@ bool toolRow(UiState& st, ToolMode mode, const char* icon, const char* name,
     return clicked;
 }
 
-bool paletteButton(const char* name, bool active, float width, const char* tip) {
-    const ImVec4 accent = ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
-    if (active) {
-        ImGui::PushStyleColor(ImGuiCol_Button, accent);
-        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, accent);
-        ImGui::PushStyleColor(ImGuiCol_ButtonActive, accent);
-        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.09f, 0.09f, 0.09f, 1.0f));
-    }
-    const bool clicked = ImGui::Button(name, ImVec2(width, 24.0f));
-    if (active) ImGui::PopStyleColor(4);
-    ImGui::SetItemTooltip("%s", tip);
-    return clicked;
-}
-
 void drawPlaceContext(UiState& st) {
     ImGui::Spacing();
     ImGui::TextDisabled("Klik kanvas untuk menempatkan.");
@@ -82,6 +68,9 @@ void drawTextContext(UiState& st) {
     ImGui::Spacing();
     ImGui::SetNextItemWidth(-1.0f);
     ImGui::InputText("##textValue", st.textValue, sizeof(st.textValue));
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::SliderFloat("##textSize", &st.textSize, 0.5f, 6.0f, "Ukuran %.1f sel");
+    ImGui::SetItemTooltip("Tinggi huruf dalam satuan sel grid.");
     ImGui::TextDisabled("Klik kanvas untuk menempel teks.");
     ImGui::TextDisabled("Ctrl+klik kanvas untuk posisi bebas.");
 }
@@ -129,19 +118,6 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
     if (st.tool == ToolMode::ManualRoute) drawManualContext(st, board);
     if (st.tool == ToolMode::Text) drawTextContext(st);
     if (st.tool == ToolMode::Shape) drawShapeContext(st);
-
-    section("Library");
-    static const char* kinds[] = {"Resistor", "Kapasitor", "LED", "LCD", "Header", "TestPoint"};
-    const float gap = ImGui::GetStyle().ItemSpacing.x;
-    const float w = (ImGui::GetContentRegionAvail().x - gap) * 0.5f;
-    for (int i = 0; i < 6; ++i) {
-        if (i % 2 == 1) ImGui::SameLine();
-        const bool active = (st.tool == ToolMode::Place && st.placeKind == i);
-        if (paletteButton(kinds[i], active, w, "Pilih jenis lalu klik kanvas")) {
-            st.tool = ToolMode::Place;
-            st.placeKind = i;
-        }
-    }
 
     ImGui::Spacing();
     ImGui::Separator();
@@ -323,6 +299,9 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
                         ImGui::PopID();
                     }
                     ImGui::EndChild();
+                    ImGui::TextWrapped("Net gagal biasanya karena pin rapat/terkepung "
+                                       "pad net lain. Renggangkan komponen atau rute "
+                                       "manual lewat tab ini.");
                 }
             }
             ImGui::EndTabItem();

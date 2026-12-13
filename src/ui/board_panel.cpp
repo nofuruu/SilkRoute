@@ -1,5 +1,6 @@
 #include "ui/board_panel.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
@@ -37,6 +38,8 @@ void boardSummary(const UiState& st) {
     row("Ukuran", buf);
     std::snprintf(buf, sizeof(buf), "%d", st.netCount);
     row("Net", buf);
+    std::snprintf(buf, sizeof(buf), "%d", st.singlePinNets);
+    row("Net 1-pin", buf);
     std::snprintf(buf, sizeof(buf), "%d", st.vias);
     row("Via", buf);
     std::snprintf(buf, sizeof(buf), "%d sel", st.length);
@@ -99,7 +102,7 @@ void drawBoardPanel(UiState& st, Board& board) {
         Component& c = board.components[st.selectedComponent];
         ImGui::Text("%s", c.ref.c_str());
         ImGui::SameLine();
-        ImGui::TextDisabled("%s", componentKindName(c.kind));
+        ImGui::TextDisabled("%s", componentKindDisplayName(c.kind));
 
         if (ImGui::BeginTable("##componentProps", 2, ImGuiTableFlags_SizingFixedFit)) {
             ImGui::TableSetupColumn("k", ImGuiTableColumnFlags_WidthFixed, 62.0f);
@@ -122,11 +125,11 @@ void drawBoardPanel(UiState& st, Board& board) {
 
         ImGui::Spacing();
         static int lastComp = -1;
-        static char bufs[8][128] = {};
+        static char bufs[32][128] = {};
         const int pinCount = componentPinCount(c);
         if (lastComp != st.selectedComponent) {
             lastComp = st.selectedComponent;
-            for (int i = 0; i < pinCount && i < 8; ++i)
+            for (int i = 0; i < pinCount && i < 32; ++i)
                 std::snprintf(bufs[i], sizeof(bufs[i]), "%s", c.netNames[i].c_str());
         }
         const ComponentSpec& spec = componentSpec(c.kind);
@@ -135,7 +138,7 @@ void drawBoardPanel(UiState& st, Board& board) {
             ImGui::TableSetupColumn("Pin", ImGuiTableColumnFlags_WidthFixed, 72.0f);
             ImGui::TableSetupColumn("Net", ImGuiTableColumnFlags_WidthStretch);
             ImGui::TableHeadersRow();
-            for (int i = 0; i < pinCount && i < 8; ++i) {
+            for (int i = 0; i < pinCount && i < 32; ++i) {
                 const GridPt p = componentPinWorld(c, i);
                 ImGui::PushID(i);
                 ImGui::TableNextRow();
@@ -158,9 +161,60 @@ void drawBoardPanel(UiState& st, Board& board) {
             }
             ImGui::EndTable();
         }
+    } else if (st.selectedAnnotation != -1) {
+        const int a = st.selectedAnnotation;
+        if (a >= 0 && a < (int)board.texts.size()) {
+            BoardText& t = board.texts[a];
+            ImGui::Text("Teks");
+            ImGui::SameLine();
+            ImGui::TextDisabled("%d, %d", t.x, t.y);
+            static int lastTextIdx = -1;
+            static char textBuf[256] = {};
+            if (lastTextIdx != a) {
+                lastTextIdx = a;
+                std::snprintf(textBuf, sizeof(textBuf), "%s", t.text.c_str());
+            }
+            ImGui::SetNextItemWidth(-1.0f);
+            bool commit = ImGui::InputText("##annContent", textBuf, sizeof(textBuf),
+                                           ImGuiInputTextFlags_EnterReturnsTrue);
+            if (ImGui::IsItemDeactivatedAfterEdit()) commit = true;
+            if (commit) {
+                t.text = textBuf;
+                st.requestBoardChanged = true;
+            }
+            ImGui::TextDisabled("Ukuran huruf");
+            ImGui::SetNextItemWidth(-1.0f);
+            if (ImGui::SliderFloat("##annSize", &t.size, 0.3f, 8.0f, "%.1f sel"))
+                st.requestBoardChanged = true;
+            ImGui::Spacing();
+            if (ImGui::SmallButton("Hapus teks")) st.requestDeleteAnnotation = true;
+        } else if (a <= -2) {
+            const int si = -2 - a;
+            if (si >= 0 && si < (int)board.shapes.size()) {
+                BoardShape& s = board.shapes[si];
+                static const char* names[] = {"Rectangle", "Circle", "Line"};
+                ImGui::Text("Bentuk: %s", names[std::clamp((int)s.kind, 0, 2)]);
+                ImGui::TextDisabled("%d,%d - %d,%d · drag kanvas untuk geser",
+                                    s.x0, s.y0, s.x1, s.y1);
+                if (ImGui::Checkbox("Filled", &s.filled)) st.requestBoardChanged = true;
+                int box[4] = {s.x0, s.y0, s.x1, s.y1};
+                ImGui::SetNextItemWidth(-1.0f);
+                if (ImGui::DragInt4("##annBox", box, 0.2f, 0, 1000000, "%d")) {
+                    s.x0 = std::clamp(std::min(box[0], box[2]), 0, std::max(0, board.w - 1));
+                    s.x1 = std::clamp(std::max(box[0], box[2]), 0, std::max(0, board.w - 1));
+                    s.y0 = std::clamp(std::min(box[1], box[3]), 0, std::max(0, board.h - 1));
+                    s.y1 = std::clamp(std::max(box[1], box[3]), 0, std::max(0, board.h - 1));
+                    st.requestBoardChanged = true;
+                }
+                ImGui::Spacing();
+                if (ImGui::SmallButton("Hapus bentuk")) st.requestDeleteAnnotation = true;
+            }
+        }
+        ImGui::Spacing();
+        ImGui::TextDisabled("Del = hapus anotasi terpilih.");
     } else {
         ImGui::TextDisabled("Belum ada yang dipilih.");
-        ImGui::TextWrapped("Klik komponen di kanvas atau pilih baris di tab Placed.");
+        ImGui::TextWrapped("Klik komponen/anotasi di kanvas atau pilih baris di tab Placed.");
     }
 
     section("Tampilan");
@@ -187,7 +241,7 @@ void drawBoardPanel(UiState& st, Board& board) {
         viewButton(BoardSkin::Protoboard, "Protoboard",
                    "Tampilan editor; warna mengikuti tema terang/gelap");
         ImGui::SameLine();
-        viewButton(BoardSkin::Pcb, "PCB hijau",
+        viewButton(BoardSkin::Pcb, "PCB Board",
                    "Tampilan papan PCB: solder mask hijau + silkscreen putih");
     }
     ImGui::Checkbox("Grid", &st.showGrid);
@@ -205,6 +259,8 @@ void drawBoardPanel(UiState& st, Board& board) {
     ImGui::SetItemTooltip("Lebar visual jalur tembaga (fraksi satu sel grid).");
     ImGui::Checkbox("Label net", &st.showNetLabels);
     ImGui::SetItemTooltip("Tampilkan nama net di dekat pin.");
+    ImGui::Checkbox("Label komponen", &st.showComponentLabels);
+    ImGui::SetItemTooltip("Tampilkan nama referensi (R1, C2, ...) di atas komponen.");
     ImGui::Checkbox("Ratline", &st.showRatlines);
     ImGui::SetItemTooltip("Garis putus-putus antar pin yang belum tersambung.");
 

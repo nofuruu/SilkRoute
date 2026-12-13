@@ -749,8 +749,8 @@ TEST_CASE("template: semua template bisa dirutekan dan lolos verify", "[template
 TEST_CASE("board_io: round-trip teks dan bentuk", "[io][annotations]") {
     Board b = makeTemplateBoard(BoardTemplate::SensorNode);
     b.texts.clear();
-    b.texts.push_back(BoardText{3, 4, "LABEL ATAS"});
-    b.texts.push_back(BoardText{5, 6, "dua kata"});
+    b.texts.push_back(BoardText{3, 4, "LABEL ATAS", 1.5f});
+    b.texts.push_back(BoardText{5, 6, "dua kata", 2.25f});
     b.shapes.push_back(BoardShape{ShapeKind::Rect, 2, 2, 8, 6, false});
     b.shapes.push_back(BoardShape{ShapeKind::Circle, 10, 10, 14, 14, true});
     b.shapes.push_back(BoardShape{ShapeKind::Line, 1, 1, 20, 1, false});
@@ -765,14 +765,38 @@ TEST_CASE("board_io: round-trip teks dan bentuk", "[io][annotations]") {
     REQUIRE(c.shapes.size() == b.shapes.size());
     REQUIRE(c.texts[0].text == "LABEL ATAS");
     REQUIRE(c.texts[1].text == "dua kata");
+    REQUIRE(c.texts[0].size == Catch::Approx(1.5f));
+    REQUIRE(c.texts[1].size == Catch::Approx(2.25f));
     REQUIRE(c.shapes[1].kind == ShapeKind::Circle);
     REQUIRE(c.shapes[1].filled);
     REQUIRE(c.shapes[2].x1 == 20);
     std::filesystem::remove(path);
 }
 
-TEST_CASE("params: file valid dimuat benar (objek params bersarang)", "[params]") {
+TEST_CASE("board_io: file versi 1 (tanpa ukuran teks) dimuat dengan default",
+          "[io][annotations]") {
     const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "silkroute_v1.srboard";
+    {
+        std::ofstream f(path);
+        f << "srboard 1\n";
+        f << "size 10 10 2\n";
+        f << "nets 0\n";
+        f << "components 0\n";
+        f << "texts 1\n";
+        f << "text 3 4 hello world\n";
+        f << "shapes 0\n";
+    }
+    Board b;
+    std::string err;
+    REQUIRE(loadBoard(path.string(), b, &err));
+    REQUIRE(b.texts.size() == 1);
+    REQUIRE(b.texts[0].text == "hello world");
+    REQUIRE(b.texts[0].size == Catch::Approx(1.0f));
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("params: file valid dimuat benar (objek params bersarang)", "[params]") {    const std::filesystem::path path =
         std::filesystem::temp_directory_path() / "silkroute_params_valid.json";
     {
         std::ofstream f(path);
@@ -1310,5 +1334,111 @@ TEST_CASE("T6 integrasi: manual lock bertahan saat auto-route dan save/load",
     REQUIRE(loaded.nets.size() == flow.nets.size());
     REQUIRE(loaded.nets[net].locked);
     REQUIRE(verify(loaded).ok);
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("komponen: kind baru punya pin unik dan masuk board", "[components][kinds]") {
+    const ComponentKind kinds[] = {
+        ComponentKind::Inductor, ComponentKind::Crystal, ComponentKind::Switch,
+        ComponentKind::Diode, ComponentKind::Transistor, ComponentKind::Dip8,
+        ComponentKind::Regulator};
+    for (ComponentKind k : kinds) {
+        Board b;
+        b.w = 24;
+        b.h = 24;
+        b.layers = 2;
+        const Component c = makeComponent(k, 4, 4, 0, nextComponentRef(b, k));
+        REQUIRE(componentPinCount(c) >= 2);
+        REQUIRE(componentFitsBoard(b, c));
+        std::vector<std::pair<int, int>> seen;
+        for (int i = 0; i < componentPinCount(c); ++i) {
+            const GridPt p = componentPinWorld(c, i);
+            for (const auto& q : seen)
+                REQUIRE(!(q.first == p.x && q.second == p.y));
+            seen.push_back({p.x, p.y});
+        }
+        const size_t netsBefore = b.nets.size();
+        addComponentToBoard(b, c);
+        REQUIRE(b.components.size() == 1);
+        REQUIRE(b.nets.size() == netsBefore + (size_t)componentPinCount(c));
+    }
+    REQUIRE(std::string(componentKindDisplayName(ComponentKind::Dip8)) == "IC DIP-8");
+}
+
+TEST_CASE("komponen: ref unik global untuk prefix yang sama", "[components][kinds]") {
+    Board b;
+    b.w = 40;
+    b.h = 30;
+    int x = 2;
+    auto add = [&](ComponentKind k) {
+        const std::string ref = nextComponentRef(b, k);
+        addComponentToBoard(b, makeComponent(k, x, 2, 0, ref));
+        x += 6;
+        return ref;
+    };
+    REQUIRE(add(ComponentKind::Led) == "D1");
+    REQUIRE(add(ComponentKind::Diode) == "D2");
+    REQUIRE(add(ComponentKind::Lcd) == "U1");
+    REQUIRE(add(ComponentKind::Dip8) == "U2");
+    REQUIRE(add(ComponentKind::Switch) == "SW1");
+    REQUIRE(add(ComponentKind::Regulator) == "VR1");
+}
+
+TEST_CASE("komponen: DIP8 8 pin dan rotasi tetap unik", "[components][kinds]") {
+    const Component c = makeComponent(ComponentKind::Dip8, 5, 5, 90, "U1");
+    REQUIRE(componentPinCount(c) == 8);
+    REQUIRE(componentPinWorld(c, 0).x == 5);
+    REQUIRE(componentPinWorld(c, 0).y == 5); // pin 1 = origin
+    std::vector<std::pair<int, int>> seen;
+    for (int i = 0; i < 8; ++i) {
+        const GridPt p = componentPinWorld(c, i);
+        for (const auto& q : seen)
+            REQUIRE(!(q.first == p.x && q.second == p.y));
+        seen.push_back({p.x, p.y});
+    }
+}
+
+TEST_CASE("komponen: pin IC bisa digabung ke net komponen lain", "[components][kinds]") {
+    Board b;
+    b.w = 40;
+    b.h = 30;
+    addComponentToBoard(b, makeComponent(ComponentKind::Resistor, 2, 2, 0, "R1"));
+    const int dip = addComponentToBoard(b,
+                                        makeComponent(ComponentKind::Dip8, 12, 5, 0, "U1"));
+    REQUIRE(componentPinCount(b.components[dip]) == 8);
+
+    CommandStack stack;
+    auto cmd = std::make_unique<SetComponentPinNetCommand>(b, dip, 4, "R1.1");
+    REQUIRE(cmd->valid());
+    REQUIRE(stack.execute(std::move(cmd)));
+    const int net = findNetIndex(b, "R1.1");
+    REQUIRE(net >= 0);
+    REQUIRE(b.nets[net].pins.size() == 2);
+    REQUIRE(b.components[dip].netNames[4] == "R1.1");
+    REQUIRE(stack.undo());
+    REQUIRE(b.nets[findNetIndex(b, "R1.1")].pins.size() == 1);
+}
+
+TEST_CASE("board_io: round-trip komponen kind baru", "[components][io][kinds]") {
+    Board b;
+    b.w = 40;
+    b.h = 30;
+    b.layers = 2;
+    addComponentToBoard(b, makeComponent(ComponentKind::Transistor, 2, 2, 0, "Q1"));
+    addComponentToBoard(b, makeComponent(ComponentKind::Regulator, 10, 2, 0, "VR1"));
+    addComponentToBoard(b, makeComponent(ComponentKind::Dip8, 20, 8, 90, "U1"));
+
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "silkroute_kinds.srboard";
+    std::string err;
+    REQUIRE(saveBoard(b, path.string(), &err));
+    Board loaded;
+    REQUIRE(loadBoard(path.string(), loaded, &err));
+    REQUIRE(loaded.components.size() == b.components.size());
+    for (size_t i = 0; i < b.components.size(); ++i) {
+        REQUIRE(loaded.components[i].kind == b.components[i].kind);
+        REQUIRE(loaded.components[i].ref == b.components[i].ref);
+        REQUIRE(loaded.components[i].netNames == b.components[i].netNames);
+    }
     std::filesystem::remove(path);
 }

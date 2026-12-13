@@ -20,7 +20,7 @@ bool saveBoard(const Board& b, const std::string& path, std::string* err) {
         setErr(err, "tidak bisa membuka file untuk ditulis: " + path);
         return false;
     }
-    f << "srboard 1\n";
+    f << "srboard 2\n";
     f << "size " << b.w << ' ' << b.h << ' ' << b.layers << '\n';
     f << "nets " << b.nets.size() << '\n';
     for (const Net& n : b.nets) {
@@ -40,7 +40,7 @@ bool saveBoard(const Board& b, const std::string& path, std::string* err) {
     }
     f << "texts " << b.texts.size() << '\n';
     for (const BoardText& t : b.texts)
-        f << "text " << t.x << ' ' << t.y << ' ' << t.text << '\n';
+        f << "text " << t.x << ' ' << t.y << ' ' << t.size << ' ' << t.text << '\n';
     f << "shapes " << b.shapes.size() << '\n';
     for (const BoardShape& s : b.shapes)
         f << "shape " << (int)s.kind << ' ' << (s.filled ? 1 : 0) << ' '
@@ -63,6 +63,13 @@ bool loadBoard(const std::string& path, Board& out, std::string* err) {
     if (!std::getline(f, line) || line.rfind("srboard", 0) != 0) {
         setErr(err, "bukan file .srboard");
         return false;
+    }
+    int fileVersion = 1;
+    {
+        std::istringstream hs(line);
+        std::string magic;
+        hs >> magic >> fileVersion;
+        if (!hs) fileVersion = 1;
     }
 
     Board b;
@@ -219,6 +226,13 @@ bool loadBoard(const std::string& path, Board& out, std::string* err) {
             if (!ss) {
                 setErr(err, "baris text tidak valid");
                 return false;
+            }
+            if (fileVersion >= 2) {
+                ss >> t.size;
+                if (!ss || t.size <= 0.0f) {
+                    setErr(err, "ukuran text tidak valid");
+                    return false;
+                }
             }
             std::string rest;
             std::getline(ss, rest);

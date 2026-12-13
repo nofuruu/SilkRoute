@@ -2,12 +2,15 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <string>
 
 #include <imgui.h>
 #include <imgui_internal.h>
 
 #include "ui/icons.hpp"
 #include "ui/layout.hpp"
+
+#include "core/components/component.hpp"
 
 namespace sr {
 namespace {
@@ -103,6 +106,114 @@ void drawRouteControls(UiState& st) {
     if (go) st.requestRoute = true;
 }
 
+// Ikon bentuk fisik komponen untuk ribbon (koordinat lokal, satuan = `s` piksel).
+void drawComponentGlyph(ImDrawList* dl, ImVec2 c, float s, ComponentKind kind,
+                        ImU32 col) {
+    auto line = [&](float x0, float y0, float x1, float y1, float th = 1.6f) {
+        dl->AddLine(ImVec2(c.x + x0 * s, c.y + y0 * s),
+                    ImVec2(c.x + x1 * s, c.y + y1 * s), col, th);
+    };
+    auto rect = [&](float x0, float y0, float x1, float y1, float th = 1.6f) {
+        dl->AddRect(ImVec2(c.x + x0 * s, c.y + y0 * s),
+                    ImVec2(c.x + x1 * s, c.y + y1 * s), col, 1.5f, 0, th);
+    };
+    auto dot = [&](float x, float y, float r, bool filled) {
+        const ImVec2 p(c.x + x * s, c.y + y * s);
+        if (filled) dl->AddCircleFilled(p, r * s, col, 16);
+        else dl->AddCircle(p, r * s, col, 16, 1.6f);
+    };
+    switch (kind) {
+        case ComponentKind::Resistor:
+            line(-1.0f, 0.0f, -0.62f, 0.0f);
+            rect(-0.62f, -0.28f, 0.62f, 0.28f);
+            line(-0.46f, 0.0f, -0.32f, -0.16f);
+            line(-0.32f, -0.16f, -0.16f, 0.16f);
+            line(-0.16f, 0.16f, 0.0f, -0.16f);
+            line(0.0f, -0.16f, 0.16f, 0.16f);
+            line(0.16f, 0.16f, 0.32f, -0.16f);
+            line(0.32f, -0.16f, 0.46f, 0.0f);
+            line(0.62f, 0.0f, 1.0f, 0.0f);
+            break;
+        case ComponentKind::Capacitor:
+            line(-1.0f, 0.0f, -0.18f, 0.0f);
+            line(0.18f, 0.0f, 1.0f, 0.0f);
+            line(-0.18f, -0.44f, -0.18f, 0.44f, 2.2f);
+            line(0.18f, -0.44f, 0.18f, 0.44f, 2.2f);
+            break;
+        case ComponentKind::Led:
+            line(-1.0f, 0.0f, -0.44f, 0.0f);
+            line(0.32f, 0.0f, 1.0f, 0.0f);
+            dot(-0.06f, 0.0f, 0.40f, false);
+            line(0.26f, -0.42f, 0.26f, 0.42f, 2.0f);
+            break;
+        case ComponentKind::Lcd:
+            rect(-0.95f, -0.50f, 0.95f, 0.40f);
+            rect(-0.78f, -0.32f, 0.78f, 0.14f, 1.2f);
+            for (int k = 0; k < 4; ++k) dot(-0.6f + k * 0.4f, 0.52f, 0.11f, true);
+            break;
+        case ComponentKind::Header:
+            rect(-0.95f, -0.34f, 0.95f, 0.34f);
+            for (int k = 0; k < 4; ++k) dot(-0.57f + k * 0.38f, 0.0f, 0.15f, true);
+            break;
+        case ComponentKind::TestPoint:
+            dot(0.0f, 0.0f, 0.46f, false);
+            line(-1.0f, 0.0f, 1.0f, 0.0f);
+            line(0.0f, -1.0f, 0.0f, 1.0f);
+            break;
+        case ComponentKind::Inductor:
+            line(-1.0f, 0.0f, -0.80f, 0.0f);
+            for (int k = 0; k < 3; ++k) dot(-0.52f + 0.52f * k, 0.0f, 0.28f, false);
+            line(0.80f, 0.0f, 1.0f, 0.0f);
+            break;
+        case ComponentKind::Crystal:
+            line(-1.0f, 0.0f, -0.55f, 0.0f);
+            line(0.55f, 0.0f, 1.0f, 0.0f);
+            line(-0.20f, -0.58f, -0.20f, 0.58f, 2.0f);
+            line(0.20f, -0.58f, 0.20f, 0.58f, 2.0f);
+            rect(-0.55f, -0.38f, 0.55f, 0.38f, 1.2f);
+            break;
+        case ComponentKind::Switch:
+            line(-1.0f, 0.30f, -0.55f, 0.30f);
+            line(0.55f, 0.30f, 1.0f, 0.30f);
+            dot(-0.50f, 0.30f, 0.13f, true);
+            dot(0.50f, 0.30f, 0.13f, true);
+            line(-0.42f, 0.22f, 0.48f, -0.45f, 1.8f);
+            break;
+        case ComponentKind::Diode:
+            line(-1.0f, 0.0f, -0.30f, 0.0f);
+            line(0.25f, 0.0f, 1.0f, 0.0f);
+            line(-0.30f, -0.50f, -0.30f, 0.50f, 1.8f);
+            line(-0.30f, -0.50f, 0.25f, 0.0f, 1.6f);
+            line(-0.30f, 0.50f, 0.25f, 0.0f, 1.6f);
+            line(0.25f, -0.50f, 0.25f, 0.50f, 2.0f);
+            break;
+        case ComponentKind::Transistor:
+            line(-1.0f, 0.0f, -0.20f, 0.0f);
+            line(0.55f, 0.0f, 1.0f, 0.0f);
+            dot(0.0f, 0.0f, 0.55f, false);
+            line(-0.18f, -0.42f, -0.18f, 0.42f, 1.8f);
+            line(-0.18f, 0.0f, 0.42f, -0.42f, 1.4f);
+            line(-0.18f, 0.0f, 0.42f, 0.42f, 1.4f);
+            break;
+        case ComponentKind::Dip8:
+            rect(-0.62f, -0.80f, 0.62f, 0.80f, 1.4f);
+            for (int k = 0; k < 4; ++k) {
+                const float y = -0.48f + 0.32f * k;
+                line(-0.62f, y, -0.88f, y, 1.2f);
+                line(0.62f, y, 0.88f, y, 1.2f);
+            }
+            dot(0.0f, -0.80f, 0.14f, true);
+            break;
+        case ComponentKind::Regulator:
+            rect(-0.70f, -0.45f, 0.70f, 0.45f, 1.4f);
+            rect(-0.42f, -0.62f, 0.42f, -0.45f, 1.0f);
+            for (int k = 0; k < 3; ++k) line(-0.40f + 0.40f * k, 0.45f, -0.40f + 0.40f * k, 0.85f, 1.2f);
+            break;
+        case ComponentKind::Count:
+            break;
+    }
+}
+
 } // namespace
 
 void drawMainMenuBar(UiState& st) {
@@ -140,7 +251,7 @@ void drawMainMenuBar(UiState& st) {
         ImGui::MenuItem("Panel Inspector", nullptr, &st.showBoard);
         ImGui::MenuItem("Status bar", nullptr, &st.showStatus);
         ImGui::Separator();
-        if (ImGui::MenuItem("PCB hijau", "B", st.skin == BoardSkin::Pcb))
+        if (ImGui::MenuItem("PCB Board", "B", st.skin == BoardSkin::Pcb))
             st.skin = (st.skin == BoardSkin::Pcb) ? BoardSkin::Protoboard
                                                   : BoardSkin::Pcb;
         ImGui::MenuItem("Grid", nullptr, &st.showGrid);
@@ -256,12 +367,162 @@ void drawCommandBar(UiState& st) {
     ImGui::End();
 }
 
+void drawPaletteBar(UiState& st) {
+    struct PalEntry {
+        ComponentKind kind;
+        int cat; // 1 pasif, 2 aktif
+    };
+    static const PalEntry entries[] = {
+        {ComponentKind::Resistor, 1},  {ComponentKind::Capacitor, 1},
+        {ComponentKind::Inductor, 1},  {ComponentKind::Crystal, 1},
+        {ComponentKind::Switch, 1},    {ComponentKind::Header, 1},
+        {ComponentKind::TestPoint, 1}, {ComponentKind::Led, 2},
+        {ComponentKind::Lcd, 2},       {ComponentKind::Diode, 2},
+        {ComponentKind::Transistor, 2},{ComponentKind::Dip8, 2},
+        {ComponentKind::Regulator, 2},
+    };
+    static const char* cats[] = {"Semua", "Pasif", "Aktif"};
+
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float padX = 10.0f, padY = 9.0f;
+    const float tileW = 104.0f, tileH = 44.0f, gap = 6.0f;
+    const float labelW = ImGui::CalcTextSize("KOMPONEN").x;
+    const float comboW = 122.0f;
+    const float sp = 12.0f;
+    const int cat = (st.paletteCategory >= 0 && st.paletteCategory <= 2)
+                        ? st.paletteCategory
+                        : 0;
+    st.paletteCategory = cat;
+    int visible = 0;
+    for (const PalEntry& e : entries)
+        if (cat == 0 || e.cat == cat) ++visible;
+    const float cardsW =
+        visible > 0 ? visible * tileW + (visible - 1) * gap : 0.0f;
+    const float childW =
+        vp->WorkSize.x - padX * 2.0f - labelW - sp - comboW - sp;
+    const bool overflow = cardsW > childW - 1.0f;
+    const float childH =
+        tileH + 1.0f + (overflow ? style.ScrollbarSize : 0.0f);
+    st.paletteBarH = childH + padY * 2.0f;
+
+    ImGui::SetNextWindowPos(
+        ImVec2(vp->WorkPos.x, vp->WorkPos.y + layout::kCommandBarHeight));
+    ImGui::SetNextWindowSize(ImVec2(vp->WorkSize.x, st.paletteBarH));
+    ImGui::SetNextWindowViewport(vp->ID);
+
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar |
+                                   ImGuiWindowFlags_NoResize |
+                                   ImGuiWindowFlags_NoMove |
+                                   ImGuiWindowFlags_NoScrollbar |
+                                   ImGuiWindowFlags_NoSavedSettings |
+                                   ImGuiWindowFlags_NoDocking |
+                                   ImGuiWindowFlags_NoBringToFrontOnFocus |
+                                   ImGuiWindowFlags_NoNavFocus;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(padX, padY));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(gap, 4.0f));
+    ImGui::Begin("##PaletteBar", nullptr, flags);
+    ImGui::PopStyleVar(4);
+
+    {
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImVec2 p = ImGui::GetWindowPos();
+        const float h = ImGui::GetWindowHeight();
+        dl->AddLine(ImVec2(p.x, p.y + h - 1.0f),
+                    ImVec2(p.x + ImGui::GetWindowWidth(), p.y + h - 1.0f),
+                    ImGui::GetColorU32(ImGuiCol_Border), 1.0f);
+    }
+
+    const float labelY = padY + (tileH - ImGui::GetTextLineHeight()) * 0.5f;
+    const float frameY = padY + (tileH - ImGui::GetFrameHeight()) * 0.5f;
+    ImGui::SetCursorPosY(labelY);
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("KOMPONEN");
+    ImGui::SameLine(0.0f, sp);
+
+    ImGui::SetCursorPosY(frameY);
+    ImGui::SetNextItemWidth(comboW);
+    if (ImGui::BeginCombo("##palcat", cats[cat])) {
+        for (int i = 0; i < 3; ++i) {
+            const bool sel = (cat == i);
+            if (ImGui::Selectable(cats[i], sel)) st.paletteCategory = i;
+            if (sel) ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("Kategori komponen");
+
+    const ImVec4 accent = ImGui::GetStyleColorVec4(ImGuiCol_CheckMark);
+    const ImVec4 darkText(0.09f, 0.09f, 0.09f, 1.0f);
+    ImGui::SameLine(0.0f, sp);
+    ImGui::SetCursorPosY(padY);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 0.0f);
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+    ImGui::BeginChild("##palcards", ImVec2(0.0f, childH), false,
+                      ImGuiWindowFlags_HorizontalScrollbar |
+                          ImGuiWindowFlags_NoSavedSettings |
+                          ImGuiWindowFlags_NoNavFocus);
+
+    int drawn = 0;
+    for (const PalEntry& e : entries) {
+        if (cat != 0 && e.cat != cat) continue;
+        if (drawn > 0) ImGui::SameLine(0.0f, gap);
+        ++drawn;
+        const int kindIndex = (int)e.kind;
+        const bool active =
+            (st.tool == ToolMode::Place && st.placeKind == kindIndex);
+        ImGui::PushID(kindIndex);
+        if (active) {
+            ImGui::PushStyleColor(ImGuiCol_Button, accent);
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, accent);
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, accent);
+        }
+        const ImVec2 p = ImGui::GetCursorScreenPos();
+        const bool clicked = ImGui::Button("##pal", ImVec2(tileW, tileH));
+        if (active) ImGui::PopStyleColor(3);
+
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImU32 fg = active ? ImGui::GetColorU32(darkText)
+                                : ImGui::GetColorU32(ImGuiCol_Text);
+        drawComponentGlyph(dl, ImVec2(p.x + 22.0f, p.y + tileH * 0.5f), 13.0f,
+                           e.kind, fg);
+        const char* name = componentKindDisplayName(e.kind);
+        ImFont* font = ImGui::GetFont();
+        const float fs = 12.0f;
+        const ImVec2 ts = font->CalcTextSizeA(fs, FLT_MAX, 0.0f, name);
+        dl->AddText(font, fs,
+                    ImVec2(p.x + 40.0f, p.y + (tileH - ts.y) * 0.5f), fg, name);
+
+        if (clicked) {
+            st.tool = ToolMode::Place;
+            st.placeKind = kindIndex;
+            st.toastMsg = std::string("Tempatkan ") + name +
+                          ": klik kanvas (Esc batal)";
+            st.toastKind = 0;
+            st.toastUntil = st.now + 2.5;
+        }
+        ImGui::SetItemTooltip("Pilih %s (%s) lalu klik kanvas untuk menempatkan",
+                              name, e.cat == 1 ? "pasif" : "aktif");
+        ImGui::PopID();
+    }
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar(3);
+
+    ImGui::End();
+}
+
 void drawDockSpace(UiState& st) {
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     const float statusH = st.showStatus ? layout::kStatusBarHeight : 0.0f;
-    const ImVec2 pos(vp->WorkPos.x, vp->WorkPos.y + layout::kCommandBarHeight);
+    const float topH = layout::kCommandBarHeight + st.paletteBarH;
+    const ImVec2 pos(vp->WorkPos.x, vp->WorkPos.y + topH);
     const ImVec2 size(vp->WorkSize.x,
-                      std::max(1.0f, vp->WorkSize.y - layout::kCommandBarHeight - statusH));
+                      std::max(1.0f, vp->WorkSize.y - topH - statusH));
 
     ImGui::SetNextWindowPos(pos);
     ImGui::SetNextWindowSize(size);

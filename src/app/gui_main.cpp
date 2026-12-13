@@ -363,6 +363,24 @@ int main(int argc, char** argv) {
         st.manualPoints.clear();
     };
 
+    // Route hanya berguna bila ada net dengan >=2 pin. Ini juga menjelaskan
+    // kenapa komponen yang baru ditempel (satu net per pin) tampak "tidak
+    // ter-wiring" setelah menekan Route.
+    auto requestRouteGuarded = [&]() {
+        if (st.multiPinNets == 0) {
+            st.toastMsg =
+                st.singlePinNets > 0
+                    ? "Belum ada net >=2 pin. Sambungkan pin (Track/Net pin) lalu Route."
+                    : "Board belum punya net untuk dirutekan.";
+            st.toastKind = 2;
+            st.toastUntil = st.now + 4.5;
+            return;
+        }
+        st.dispIter = 0.0f;
+        st.toastUntil = 0.0;
+        startRoute();
+    };
+
     if (autoRoute) {
         st.dispIter = 0.0f;
         st.toastUntil = 0.0;
@@ -377,6 +395,13 @@ int main(int argc, char** argv) {
     int dragComp = -1, dragCompOffX = 0, dragCompOffY = 0;
     bool shapeDragActive = false;
     int shapeStartX = 0, shapeStartY = 0;
+    bool dragAnnoActive = false;
+    int dragAnnoKind = 0, dragAnnoIndex = -1;
+    int dragAnnoOffX = 0, dragAnnoOffY = 0;
+    bool leftPanning = false;
+    float leftPanStartX = 0.0f, leftPanStartY = 0.0f;
+    bool leftPanMoved = false;
+    int leftPanNet = -1;
     int frame = 0;
     double prevFrameStart = glfwGetTime();
     double sumWallMs = 0.0, maxWallMs = 0.0, sumRenderMs = 0.0;
@@ -496,9 +521,11 @@ int main(int argc, char** argv) {
         st.netCount = (int)board.nets.size();
         st.pinCount = 0;
         st.multiPinNets = 0;
+        st.singlePinNets = 0;
         for (const Net& n : board.nets) {
             st.pinCount += (int)n.pins.size();
             if (n.pins.size() >= 2) ++st.multiPinNets;
+            else ++st.singlePinNets;
         }
         st.capacityWarn = capacityWarning(board);
         st.hoverNet = -1;
@@ -530,9 +557,15 @@ int main(int argc, char** argv) {
         // === Bangun UI ===
         drawMainMenuBar(st);
         drawCommandBar(st);
+        drawPaletteBar(st);
         drawDockSpace(st);
         drawNavPanel(st, board, version);
         drawBoardPanel(st, board);
+        if (st.requestBoardChanged) {
+            st.requestBoardChanged = false;
+            applyBoard(board);
+            st.boardDirty = true;
+        }
         drawCanvasPanel(st);
         if (st.tool != ToolMode::ManualRoute && st.manualActive) cancelManual();
 
@@ -600,6 +633,57 @@ int main(int argc, char** argv) {
             }
             return -1;
         };
+        // Hit-test anotasi (teks/geometri). kind 0 = teks, 1 = shape.
+        auto annotationAt = [&](int cx, int cy, int& kind, int& index) -> bool {
+            ImFont* f = ImGui::GetFont();
+            for (int i = (int)board.texts.size() - 1; i >= 0; --i) {
+                const BoardText& t = board.texts[i];
+                const float fs = std::max(1.0f, t.size * cam.zoom);
+                const ImVec2 ts = f->CalcTextSizeA(fs, FLT_MAX, 0.0f, t.text.c_str());
+                const float w = std::max(1.0f, ts.x / std::max(cam.zoom, 0.01f));
+                const float h = std::max(t.size, 1.0f);
+                if ((float)cx >= t.x - 0.5f && (float)cx <= t.x + w &&
+                    (float)cy >= t.y - 0.3f && (float)cy <= t.y + h) {
+                    kind = 0;
+                    index = i;
+                    return true;
+                }
+            }
+            for (int i = (int)board.shapes.size() - 1; i >= 0; --i) {
+                const BoardShape& s = board.shapes[i];
+                bool hit = false;
+                if (s.kind == ShapeKind::Line) {
+                    const float ax = (float)s.x0, ay = (float)s.y0;
+                    const float bx = (float)s.x1, by = (float)s.y1;
+                    const float dx = bx - ax, dy = by - ay;
+                    const float len2 = dx * dx + dy * dy;
+                    float t = len2 > 0.0f
+                                  ? (((float)cx - ax) * dx + ((float)cy - ay) * dy) / len2
+                                  : 0.0f;
+                    t = std::clamp(t, 0.0f, 1.0f);
+                    const float qx = ax + t * dx, qy = ay + t * dy;
+                    const float ex = (float)cx - qx, ey = (float)cy - qy;
+                    hit = (ex * ex + ey * ey) <= 2.25f;
+                } else if (s.kind == ShapeKind::Circle) {
+                    const float ccx = (s.x0 + s.x1 + 1) * 0.5f;
+                    const float ccy = (s.y0 + s.y1 + 1) * 0.5f;
+                    const float rx = std::max(0.5f, (s.x1 - s.x0 + 1) * 0.5f);
+                    const float ry = std::max(0.5f, (s.y1 - s.y0 + 1) * 0.5f);
+                    const float nx = ((float)cx + 0.5f - ccx) / rx;
+                    const float ny = ((float)cy + 0.5f - ccy) / ry;
+                    hit = (nx * nx + ny * ny) <= 1.15f;
+                } else {
+                    hit = (float)cx >= s.x0 - 0.5f && (float)cx <= s.x1 + 1.5f &&
+                          (float)cy >= s.y0 - 0.5f && (float)cy <= s.y1 + 1.5f;
+                }
+                if (hit) {
+                    kind = 1;
+                    index = i;
+                    return true;
+                }
+            }
+            return false;
+        };
 
         // Sel di bawah kursor (untuk status bar) + net hover (spatial index).
         if (overCanvas) {
@@ -612,12 +696,18 @@ int main(int argc, char** argv) {
             st.hoverCellX = st.hoverCellY = -1000000;
         }
 
-        // Pan: drag tombol tengah/kanan. Zoom: scroll berpusat di kursor.
+        // Pan: drag tombol tengah/kanan, drag area kosong (kiri), atau Space+kiri.
+        // Zoom: scroll berpusat di kursor.
+        const bool spaceDown = !io.WantTextInput && ImGui::IsKeyDown(ImGuiKey_Space);
         const bool panBtn = io.MouseDown[ImGuiMouseButton_Middle] ||
-                            io.MouseDown[ImGuiMouseButton_Right];
+                            io.MouseDown[ImGuiMouseButton_Right] || leftPanning ||
+                            (spaceDown && io.MouseDown[ImGuiMouseButton_Left]);
         if (panBtn && overCanvas) {
             if (panning) cam.panPixels(mx - (float)prevMouseX, my - (float)prevMouseY);
             panning = true;
+            if (leftPanning && (std::fabs(mx - leftPanStartX) > 3.0f ||
+                                std::fabs(my - leftPanStartY) > 3.0f))
+                leftPanMoved = true;
             prevMouseX = mx;
             prevMouseY = my;
         } else {
@@ -634,8 +724,12 @@ int main(int argc, char** argv) {
             dragNet = dragPin = -1;
             dragCompActive = false;
             dragComp = -1;
+            dragAnnoActive = false;
+            dragAnnoIndex = -1;
+            leftPanning = false;
         }
-        if (!running && overCanvas && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+        if (!running && !spaceDown && overCanvas &&
+            ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
             int cx, cy;
             toCell(mx, my, cx, cy);
             if (st.tool == ToolMode::Place) {
@@ -742,6 +836,7 @@ int main(int argc, char** argv) {
                     t.x = std::clamp(cx, 0, std::max(0, board.w - 1));
                     t.y = std::clamp(cy, 0, std::max(0, board.h - 1));
                     t.text = st.textValue;
+                    t.size = st.textSize > 0.05f ? st.textSize : 1.0f;
                     board.texts.push_back(t);
                     st.selectedAnnotation = (int)board.texts.size() - 1;
                     st.selectedComponent = -1;
@@ -778,8 +873,34 @@ int main(int argc, char** argv) {
                         dragCompOffX = cx - board.components[dragComp].x;
                         dragCompOffY = cy - board.components[dragComp].y;
                     } else {
-                        const int hn = netIndex.netAtAny(cx, cy);
-                        st.selectedNet = (hn >= 0 && hn != st.selectedNet) ? hn : -1;
+                        int ak = -1, ai = -1;
+                        if (annotationAt(cx, cy, ak, ai)) {
+                            st.selectedAnnotation =
+                                (ak == 0) ? ai : (-2 - ai);
+                            st.selectedComponent = -1;
+                            st.selectedNet = -1;
+                            dragAnnoActive = true;
+                            dragAnnoKind = ak;
+                            dragAnnoIndex = ai;
+                            if (ak == 0) {
+                                dragAnnoOffX = cx - board.texts[ai].x;
+                                dragAnnoOffY = cy - board.texts[ai].y;
+                            } else {
+                                dragAnnoOffX = cx - board.shapes[ai].x0;
+                                dragAnnoOffY = cy - board.shapes[ai].y0;
+                            }
+                        } else {
+                            // Klik area kosong: kandidat pan kiri; pilih net
+                            // baru dieksekusi saat tombol dilepas tanpa geser.
+                            leftPanning = true;
+                            leftPanStartX = mx;
+                            leftPanStartY = my;
+                            leftPanMoved = false;
+                            leftPanNet = netIndex.netAtAny(cx, cy);
+                            prevMouseX = mx;
+                            prevMouseY = my;
+                            panning = true;
+                        }
                     }
                 }
             }
@@ -825,7 +946,56 @@ int main(int argc, char** argv) {
             dragCompActive = false;
             dragComp = -1;
         }
-        if (shapeDragActive && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+        if (dragAnnoActive && !running && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+            int cx, cy;
+            toCell(mx, my, cx, cy);
+            const int nox = cx - dragAnnoOffX;
+            const int noy = cy - dragAnnoOffY;
+            bool moved = false;
+            if (dragAnnoKind == 0 && dragAnnoIndex >= 0 &&
+                dragAnnoIndex < (int)board.texts.size()) {
+                BoardText& t = board.texts[dragAnnoIndex];
+                const int nx = std::clamp(nox, 0, std::max(0, board.w - 1));
+                const int ny = std::clamp(noy, 0, std::max(0, board.h - 1));
+                if (nx != t.x || ny != t.y) {
+                    t.x = nx;
+                    t.y = ny;
+                    moved = true;
+                }
+            } else if (dragAnnoKind == 1 && dragAnnoIndex >= 0 &&
+                       dragAnnoIndex < (int)board.shapes.size()) {
+                BoardShape& s = board.shapes[dragAnnoIndex];
+                int dx = nox - s.x0, dy = noy - s.y0;
+                dx = std::clamp(dx, -s.x0, std::max(-s.x0, board.w - 1 - s.x1));
+                dy = std::clamp(dy, -s.y0, std::max(-s.y0, board.h - 1 - s.y1));
+                if (dx != 0 || dy != 0) {
+                    s.x0 += dx;
+                    s.x1 += dx;
+                    s.y0 += dy;
+                    s.y1 += dy;
+                    moved = true;
+                }
+            }
+            if (moved) {
+                applyBoard(board);
+                st.boardDirty = true;
+            }
+            dragAnnoActive = false;
+            dragAnnoIndex = -1;
+        }
+        if (leftPanning && !ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            if (!leftPanMoved) {
+                // Klik tanpa geser: pilih net di bawah kursor (atau kosongkan).
+                st.selectedComponent = -1;
+                st.selectedAnnotation = -1;
+                st.selectedNet =
+                    (leftPanNet >= 0 && leftPanNet != st.selectedNet) ? leftPanNet : -1;
+            }
+            leftPanning = false;
+            leftPanNet = -1;
+            panning = false;
+        }
+        if (shapeDragActive && !running && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
             int cx, cy;
             toCell(mx, my, cx, cy);
             cx = std::clamp(cx, 0, std::max(0, board.w - 1));
@@ -894,12 +1064,11 @@ int main(int argc, char** argv) {
                 sdl->AddRect(p0, q0, IM_COL32(255, 220, 120, 220), 0.0f, 0, 1.5f);
         }
 
-        // Label komponen: semua ref di mode PCB, selected/hover di protoboard.
+        // Label komponen: semua ref saat aktif, selected/hover selalu tampil.
         {
             const BoardPalette lp = boardPalette(st.skin, st.darkTheme);
-            const bool pcb = (st.skin == BoardSkin::Pcb);
-            const bool showAll = pcb && cam.zoom >= 4.0f &&
-                                 board.components.size() <= 160;
+            const bool showAll = st.showComponentLabels && cam.zoom >= 2.5f &&
+                                 board.components.size() <= 400;
             ImDrawList* ldl = ImGui::GetForegroundDrawList();
             ImFont* font = ImGui::GetFont();
             for (int i = 0; i < (int)board.components.size(); ++i) {
@@ -1104,13 +1273,18 @@ int main(int argc, char** argv) {
             }
             const char* hint = "";
             if (st.tool == ToolMode::Select)
-                hint = "Select: klik pin/komponen, drag untuk geser";
+                hint = "Select: klik pin/komponen/anotasi, drag untuk geser, "
+                       "drag area kosong / Space+drag untuk pan";
             else if (st.tool == ToolMode::Place)
-                hint = "Place: klik untuk menempatkan komponen";
+                hint = "Place: klik untuk menempatkan komponen (Space+drag = pan)";
             else if (st.tool == ToolMode::ManualRoute)
                 hint = st.manualActive
                            ? "Manual: klik waypoint, klik pin tujuan, V layer, Esc batal"
                            : "Manual: klik pin awal";
+            else if (st.tool == ToolMode::Text)
+                hint = "Text: klik untuk menempel teks (Space+drag = pan)";
+            else if (st.tool == ToolMode::Shape)
+                hint = "Shape: drag untuk menggambar (Space+drag = pan)";
             cdl->AddText(ImVec2(st.canvasX + 8.0f, st.canvasY + 8.0f),
                          IM_COL32(160, 190, 230, 190), hint);
             if (st.tool != ToolMode::Select) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
@@ -1130,7 +1304,7 @@ int main(int argc, char** argv) {
 
         // Shortcut global: R route, Esc batal, F fit, +/- zoom, 1/2 layer, Ctrl+S/O.
         if (!st.showWelcome && !io.WantTextInput) {
-            if (!running && ImGui::IsKeyPressed(ImGuiKey_R, false)) startRoute();
+            if (!running && ImGui::IsKeyPressed(ImGuiKey_R, false)) requestRouteGuarded();
             if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
                 if (running)
                     cancelFlag.store(true);
@@ -1538,9 +1712,7 @@ int main(int argc, char** argv) {
         selectedMode = (Mode)st.modeIndex;
         if (st.requestRoute) {
             st.requestRoute = false;
-            st.dispIter = 0.0f;
-            st.toastUntil = 0.0;
-            startRoute();
+            requestRouteGuarded();
         }
         if (st.requestCancel) { st.requestCancel = false; cancelFlag.store(true); }
         if (st.requestUndo) {
@@ -1864,7 +2036,8 @@ int main(int argc, char** argv) {
                     IM_COL32((int)std::lround(pal.silk[0] * 255.0f),
                              (int)std::lround(pal.silk[1] * 255.0f),
                              (int)std::lround(pal.silk[2] * 255.0f), 70);
-                for (const BoardShape& s : board.shapes) {
+                for (int si = 0; si < (int)board.shapes.size(); ++si) {
+                    const BoardShape& s = board.shapes[si];
                     const ImVec2 a = ImVec2((cFBx + cam.panX + s.x0 * cam.zoom) / sxScale,
                                             (cFBy + cam.panY + s.y0 * cam.zoom) / syScale);
                     const ImVec2 b = ImVec2((cFBx + cam.panX + (s.x1 + 1) * cam.zoom) / sxScale,
@@ -1880,14 +2053,31 @@ int main(int argc, char** argv) {
                         if (s.filled) adl->AddRectFilled(a, b, shapeFill);
                         else adl->AddRect(a, b, shapeCol, 0.0f, 0, 1.5f);
                     }
+                    if (st.selectedAnnotation == -2 - si)
+                        adl->AddRect(ImVec2(std::min(a.x, b.x) - 2.0f,
+                                            std::min(a.y, b.y) - 2.0f),
+                                     ImVec2(std::max(a.x, b.x) + 2.0f,
+                                            std::max(a.y, b.y) + 2.0f),
+                                     IM_COL32(255, 220, 90, 220), 2.0f, 0, 1.5f);
                 }
-                for (const BoardText& t : board.texts) {
+                for (int ti = 0; ti < (int)board.texts.size(); ++ti) {
+                    const BoardText& t = board.texts[ti];
                     const ImVec2 p((cFBx + cam.panX + t.x * cam.zoom) / sxScale,
                                    (cFBy + cam.panY + t.y * cam.zoom) / syScale);
-                    adl->AddText(p, IM_COL32((int)std::lround(pal.silk[0] * 255.0f),
-                                             (int)std::lround(pal.silk[1] * 255.0f),
-                                             (int)std::lround(pal.silk[2] * 255.0f), 230),
-                                 t.text.c_str());
+                    const float fs = std::clamp((t.size * cam.zoom) / syScale, 6.0f, 220.0f);
+                    const ImU32 col = IM_COL32((int)std::lround(pal.silk[0] * 255.0f),
+                                               (int)std::lround(pal.silk[1] * 255.0f),
+                                               (int)std::lround(pal.silk[2] * 255.0f), 230);
+                    ImFont* tf = ImGui::GetFont();
+                    adl->AddText(tf, fs, ImVec2(p.x + 1.0f, p.y + 1.0f),
+                                 IM_COL32(0, 0, 0, 170), t.text.c_str());
+                    adl->AddText(tf, fs, p, col, t.text.c_str());
+                    if (st.selectedAnnotation == ti) {
+                        const ImVec2 ts = tf->CalcTextSizeA(fs, FLT_MAX, 0.0f, t.text.c_str());
+                        adl->AddRect(ImVec2(p.x - 2.0f, p.y - 1.0f),
+                                     ImVec2(p.x + ts.x + 2.0f, p.y + ts.y + 1.0f),
+                                     IM_COL32(255, 220, 90, 220), 2.0f, 0, 1.5f);
+                    }
                 }
                 adl->PopClipRect();
             }
