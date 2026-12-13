@@ -41,6 +41,8 @@ private:
         std::filesystem::path base;
         if (const char* xdg = std::getenv("XDG_CONFIG_HOME"); xdg && *xdg)
             base = xdg;
+        else if (const char* appdata = std::getenv("APPDATA"); appdata && *appdata)
+            base = appdata;
         else if (const char* home = std::getenv("HOME"); home && *home)
             base = std::filesystem::path(home) / ".config";
         else

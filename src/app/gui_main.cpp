@@ -270,9 +270,11 @@ int main(int argc, char** argv) {
     BoardRenderer boardRenderer;
     OverlayRenderer overlay;
     BoardIndex netIndex;
+    UiState st;
     auto applyBoard = [&](const Board& b) {
         boardRenderer.setBoard(b);
         netIndex.build(b);
+        st.drcRan = false;
     };
     applyBoard(board);
 
@@ -297,7 +299,7 @@ int main(int argc, char** argv) {
     CommandStack commandStack;
     double routeStart = 0.0;
     bool jobNotified = false;
-    bool undoResetByRoute = false;
+    Board preRouteBoard;
 
     auto startRoute = [&]() {
         {
@@ -315,9 +317,9 @@ int main(int argc, char** argv) {
         cancelFlag.store(false);
         routeStart = glfwGetTime();
         jobNotified = false;
-        // Routing menulis ulang board; undo lama tak berlaku.
-        undoResetByRoute = commandStack.canUndo() || commandStack.canRedo();
-        commandStack.clear();
+        // Hasil routing dicatat sebagai ReplaceBoardCommand saat selesai
+        // (undoable). Jangan clear stack agar undo lama tetap valid.
+        preRouteBoard = board;
 
         Board input = board; // worker bekerja pada SALINAN
         RouterParams params = presetFor(selectedMode);
@@ -345,7 +347,6 @@ int main(int argc, char** argv) {
         });
     };
 
-    UiState st;
     st.recent.load();
     if (skinArg >= 0) st.skin = skinArg == 0 ? BoardSkin::Protoboard : BoardSkin::Pcb;
     if (gridArg >= 0) st.showGrid = gridArg != 0;
@@ -364,6 +365,38 @@ int main(int argc, char** argv) {
     st.welcomeW = 100;
     st.welcomeH = 70;
     if (selftestNav) st.selectedComponent = 0;
+
+    // Bersihkan state routing lama saat board diganti (New/Open/template).
+    // Job lama juga direset agar tidak menulis ulang verify/status basi.
+    auto resetRouteState = [&]() {
+        {
+            std::lock_guard<std::mutex> lk(job.mtx);
+            job.finished = false;
+            job.cancelled = false;
+            job.hasUpdate = false;
+            job.stats = RouteStats{};
+            job.verifyResult = VerifyResult{};
+            job.progress = RouteProgress{};
+        }
+        jobNotified = false;
+        st.status = RouteStatus::Idle;
+        st.verifyOk = false;
+        st.verifyMsg.clear();
+        st.failures.clear();
+        st.iteration = 0;
+        st.dispIter = 0.0f;
+        st.progressOverused = 0;
+        st.progressRouted = 0;
+        st.overused = 0;
+        st.vias = 0;
+        st.length = 0;
+        st.routed = false;
+        st.routeMs = 0.0;
+        st.routeElapsed = 0.0;
+        st.drcRan = false;
+        st.drcMsg.clear();
+        st.drcViolations = 0;
+    };
 
     auto cancelManual = [&]() {
         st.manualActive = false;
@@ -492,36 +525,42 @@ int main(int argc, char** argv) {
         }
         if (finished && !jobNotified) {
             jobNotified = true;
-            st.boardDirty = true; // hasil routing mengubah board
             st.toastUntil = st.now + 3.5;
             if (cancelled) {
-                st.toastMsg = "Routing cancelled";
+                board = preRouteBoard; // buang rute parsial
+                applyBoard(board);
+                st.toastMsg = "Routing cancelled (board restored)";
                 st.toastKind = 3;
-            } else if (vr.ok) {
-                st.toastMsg = "Routing done";
-                st.toastKind = 1;
             } else {
-                char buf[96];
-                std::snprintf(buf, sizeof(buf), "Routing failed (overuse %d)",
-                              prog.overused);
-                st.toastMsg = buf;
-                st.toastKind = 2;
+                board = preRouteBoard;
+                auto cmd = std::make_unique<ReplaceBoardCommand>(board, displayBoard);
+                commandStack.execute(std::move(cmd)); // undoable (Ctrl+Z)
+                applyBoard(board);
+                st.boardDirty = true;
+                if (vr.ok) {
+                    st.toastMsg = "Routing done";
+                    st.toastKind = 1;
+                } else {
+                    char buf[96];
+                    std::snprintf(buf, sizeof(buf), "Routing failed (overuse %d)",
+                                  prog.overused);
+                    st.toastMsg = buf;
+                    st.toastKind = 2;
+                }
             }
-            if (undoResetByRoute) {
-                st.toastMsg += " · Undo history reset by Route";
-                undoResetByRoute = false;
-            }
-            if (!st.failures.empty())
-                st.toastMsg += " · " + std::to_string(st.failures.size()) +
+            if (!stats.failures.empty())
+                st.toastMsg += " · " + std::to_string(stats.failures.size()) +
                                " failed nets";
         }
         if (finished) {
-            st.vias = stats.vias;
-            st.length = stats.length;
-            st.overused = stats.overused;
-            st.routeMs = stats.ms;
-            st.routed = vr.ok;
             st.failures = stats.failures;
+            if (!cancelled) {
+                st.vias = stats.vias;
+                st.length = stats.length;
+                st.overused = stats.overused;
+                st.routeMs = stats.ms;
+                st.routed = vr.ok;
+            }
         }
         st.zoom = cam.zoom;
         st.canUndo = commandStack.canUndo() && !running;
@@ -1526,6 +1565,7 @@ int main(int argc, char** argv) {
             st.selectedComponent = -1;
             st.tool = ToolMode::Select;
             applyBoard(board);
+            resetRouteState();
             st.requestFit = true;
             st.boardFile.clear();
             st.boardDirty = false;
@@ -1545,6 +1585,7 @@ int main(int argc, char** argv) {
                     st.selectedComponent = -1;
                     st.tool = ToolMode::Select;
                     applyBoard(board);
+                    resetRouteState();
                     st.requestFit = true;
                     st.boardFile = fileAct.openPath;
                     st.recent.add(fileAct.openPath);
@@ -1740,6 +1781,7 @@ int main(int argc, char** argv) {
                     st.boardFile.clear();
                     st.boardDirty = false;
                     applyBoard(board);
+                    resetRouteState();
                     st.requestFit = true;
                     st.showWelcome = false;
                     st.booting = false;
