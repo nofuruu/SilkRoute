@@ -1497,3 +1497,64 @@ TEST_CASE("board_io: design rules tersimpan", "[io][drc]") {
     REQUIRE(loaded.layers == 4);
     std::filesystem::remove(path);
 }
+
+TEST_CASE("board_io: warna per-net tersimpan (srboard v4)", "[io][color]") {
+    Board b;
+    b.w = 12;
+    b.h = 10;
+    b.layers = 2;
+    Net n;
+    n.name = "SIG";
+    n.pins = {{1, 1}, {5, 1}};
+    n.hasColor = true;
+    n.color[0] = 0.25f;
+    n.color[1] = 0.50f;
+    n.color[2] = 0.75f;
+    b.nets.push_back(n);
+    Net m;
+    m.name = "GND";
+    m.pins = {{1, 3}};
+    b.nets.push_back(m);
+
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "silkroute_color.srboard";
+    std::string err;
+    REQUIRE(saveBoard(b, path.string(), &err));
+    Board loaded;
+    REQUIRE(loadBoard(path.string(), loaded, &err));
+    REQUIRE(loaded.nets.size() == 2);
+    REQUIRE(loaded.nets[0].hasColor);
+    REQUIRE(loaded.nets[0].color[0] == Catch::Approx(0.25f).margin(0.01f));
+    REQUIRE(loaded.nets[0].color[1] == Catch::Approx(0.50f).margin(0.01f));
+    REQUIRE(loaded.nets[0].color[2] == Catch::Approx(0.75f).margin(0.01f));
+    REQUIRE(!loaded.nets[1].hasColor);
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("clearAutoRoutes: hapus rute auto, pertahankan manual", "[route][undo]") {
+    Board b;
+    b.w = 12;
+    b.h = 10;
+    b.layers = 2;
+    Net autoNet;
+    autoNet.name = "AUTO";
+    autoNet.pins = {{1, 1}, {5, 1}};
+    autoNet.route = {{1, 1, 0}, {2, 1, 0}, {5, 1, 0}};
+    autoNet.routed = true;
+    b.nets.push_back(autoNet);
+    Net manual;
+    manual.name = "MANUAL";
+    manual.pins = {{1, 3}, {5, 3}};
+    manual.route = {{1, 3, 0}, {3, 3, 0}};
+    manual.routed = true;
+    manual.locked = true;
+    b.nets.push_back(manual);
+
+    const int cleared = clearAutoRoutes(b);
+    REQUIRE(cleared == 1);
+    REQUIRE(b.nets[0].route.empty());
+    REQUIRE(!b.nets[0].routed);
+    REQUIRE(b.nets[1].route.size() == 2);
+    REQUIRE(b.nets[1].routed);
+    REQUIRE(b.nets[1].locked);
+}

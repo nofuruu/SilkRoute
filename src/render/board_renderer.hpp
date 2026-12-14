@@ -25,6 +25,10 @@ public:
     void setTrackWidth(float w);
     float trackWidth() const { return trackWidth_; }
 
+    // Warna kustom per layer (sesi GUI). Net dengan warna sendiri
+    // (Board Net.hasColor) selalu didahulukan atas override layer.
+    void setLayerColorOverride(int layer, bool enabled, const float rgb[3]);
+
     // Gambar board. visible/alpha per layer (maks. 4 layer).
     // viewProj: matriks 4x4 column-major.
     static constexpr int kMaxLayers = 4;
@@ -46,6 +50,8 @@ private:
     BoardSkin skin_ = BoardSkin::Protoboard;
     bool darkTheme_ = true;
     float trackWidth_ = 0.20f;
+    bool layerColorOn_[kMaxLayers] = {};
+    float layerColor_[kMaxLayers][3] = {};
     int  rebuildCount_ = 0;
 
     unsigned program_ = 0;

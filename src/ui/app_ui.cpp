@@ -106,6 +106,10 @@ void drawRouteControls(UiState& st) {
     ImGui::PopStyleColor(4);
     ImGui::SetItemTooltip("Route (R)");
     if (go) st.requestRoute = true;
+    ImGui::SameLine(0.0f, 6.0f);
+    if (iconButton(icons::Undo, tr("Undo all routes & retry"),
+                   st.multiPinNets > 0))
+        st.requestRetryRoute = true;
 }
 
 // Ikon bentuk fisik komponen untuk ribbon (koordinat lokal, satuan = `s` piksel).
@@ -264,6 +268,15 @@ void drawMainMenuBar(UiState& st) {
         if (ImGui::MenuItem(label, "Ctrl+Y", false, st.canRedo && !st.running))
             st.requestRedo = true;
         ImGui::Separator();
+        const bool hasAutoRoutes = st.autoRouted > 0 && !st.running;
+        std::snprintf(label, sizeof(label), "%s  %s", icons::Trash,
+                      tr("Clear all routes"));
+        if (ImGui::MenuItem(label, nullptr, false, hasAutoRoutes))
+            st.requestClearRoutes = true;
+        if (ImGui::MenuItem(tr("Undo all routes & retry"), nullptr, false,
+                            st.multiPinNets > 0 && !st.running))
+            st.requestRetryRoute = true;
+        ImGui::Separator();
         const bool hasSel = st.selectedComponent >= 0 ||
                             st.selectedAnnotation != -1 || st.selectedNet >= 0;
         std::snprintf(label, sizeof(label), "%s  %s", icons::Trash,
@@ -329,6 +342,9 @@ void drawMainMenuBar(UiState& st) {
                                    ImGuiWindowFlags_AlwaysAutoResize)) {
             ImGui::TextUnformatted("Silkroute");
             ImGui::TextDisabled("PCB CAD + auto-router");
+            ImGui::Spacing();
+            ImGui::TextDisabled("R route - Esc cancel - F fit - Space+wheel pan");
+            ImGui::TextDisabled("1-4 layers - Ctrl+Z/Y undo/redo - Del delete");
             if (ImGui::Button(tr("Close"))) ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
         }
@@ -395,7 +411,7 @@ void drawCommandBar(UiState& st) {
     toolButton(st, ToolMode::ManualRoute, icons::Route, tr("Track"),
                "Manual route");
 
-    const float rightBlock = 330.0f;
+    const float rightBlock = 366.0f;
     const float targetX = std::max(ImGui::GetCursorPosX() + 12.0f,
                                    ImGui::GetWindowWidth() - rightBlock);
     ImGui::SameLine(targetX);

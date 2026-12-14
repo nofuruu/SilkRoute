@@ -63,8 +63,8 @@ Tidak butuh GUI? Build headless:
 
 ## Yang bisa dilakukan
 
-- Halaman awal: splash loading nyata (menunggu renderer siap) lalu pilih
-  template PCB (Demo PCB, LED Matrix, Sensor Node) atau board kosong.
+- Halaman awal: splash loading nyata (menunggu renderer siap) lalu daftar
+  proyek terbaru, pilihan template PCB (Sensor Node) atau board kosong.
   Klik di luar kartu tidak bisa menembus ke workspace.
 - Tambah 13 jenis komponen (pasif/aktif: resistor, kapasitor, induktor,
   kristal, saklar, LED, LCD, dioda, transistor, DIP-8, regulator, header,
@@ -106,7 +106,7 @@ Tidak butuh GUI? Build headless:
 
 ```sh
 ./run.sh             # build GUI bila perlu, lalu jalankan
-./run.sh demo        # buka template Demo PCB untuk presentasi
+./run.sh demo        # buka template Sensor Node untuk presentasi
 ./run.sh build       # headless (tanpa GUI)
 ./run.sh build-gui   # build GUI saja
 ./run.sh run-gui     # jalankan GUI (tanpa build)
@@ -116,7 +116,7 @@ Tidak butuh GUI? Build headless:
 ./run.sh clean       # hapus build/
 ```
 
-Pilihan GUI: `--template "Demo PCB"`, `--welcome`, `--autoroute`,
+Pilihan GUI: `--template "Sensor Node"`, `--welcome`, `--autoroute`,
 `--frames N`, `--shot out.ppm`, `--layers N` (uji 1–4 layer),
 `--selftest-ui`, `--selftest-nav`, `--skin protoboard|pcb`,
 `--grid`/`--no-grid`, `--light`/`--dark`.

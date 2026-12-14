@@ -1,5 +1,7 @@
 #include "core/io/board_io.hpp"
 
+#include <algorithm>
+#include <cstdio>
 #include <fstream>
 #include <sstream>
 
@@ -20,7 +22,7 @@ bool saveBoard(const Board& b, const std::string& path, std::string* err) {
         setErr(err, "cannot open file for writing: " + path);
         return false;
     }
-    f << "srboard 3\n";
+    f << "srboard 4\n";
     f << "size " << b.w << ' ' << b.h << ' ' << b.layers << '\n';
     f << "rules " << b.rules.trackWidth << ' ' << b.rules.clearance << '\n';
     f << "nets " << b.nets.size() << '\n';
@@ -29,6 +31,12 @@ bool saveBoard(const Board& b, const std::string& path, std::string* err) {
         for (const Pin& p : n.pins) f << "pin " << p.x << ' ' << p.y << '\n';
         f << "routed " << (n.routed ? 1 : 0) << '\n';
         f << "locked " << (n.locked ? 1 : 0) << '\n';
+        if (n.hasColor) {
+            char cbuf[64];
+            std::snprintf(cbuf, sizeof(cbuf), "color %.3f %.3f %.3f",
+                          n.color[0], n.color[1], n.color[2]);
+            f << cbuf << '\n';
+        }
         for (const GridPt& c : n.route) f << "route " << c.l << ' ' << c.x << ' ' << c.y << '\n';
         f << "endnet\n";
     }
@@ -140,6 +148,14 @@ bool loadBoard(const std::string& path, Board& out, std::string* err) {
                     int v = 0;
                     ns >> v;
                     n.locked = (v != 0);
+                } else if (t == "color") {
+                    float r = 0.0f, g = 0.0f, bl = 0.0f;
+                    ns >> r >> g >> bl;
+                    if (!ns) { setErr(err, "invalid color line"); return false; }
+                    n.hasColor = true;
+                    n.color[0] = std::clamp(r, 0.0f, 1.0f);
+                    n.color[1] = std::clamp(g, 0.0f, 1.0f);
+                    n.color[2] = std::clamp(bl, 0.0f, 1.0f);
                 } else {
                     setErr(err, "unknowntag in net: " + t);
                     return false;

@@ -72,11 +72,28 @@ void boardSummary(const UiState& st) {
 }
 
 void layerRow(const char* id, const ImVec4& color, const char* name,
-              bool* visible, float* opacity, const char* tip) {
+              bool* visible, float* opacity, const char* tip,
+              float* editColor, bool* hasOverride) {
     ImGui::PushID(id);
-    ImGui::ColorButton("##swatch", color,
-                       ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoDragDrop,
-                       ImVec2(11.0f, 11.0f));
+    if (editColor) {
+        ImGui::SetNextItemWidth(34.0f);
+        if (ImGui::ColorEdit3("##swatch", editColor,
+                              ImGuiColorEditFlags_NoInputs |
+                                  ImGuiColorEditFlags_NoLabel)) {
+            if (hasOverride) *hasOverride = true;
+        }
+        ImGui::SetItemTooltip("%s", tip);
+    } else {
+        ImGui::ColorButton("##swatch", color,
+                           ImGuiColorEditFlags_NoTooltip |
+                               ImGuiColorEditFlags_NoDragDrop,
+                           ImVec2(11.0f, 11.0f));
+    }
+    if (hasOverride && *hasOverride) {
+        ImGui::SameLine(0.0f, 4.0f);
+        if (ImGui::SmallButton("x")) *hasOverride = false;
+        ImGui::SetItemTooltip("%s", tr("Use default layer color"));
+    }
     ImGui::SameLine(0.0f, 6.0f);
     ImGui::Checkbox(name, visible);
     ImGui::SetItemTooltip("%s", tip);
@@ -256,10 +273,13 @@ void drawBoardPanel(UiState& st, Board& board) {
         else std::snprintf(name, sizeof(name), "In%d", l);
         float c[3];
         layerCopperColor(pal, l, board.layers, c);
+        if (!st.hasLayerColor[l])
+            for (int i = 0; i < 3; ++i) st.layerColor[l][i] = c[i];
         std::snprintf(id, sizeof(id), "layer%d", l);
         std::snprintf(tip, sizeof(tip), "%s (%d)", name, l + 1);
         layerRow(id, ImVec4(c[0], c[1], c[2], 1.0f), name, &st.showLayer[l],
-                 &st.layerOpacity[l], tip);
+                 &st.layerOpacity[l], tip, st.layerColor[l],
+                 &st.hasLayerColor[l]);
     }
     ImGui::Spacing();
     ImGui::TextDisabled("%s", tr("Visual width"));

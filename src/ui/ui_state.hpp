@@ -19,6 +19,11 @@ struct UiState {
     // Layer yang ditampilkan (maks. 4 di GUI)
     bool showLayer[4] = {true, true, true, true};
     float layerOpacity[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+    float layerColor[4][3] = {};
+    bool hasLayerColor[4] = {};
+    float netColorEdit[3] = {1.0f, 0.85f, 0.35f};
+    bool netColorIsAuto = true;
+    bool requestSetNetColor = false;
 
     // Metrik frame
     float lastFrameMs = 0.0f;
@@ -64,6 +69,9 @@ struct UiState {
     // Aksi dari tombol; dibaca lalu direset oleh gui_main.
     bool requestRoute = false;
     bool requestCancel = false;
+    bool requestClearRoutes = false; // hapus semua rute hasil auto-route
+    bool requestRetryRoute = false;  // hapus rute lalu route ulang
+    int autoRouted = 0;              // net non-locked yang punya rute
 
     // Undo/redo placement
     bool canUndo = false;

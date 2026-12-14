@@ -59,8 +59,8 @@ Lihat `docs/ML.md` untuk narasi ML lengkap (apa yang dicoba dan kenapa gagal).
 - UI polish 1 & 2: docking, tema, font/ikon, overlay, toast, file I/O,
   palette komponen, inspector pin, manual routing.
 - SISIPAN-3 (2026-12-09): start page dengan splash loading nyata (menunggu
-  font + buffer GPU + frame awal), template berfokus PCB (Demo PCB, LED Matrix,
-  Sensor Node, Kosong), insert teks & geometri, `./run.sh` satu perintah,
+  font + buffer GPU + frame awal), daftar proyek terbaru, template PCB
+  (Sensor Node, Kosong), insert teks & geometri, `./run.sh` satu perintah,
   pembersihan repo. Klik di luar kartu tidak menembus ke workspace.
 - SISIPAN-4 (2026-12-10): tambal MVP — verify net <2 pin, net locked, laporan
   per-net, cegah komponen tumpuk, peringatan kapasitas, selftest integrasi,
@@ -75,7 +75,7 @@ Lihat `docs/ML.md` untuk narasi ML lengkap (apa yang dicoba dan kenapa gagal).
   diuji via Wine: install, autoroute `verify=OK`, uninstall bersih.
 - SISIPAN-9 (2026-12-13): DRC clearance/copper width + Run DRC, GUI 2–4 layer,
   bahasa EN/ID, file terbaru, kontrol delete jelas, clipping overlay,
-  Space+scroll pan. Installer Windows diperbarui ke `0.5.2` di `dist/`
+  Space+scroll pan, warna jalur per-net & override warna per-layer. Installer Windows diperbarui ke `0.5.2` di `dist/`
   (diuji via Wine: install, autoroute 4-layer `verify=OK`, uninstall bersih).
 
 ## Baseline router terakhir

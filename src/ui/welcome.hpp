@@ -3,6 +3,9 @@
 // lalu launcher pemilihan template PCB. Header-only; hanya dipakai GUI.
 #include <algorithm>
 #include <cstdio>
+#include <filesystem>
+#include <string>
+#include <system_error>
 
 #include <imgui.h>
 
@@ -17,6 +20,7 @@ struct WelcomeAction {
     Type type = Type::None;
     BoardTemplate tmpl = BoardTemplate::Blank;
     int w = 100, h = 70;
+    std::string path; // jalur file recent; kosong = buka dialog
 };
 
 inline void drawWelcomeScreen(UiState& st, WelcomeAction& out) {
@@ -47,8 +51,13 @@ inline void drawWelcomeScreen(UiState& st, WelcomeAction& out) {
         dl->AddLine(ImVec2(wp0.x, y), ImVec2(wp1.x, y), IM_COL32(255, 255, 255, 5));
 
     const bool booting = st.booting;
-    const float cardW = booting ? 420.0f : 540.0f;
-    const float cardH = booting ? 180.0f : 340.0f;
+    const float cardW = booting ? 420.0f : 560.0f;
+    const int recentShown = std::min<int>((int)st.recent.items().size(), 4);
+    const float recentH = recentShown > 0 ? (float)recentShown * 44.0f : 22.0f;
+    float cardH = booting ? 180.0f : (300.0f + recentH);
+    const float maxCardH = (wp1.y - wp0.y) - 40.0f;
+    if (cardH > maxCardH) cardH = maxCardH;
+    if (cardH < 240.0f) cardH = 240.0f;
     const ImVec2 card((wp0.x + wp1.x - cardW) * 0.5f, (wp0.y + wp1.y - cardH) * 0.5f);
     const ImVec2 cardEnd(card.x + cardW, card.y + cardH);
 
@@ -85,6 +94,35 @@ inline void drawWelcomeScreen(UiState& st, WelcomeAction& out) {
     }
 
     const float innerW = ImGui::GetContentRegionAvail().x;
+    ImGui::Spacing();
+    ImGui::TextDisabled("%s", tr("Recent projects"));
+    ImGui::Separator();
+    const auto& recent = st.recent.items();
+    if (recent.empty()) {
+        ImGui::TextDisabled("%s", tr("No recent projects yet."));
+    } else {
+        for (int i = 0; i < recentShown; ++i) {
+            const std::string& path = recent[(size_t)i];
+            const std::filesystem::path fp(path);
+            const std::string name = fp.filename().string();
+            std::string dir = fp.parent_path().string();
+            if (dir.empty()) dir = ".";
+            std::error_code ec;
+            const bool exists = std::filesystem::exists(fp, ec);
+            std::string label = name + "\n" + dir;
+            if (!exists) label += "  " + std::string(tr("(missing)"));
+            ImGui::PushID(i);
+            if (!exists) ImGui::BeginDisabled();
+            if (ImGui::Button(label.c_str(), ImVec2(-1.0f, 40.0f))) {
+                out.type = WelcomeAction::Type::Open;
+                out.path = path;
+            }
+            if (!exists) ImGui::EndDisabled();
+            ImGui::SetItemTooltip("%s", path.c_str());
+            ImGui::PopID();
+        }
+    }
+
     ImGui::Spacing();
     ImGui::TextDisabled("%s", tr("Templates"));
     ImGui::Separator();

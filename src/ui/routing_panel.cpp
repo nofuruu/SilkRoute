@@ -4,6 +4,7 @@
 
 #include <imgui.h>
 
+#include "ui/i18n.hpp"
 #include "ui/icons.hpp"
 
 namespace sr {
@@ -43,17 +44,28 @@ void drawRoutingPanel(UiState& st, const std::string& version) {
     ImGui::SetItemTooltip("Route (R)");
     if (st.running) ImGui::EndDisabled();
 
+    ImGui::BeginDisabled(st.running || st.autoRouted <= 0);
+    if (ImGui::Button(tr("Clear all routes"), ImVec2(-1, 0)))
+        st.requestClearRoutes = true;
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip("%s", tr("Remove every auto-routed trace (manual routes kept)"));
+    ImGui::BeginDisabled(st.running || st.multiPinNets <= 0);
+    if (ImGui::Button(tr("Undo all routes & retry"), ImVec2(-1, 0)))
+        st.requestRetryRoute = true;
+    ImGui::EndDisabled();
+    ImGui::SetItemTooltip("%s", tr("Clear routes then route again with the current mode"));
+
     std::snprintf(label, sizeof(label), "%s  Undo", icons::Undo);
     ImGui::BeginDisabled(st.running || !st.canUndo);
     if (ImGui::Button(label)) st.requestUndo = true;
     ImGui::EndDisabled();
-    ImGui::SetItemTooltip("Undo pemindahan pin (Ctrl+Z)");
+    ImGui::SetItemTooltip("Undo last change (Ctrl+Z)");
     ImGui::SameLine();
     std::snprintf(label, sizeof(label), "%s  Redo", icons::Redo);
     ImGui::BeginDisabled(st.running || !st.canRedo);
     if (ImGui::Button(label)) st.requestRedo = true;
     ImGui::EndDisabled();
-    ImGui::SetItemTooltip("Redo pemindahan pin (Ctrl+Y)");
+    ImGui::SetItemTooltip("Redo last change (Ctrl+Y)");
 
     std::snprintf(label, sizeof(label), "%s  Cancel (Esc)", icons::Stop);
     if (st.running) {

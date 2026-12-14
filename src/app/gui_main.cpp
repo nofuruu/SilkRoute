@@ -563,6 +563,9 @@ int main(int argc, char** argv) {
                 if (n.routed || (n.locked && !n.route.empty())) ++rc;
             st.progressRouted = rc;
         }
+        st.autoRouted = 0;
+        for (const Net& n : board.nets)
+            if (!n.locked && (!n.route.empty() || n.routed)) ++st.autoRouted;
         st.verifyOk = vr.ok;
         st.verifyMsg = vr.message;
         st.maxIter = presetFor((Mode)st.modeIndex).maxIter;
@@ -1842,7 +1845,10 @@ int main(int argc, char** argv) {
                 case WelcomeAction::Type::Open:
                     st.showWelcome = false;
                     st.booting = false;
-                    st.requestOpen = true;
+                    if (!welcomeAct.path.empty())
+                        st.recentOpenPath = welcomeAct.path;
+                    else
+                        st.requestOpen = true;
                     break;
                 case WelcomeAction::Type::Quit:
                     glfwSetWindowShouldClose(window, 1);
@@ -1852,6 +1858,33 @@ int main(int argc, char** argv) {
             }
         }
         selectedMode = (Mode)st.modeIndex;
+        if (st.requestClearRoutes || st.requestRetryRoute) {
+            const bool retry = st.requestRetryRoute;
+            st.requestClearRoutes = false;
+            st.requestRetryRoute = false;
+            if (!running) {
+                Board after = board;
+                const int cleared = clearAutoRoutes(after);
+                if (cleared > 0) {
+                    auto cmd = std::make_unique<ReplaceBoardCommand>(board, std::move(after));
+                    if (commandStack.execute(std::move(cmd))) {
+                        applyBoard(board);
+                        st.boardDirty = true;
+                    }
+                }
+                if (retry) {
+                    requestRouteGuarded();
+                } else if (cleared > 0) {
+                    st.toastMsg = "Cleared " + std::to_string(cleared) + " auto routes";
+                    st.toastKind = 1;
+                    st.toastUntil = st.now + 2.5;
+                } else {
+                    st.toastMsg = "No auto routes to clear";
+                    st.toastKind = 0;
+                    st.toastUntil = st.now + 2.0;
+                }
+            }
+        }
         if (st.requestRoute) {
             st.requestRoute = false;
             requestRouteGuarded();
@@ -1894,6 +1927,21 @@ int main(int argc, char** argv) {
                     st.toastKind = 2;
                     st.toastUntil = st.now + 2.5;
                 }
+            }
+        }
+        if (st.requestSetNetColor) {
+            st.requestSetNetColor = false;
+            if (!running && st.selectedNet >= 0 &&
+                st.selectedNet < (int)board.nets.size()) {
+                Net& n = board.nets[st.selectedNet];
+                if (st.netColorIsAuto) {
+                    n.hasColor = false;
+                } else {
+                    n.hasColor = true;
+                    for (int i = 0; i < 3; ++i) n.color[i] = st.netColorEdit[i];
+                }
+                applyBoard(board);
+                st.boardDirty = true;
             }
         }
         if (st.requestDeleteSelection) {
@@ -2111,6 +2159,9 @@ int main(int argc, char** argv) {
             boardRenderer.setSkin(st.skin);
             boardRenderer.setDarkTheme(st.darkTheme);
             boardRenderer.setTrackWidth(st.trackWidth);
+            for (int l = 0; l < BoardRenderer::kMaxLayers; ++l)
+                boardRenderer.setLayerColorOverride(l, st.hasLayerColor[l],
+                                                    st.layerColor[l]);
             boardRenderer.render(viewProj, st.showLayer, st.layerOpacity,
                                  std::min(board.layers, BoardRenderer::kMaxLayers));
 

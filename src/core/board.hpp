@@ -14,6 +14,8 @@ struct Net {
     std::vector<GridPt> route;    // hasil routing: sel-sel grid tembaga milik net ini
     bool routed = false;
     bool locked = false;          // rute manual: jangan ditimpa auto-route
+    bool hasColor = false;        // warna jalur khusus per-net (false = warna layer)
+    float color[3] = {0.0f, 0.0f, 0.0f};
 };
 
 enum class ComponentKind {
@@ -90,6 +92,22 @@ inline std::string capacityWarning(const Board& b) {
     return "Large board: " + std::to_string(multi) + " multi-pin nets, " +
            std::to_string(work) + " cell-nets. Routing may be slow or fail; " +
            "use Fast mode.";
+}
+
+// Hapus semua rute hasil auto-route (net tidak locked). Rute manual yang
+// dikunci dipertahankan karena sengaja dibuat pengguna. Mengembalikan jumlah
+// net yang dibersihkan.
+inline int clearAutoRoutes(Board& b) {
+    int cleared = 0;
+    for (Net& n : b.nets) {
+        if (n.locked) continue;
+        if (!n.route.empty() || n.routed) {
+            n.route.clear();
+            n.routed = false;
+            ++cleared;
+        }
+    }
+    return cleared;
 }
 
 } // namespace sr

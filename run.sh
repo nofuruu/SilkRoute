@@ -23,7 +23,7 @@ Penggunaan: $0 [perintah]
 
 Tanpa argumen : build GUI (bila perlu) lalu jalankan aplikasi
   run           Build GUI bila belum ada, lalu buka aplikasi
-  demo          Build GUI bila perlu, lalu buka template "Demo PCB"
+  demo          Build GUI bila perlu, lalu buka template "Sensor Node"
   build         Build headless (tanpa GUI) ke ./build
   build-gui     Build GUI ke ./build_gui
   run-cli ...   Jalankan silkroute_cli (argumen diteruskan)
@@ -36,7 +36,7 @@ Tanpa argumen : build GUI (bila perlu) lalu jalankan aplikasi
 
 Contoh:
   ./run.sh
-  ./run.sh run-gui --template "Demo PCB"
+  ./run.sh run-gui --template "Sensor Node"
   ./run.sh run-cli 60 40 40 1 /tmp/a.svg
 EOF
 }
@@ -73,7 +73,7 @@ cmd_demo() {
   if [ ! -x "$GUI_BUILD_DIR/silkroute_gui" ]; then
     cmd_build_gui
   fi
-  "$GUI_BUILD_DIR/silkroute_gui" --template "Demo PCB" "$@"
+  "$GUI_BUILD_DIR/silkroute_gui" --template "Sensor Node" "$@"
 }
 
 cmd_run_cli() {

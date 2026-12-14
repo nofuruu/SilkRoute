@@ -146,7 +146,7 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
                                       ImVec2(0.0f, h > 48.0f ? h : 48.0f))) {
                     ImGui::TableSetupScrollFreeze(0, 1);
                     ImGui::TableSetupColumn("Ref", ImGuiTableColumnFlags_WidthFixed, 50.0f);
-                    ImGui::TableSetupColumn("Jenis", ImGuiTableColumnFlags_WidthStretch);
+                    ImGui::TableSetupColumn(tr("Type"), ImGuiTableColumnFlags_WidthStretch);
                     ImGui::TableHeadersRow();
                     for (int i = 0; i < (int)board.components.size(); ++i) {
                         const Component& c = board.components[i];
@@ -256,6 +256,35 @@ void drawNavPanel(UiState& st, const Board& board, const std::string& version) {
                         st.toastUntil = st.now + 3.0;
                     }
                     ImGui::EndDisabled();
+                    ImGui::Spacing();
+                    {
+                        static int lastColorNet = -2;
+                        if (lastColorNet != si) {
+                            lastColorNet = si;
+                            st.netColorIsAuto = !net.hasColor;
+                            if (net.hasColor)
+                                for (int i = 0; i < 3; ++i)
+                                    st.netColorEdit[i] = net.color[i];
+                        }
+                        ImGui::TextDisabled("%s", tr("Route color"));
+                        ImGui::SameLine();
+                        ImGui::SetNextItemWidth(120.0f);
+                        const bool changed = ImGui::ColorEdit3(
+                            "##netColor", st.netColorEdit,
+                            ImGuiColorEditFlags_NoInputs);
+                        if (changed && ImGui::IsItemDeactivatedAfterEdit()) {
+                            st.netColorIsAuto = false;
+                            st.requestSetNetColor = true;
+                        }
+                        if (!st.netColorIsAuto) {
+                            ImGui::SameLine();
+                            if (ImGui::SmallButton(tr("Auto"))) {
+                                st.netColorIsAuto = true;
+                                st.requestSetNetColor = true;
+                            }
+                            ImGui::SetItemTooltip("%s", tr("Use layer default color"));
+                        }
+                    }
                 }
                 if (!st.failures.empty()) {
                     ImGui::Spacing();

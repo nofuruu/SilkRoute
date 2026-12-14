@@ -193,6 +193,21 @@ void BoardRenderer::setDarkTheme(bool dark) {
     dirty_ = true;
 }
 
+void BoardRenderer::setLayerColorOverride(int layer, bool enabled,
+                                          const float rgb[3]) {
+    if (layer < 0 || layer >= kMaxLayers) return;
+    bool changed = (layerColorOn_[layer] != enabled);
+    if (enabled && rgb) {
+        for (int i = 0; i < 3; ++i) {
+            const float v = (rgb[i] < 0.0f) ? 0.0f : (rgb[i] > 1.0f ? 1.0f : rgb[i]);
+            if (std::fabs(v - layerColor_[layer][i]) > 1e-4f) changed = true;
+            layerColor_[layer][i] = v;
+        }
+    }
+    layerColorOn_[layer] = enabled;
+    if (changed) dirty_ = true;
+}
+
 void BoardRenderer::setTrackWidth(float w) {
     w = (w < 0.05f) ? 0.05f : (w > 0.80f ? 0.80f : w);
     if (std::fabs(w - trackWidth_) < 1e-4f) return;
@@ -234,6 +249,10 @@ void BoardRenderer::buildBuffers() {
             if (l < 0 || l >= kMaxLayers) return;
             float col[3];
             layerCopperColor(pal, l, L, col);
+            if (layerColorOn_[l])
+                for (int i = 0; i < 3; ++i) col[i] = layerColor_[l][i];
+            if (n >= 0 && n < (int)board_.nets.size() && board_.nets[n].hasColor)
+                for (int i = 0; i < 3; ++i) col[i] = board_.nets[n].color[i];
             std::vector<float>& out = layerOut[l];
             std::vector<float>& fill = layerCol[l];
             const float cx = x + 0.5f, cy = y + 0.5f;
