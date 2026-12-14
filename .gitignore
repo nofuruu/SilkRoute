@@ -14,7 +14,9 @@ __pycache__/
 *.pyc
 .venv/
 ml_training/data/
+ml_training/eda_plots/
 
 # Dokumentasi Markdown (diabaikan; file yang sudah ter-track tetap ter-track)
 *.md
+!ml_training/EDA_REPORT.md
 

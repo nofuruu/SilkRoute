@@ -107,9 +107,8 @@ void drawRouteControls(UiState& st) {
     ImGui::SetItemTooltip("Route (R)");
     if (go) st.requestRoute = true;
     ImGui::SameLine(0.0f, 6.0f);
-    if (iconButton(icons::Undo, tr("Undo all routes & retry"),
-                   st.multiPinNets > 0))
-        st.requestRetryRoute = true;
+    if (iconButton(icons::Undo, tr("Clear all routes"), st.autoRouted > 0))
+        st.requestClearRoutes = true;
 }
 
 // Ikon bentuk fisik komponen untuk ribbon (koordinat lokal, satuan = `s` piksel).
